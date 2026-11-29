@@ -138,7 +138,7 @@
         callToAction: mode === 'post' ? value('creativeCta') : ''
       });
       sourceImage = await imageFromBase64(result);
-      lastMime = 'image/png';
+      lastMime = result.mimeType || 'image/png';
       renderComposition();
       setStatus('העיצוב מוכן. אפשר לערוך את הטקסט ולהוריד קובץ PNG.');
     } catch (error) {
