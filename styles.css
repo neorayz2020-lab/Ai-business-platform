@@ -552,3 +552,18 @@ input,select,textarea{border-radius:14px!important}
 .sx-steps b{font-family:"Cormorant Garamond",serif!important;font-size:20px;font-weight:700}
 .hd-kpi strong{font-family:"Cormorant Garamond","Frank Ruhl Libre",serif!important;font-size:32px;font-weight:700}
 ::selection{background:#e6cf98;color:#14264a}
+
+/* ===== v9: finishing touches ===== */
+.sx-hero .primary,.sx-cta .primary{position:relative;overflow:hidden}
+.sx-hero .primary:after,.sx-cta .primary:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%);animation:nbShine 5s ease-in-out infinite}
+@keyframes nbShine{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.topbar{backdrop-filter:blur(16px) saturate(1.4);background:rgba(255,255,255,.78)!important;position:sticky;top:0;z-index:4}
+.view.active{animation:nbIn .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes nbIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sx-sec,.sx-hero,.sx-cta{animation:nbIn .6s cubic-bezier(.2,.7,.2,1) both}
+.sx-bot:hover h3{color:#8a6f2f}
+.sx-themes div{transition:transform .2s,box-shadow .2s}.sx-themes div:hover{transform:translateY(-3px);box-shadow:0 16px 30px -18px rgba(20,38,74,.5)}
+html{scroll-behavior:smooth}
+*{scrollbar-width:thin;scrollbar-color:#c9a45c55 transparent}
+.sx-hero:after{content:"";position:absolute;inset:auto 0 0 0;height:1px;background:linear-gradient(90deg,transparent,rgba(201,164,92,.8),transparent)}
+@media(prefers-reduced-motion:reduce){.sx-hero .primary:after,.sx-cta .primary:after{animation:none}.view.active,.sx-sec,.sx-hero,.sx-cta{animation:none}}
