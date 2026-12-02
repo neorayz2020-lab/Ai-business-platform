@@ -1,0 +1,74 @@
+/* NovaBuild AI: connect a customer's Facebook Page / Instagram Business account through Meta's official login,
+   then publish ONLY posts the owner explicitly approves. No tokens ever reach the browser. */
+(() => {
+  const root = document.getElementById('socialConnect');
+  if (!root) return;
+  const client = () => window.NovaBuildAuth?.getClient?.();
+  const user = () => window.NovaBuildAuth?.getCurrentUser?.();
+  let connections = [], message = '', busy = false;
+
+  const el = (tag, props = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) { if (v == null || v === false) continue; if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v); }
+    kids.flat().forEach(k => k && n.append(k.nodeType ? k : document.createTextNode(String(k))));
+    return n;
+  };
+  async function call(body) {
+    const { data, error } = await client().functions.invoke('social-meta', { body });
+    if (error) {
+      let msg = error.message || 'שגיאה';
+      try { const j = await error.context.json(); msg = j.error || msg; } catch (_) {}
+      throw new Error(msg);
+    }
+    return data;
+  }
+  async function load() {
+    if (!client() || !user()) { connections = []; return render(); }
+    const { data } = await client().from('social_connections').select('id,platform,account_name,status').eq('status', 'active').order('created_at');
+    connections = data || []; render();
+  }
+  async function connect() {
+    busy = true; message = ''; render();
+    try { const { url } = await call({ action: 'start' }); window.location.href = url; return; }
+    catch (e) { message = e.message; }
+    busy = false; render();
+  }
+  async function disconnect(id) {
+    if (!window.confirm('לנתק את החשבון? הפרסום באמצעותו ייפסק.')) return;
+    await client().from('social_connections').delete().eq('id', id); load();
+  }
+  async function publish(form) {
+    const f = new FormData(form);
+    if (!f.get('approved')) { message = 'כדי לפרסם צריך לסמן אישור מפורש.'; return render(); }
+    busy = true; message = 'מפרסם…'; render();
+    try {
+      const r = await call({ action: 'publish', approved: true, connectionId: f.get('connectionId'), text: f.get('text'), imageUrl: f.get('imageUrl') });
+      message = '✓ פורסם בהצלחה (מזהה ' + r.externalId + ').';
+    } catch (e) { message = '✗ ' + e.message; }
+    busy = false; render();
+  }
+  function render() {
+    root.replaceChildren();
+    root.append(el('p', { class: 'muted', text: 'חבר את דף הפייסבוק או חשבון האינסטגרם העסקי דרך ההתחברות הרשמית של Meta. שום פוסט לא יפורסם בלי אישור מפורש שלך על כל פוסט.' }));
+    if (!user()) { root.append(el('p', { class: 'fine-print', text: 'התחבר לחשבון כדי לחבר רשתות חברתיות.' })); return; }
+    const q = new URLSearchParams(location.search).get('social');
+    const flash = { connected: 'החשבון חובר בהצלחה.', denied: 'ביטלת את האישור ב-Meta.', failed: 'החיבור נכשל. נסה שוב.' }[q];
+    if (flash) root.append(el('p', { class: 'auth-message', text: flash }));
+    root.append(el('div', { class: 'gh-actions' }, el('button', { class: 'primary', type: 'button', disabled: busy, onclick: connect, text: 'חבר פייסבוק / אינסטגרם' })));
+    if (connections.length) {
+      root.append(el('ul', { class: 'sc-list' }, connections.map(c => el('li', { class: 'sc-row sc-ok' }, el('span', { class: 'sc-icon', text: '✓' }), el('div', {}, el('strong', { text: (c.platform === 'instagram' ? 'Instagram ' : 'Facebook ') + c.account_name })), el('button', { class: 'secondary', type: 'button', onclick: () => disconnect(c.id), text: 'נתק' })))));
+      const form = el('form', { onsubmit: e => { e.preventDefault(); publish(e.target); } },
+        el('label', { for: 'socialTarget', text: 'לאן לפרסם?' }),
+        el('select', { id: 'socialTarget', name: 'connectionId' }, connections.map(c => el('option', { value: c.id, text: (c.platform === 'instagram' ? 'Instagram ' : 'Facebook ') + c.account_name }))),
+        el('label', { for: 'socialText', text: 'טקסט הפוסט' }), el('textarea', { id: 'socialText', name: 'text', rows: '4', maxlength: '2000', required: true, placeholder: 'כתוב את הפוסט, או הדבק טיוטה שה-AI הכין' }),
+        el('label', { for: 'socialImage', text: 'כתובת תמונה (חובה באינסטגרם, https)' }), el('input', { id: 'socialImage', name: 'imageUrl', type: 'url', placeholder: 'https://…' }),
+        el('label', { class: 'check-row' }, el('input', { type: 'checkbox', name: 'approved' }), ' אני מאשר/ת לפרסם את הפוסט הזה עכשיו'),
+        el('button', { class: 'primary', type: 'submit', disabled: busy, text: 'פרסם' }));
+      root.append(form);
+    }
+    if (message) root.append(el('p', { class: 'gh-msg', text: message }));
+  }
+  window.addEventListener('novabuild:subscription', load);
+  document.addEventListener('click', e => { if (e.target.closest?.('[data-view="account"]')) setTimeout(load, 50); });
+  render(); setTimeout(load, 800);
+})();
