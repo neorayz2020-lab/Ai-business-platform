@@ -72,7 +72,7 @@
   }
 
   function render() {
-    mount.replaceChildren();
+    mount.replaceChildren(); mount.hidden = !state.signedIn;
     const now = Date.now(), L = state.leads;
     const week = L.filter(l => now - new Date(l.created_at).getTime() <= 7 * 86400000).length;
     const won = L.filter(l => l.stage === 'won').length;

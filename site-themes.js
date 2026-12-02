@@ -78,6 +78,7 @@ body[data-theme] .faq-item{border-radius:var(--radius);border-color:color-mix(in
 body[data-theme] .contact-section{background:linear-gradient(160deg,var(--dark),color-mix(in srgb,var(--dark),var(--accent) 22%))}
 body[data-theme] .footer{border-top:1px solid color-mix(in srgb,var(--accent),transparent 75%);letter-spacing:.08em}
 body[data-theme] .section-heading .eyebrow:before,body[data-theme] .section-heading .eyebrow:after{content:"◆";width:auto;height:auto;background:none;font-size:7px;color:var(--accent)}
+.sticky-cta{display:none}@media(max-width:700px){.sticky-cta{display:block;position:fixed;inset-inline:12px;inset-block-end:12px;z-index:29;text-align:center;padding:15px 18px;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;box-shadow:0 14px 30px -10px rgba(0,0,0,.45)}.wa-float{inset-block-end:84px!important}body{padding-bottom:80px}}
 .wa-float{position:fixed;inset-block-end:22px;inset-inline-start:22px;z-index:30;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;text-decoration:none;box-shadow:0 14px 30px -10px #0007;font:600 11px sans-serif;letter-spacing:.06em}
 @media(max-width:850px){body[data-theme] .hero{padding-top:84px}body[data-theme] .visual-frame{min-height:340px;width:min(88%,360px)}body[data-theme] .section{padding:76px 22px}}
 `;

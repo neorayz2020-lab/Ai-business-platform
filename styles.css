@@ -438,3 +438,32 @@ html[lang="he"] .page-heading h1,html[lang="he"] .simple-start h2,html[lang="he"
 .gp-body{padding:10px}.gp-kpis{display:flex;gap:8px;margin-bottom:8px}.gp-kpis b{flex:1;text-align:center;font:700 16px "Frank Ruhl Libre",Georgia,serif;color:#14264a;background:#fbf6ea;border-radius:10px;padding:6px}
 .gp-chart{display:flex;align-items:flex-end;gap:5px;height:58px}.gp-chart i{flex:1;background:linear-gradient(180deg,#e6cf98,#b8934a);border-radius:4px 4px 0 0}
 .gp-nets{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.gp-nets span{font-size:10px;border:1px solid rgba(201,164,92,.5);border-radius:20px;padding:2px 8px;color:#52617a}
+
+/* ===== Sales home (sx) ===== */
+.sx{display:grid;gap:22px}
+.sx-hero{border-radius:26px;padding:34px 24px;background:linear-gradient(160deg,#0e1a30,#14264a 80%);color:#f6eed9;border:1px solid rgba(201,164,92,.6);box-shadow:0 26px 56px -30px rgba(10,20,45,.85)}
+.sx-kicker,.sx-k{font-size:11px;letter-spacing:1.8px;font-weight:700;color:#c9a45c}
+.sx-hero h1{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:700;font-size:clamp(30px,6vw,52px);line-height:1.15;margin:12px 0;color:#fff;letter-spacing:0}
+.sx-hero h1 span{background:linear-gradient(90deg,#e6cf98,#c9a45c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sx-hero p{color:#cdd6e8;font-size:16px;line-height:1.75;max-width:640px}
+.sx-hero .primary{background:linear-gradient(135deg,#e6cf98,#b8934a)!important;color:#14264a!important;font-weight:800}
+.sx-hero .secondary{background:transparent!important;color:#f3e7c9!important;border:1px solid rgba(201,164,92,.7)!important}
+.sx-hero .sales-prompt{margin-top:18px}.sx-hero textarea{background:rgba(255,255,255,.96)!important;color:#14264a!important}
+.sx-trust{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:18px;font-size:12px;color:#e6cf98}.sx-trust i{width:4px;height:4px;border-radius:50%;background:#c9a45c}
+.sx-sec{border:1px solid rgba(201,164,92,.4);border-radius:24px;padding:28px 22px;background:linear-gradient(180deg,#fff,#fdfbf6)}
+.sx-sec h2{font-family:"Frank Ruhl Libre",Georgia,serif;font-size:clamp(24px,4.5vw,36px);line-height:1.2;color:#14264a;margin:8px 0 8px;letter-spacing:0}
+.sx-lead{color:#52617a;font-size:15px;line-height:1.7;max-width:640px;margin-bottom:18px}
+.sx-bots{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.sx-bot{position:relative;border:1px solid rgba(128,140,170,.3);border-top:4px solid #b8934a;border-radius:18px;padding:18px;background:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.sx-bot b{font-size:26px}.sx-bot h3{margin:4px 0;color:#14264a;font-size:18px}.sx-bot p{margin:0 0 10px;color:#52617a;font-size:14px;line-height:1.7}
+.sx-bot-big{grid-column:1/-1;background:linear-gradient(135deg,#fbf6ea,#fff);border-color:rgba(201,164,92,.6)}
+.sx-bot-dark{background:#14264a;border-color:#14264a;border-top-color:#c9a45c}.sx-bot-dark h3{color:#f3e7c9}.sx-bot-dark p{color:#cdd6e8}.sx-bot-dark .text-action{color:#e6cf98}
+.sx-soon{opacity:.85;border-style:dashed}
+.sx-tag{position:absolute;inset-block-start:12px;inset-inline-end:12px;font-size:10px;font-weight:700;border-radius:20px;padding:3px 9px;background:#eceff4;color:#52617a}.sx-tag.on{background:#e4f3ec;color:#1f7a55}
+.sx-bot .text-action{margin-top:auto}
+.sx-themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 18px}
+.sx-themes div{border-radius:14px;padding:12px;background:var(--p);border:1px solid rgba(0,0,0,.08);display:grid;gap:8px}.sx-themes i{display:block;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#000))}.sx-themes b{font-size:12px;color:#2c2c2c}
+.sx-checks{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}.sx-checks li{position:relative;padding-inline-start:24px;font-size:14px;color:#2b3a52}.sx-checks li:before{content:"✓";position:absolute;inset-inline-start:0;color:#b8934a;font-weight:800}
+.sx-fine{font-size:12px;color:#7a8798;margin:6px 0 14px}
+.sx-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:12px}.sx-steps div{border:1px solid rgba(201,164,92,.4);border-radius:18px;padding:16px;background:#fff}.sx-steps b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#e6cf98,#b8934a);color:#14264a;font-size:16px;margin-bottom:8px}.sx-steps strong{display:block;color:#14264a;margin-bottom:4px}.sx-steps p{margin:0;font-size:13px;color:#52617a}
+.sx-cta{border-radius:26px;padding:34px 22px;text-align:center;background:linear-gradient(160deg,#14264a,#0e1a30);color:#f6eed9;border:1px solid rgba(201,164,92,.6)}.sx-cta h2{font-family:"Frank Ruhl Libre",Georgia,serif;color:#fff;font-size:clamp(24px,5vw,38px);margin:0 0 8px}.sx-cta p{color:#cdd6e8}.sx-cta .sales-actions{justify-content:center}.sx-cta .primary{background:linear-gradient(135deg,#e6cf98,#b8934a)!important;color:#14264a!important;font-weight:800}.sx-cta .secondary{background:transparent!important;color:#f3e7c9!important;border:1px solid rgba(201,164,92,.7)!important}
