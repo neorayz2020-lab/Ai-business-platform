@@ -56,37 +56,7 @@
         $('#nb-business-idea').placeholder = window.NovaBuildI18n?.getLanguage() === 'en' ? 'Start with just one sentence about your business…' : 'נתחיל ממשפט אחד על העסק שלך…';
         return;
       }
-      const lower = idea.toLowerCase();
-      const type = /חנות|מוצרים|למכור|e-?commerce|online store|sell products/.test(lower) ? 'Online store'
-        : /תיק עבודות|מעצב|צלם|portfolio|photographer|designer/.test(lower) ? 'Portfolio'
-        : /דף נחיתה|קמפיין|landing page/.test(lower) ? 'Landing page'
-        : /אפליקציה|web app|application/.test(lower) ? 'Web application'
-        : 'Business website';
-      const name = idea.match(/(?:שם העסק|העסק נקרא|קוראים לעסק|my business is called|business name is)[: ]+([^,.!]+)/i);
-      const typed = ($('#nb-business-name')?.value || '').trim();
-      $('#siteName').value = typed || (name ? name[1].trim() : 'העסק שלי');
-      $('#siteType').value = [...$('#siteType').options].some(o => o.value === type) ? type : [...$('#siteType').options].find(o=>o.textContent===type)?.value || type;
-      $('#siteBrief').value = idea;
-      $('#siteHeadline').value = '';
-      $('#siteButton').value = '';
-      if (window.NovaBuildI18n?.getLanguage() === 'en') {
-        $('#siteName').value = typed || (name ? name[1].trim() : 'My business');
-      }
-      // Prefer the AI build (signed in); if it cannot run or fails, fall back to the instant starter template.
-      const mk = $('#makeAIWebsite'), dlb = $('#downloadSite');
-      if (window.NovaBuildAuth?.getCurrentUser?.() && mk) {
-        mk.click();
-        const t0 = Date.now();
-        const wait = setInterval(() => {
-          if (mk.disabled && Date.now() - t0 < 90000) return;
-          clearInterval(wait);
-          if (dlb?.disabled) { $('#makeBrief').click(); }
-        }, 600);
-      } else { $('#makeBrief').click(); }
-      const status = $('#previewStatus');
-      if (status) status.textContent = window.NovaBuildI18n?.getLanguage() === 'en' ? 'Your first draft is ready to review' : 'הטיוטה הראשונה מוכנה לבדיקה';
-      const preview = $('#sitePreview');
-      if (preview) preview.scrollIntoView({behavior:'smooth',block:'center'});
+      if (window.NovaBuildEasyBuild) window.NovaBuildEasyBuild(($('#nb-business-name')?.value || '').trim(), $('#nb-business-idea').value.trim());
     });
     const updateLanguage = () => {
       const en = window.NovaBuildI18n?.getLanguage() === 'en';

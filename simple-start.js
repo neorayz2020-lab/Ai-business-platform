@@ -24,12 +24,7 @@
     if (value.length < 3) { say('כתוב כמה מילים על מה שאתה צריך.', 'error'); return; }
     const route = !BUILD.test(value) && ROUTES.find(([re]) => re.test(value));
     if (route) { say('', 'info'); go(route[1]); return; }
-    if (!window.NovaBuildAuth?.getCurrentUser?.()) { say('כדי לבנות אתר צריך להתחבר. עובר לדף ההתחברות…', 'error'); setTimeout(() => go('account'), 900); return; }
-    go('builder');
-    const brief = document.getElementById('siteBrief'), name = document.getElementById('siteName');
-    if (brief) brief.value = value;
-    if (name) { name.value = ''; name.dispatchEvent(new Event('input', { bubbles: true })); }
-    setTimeout(() => { document.getElementById('makeAIWebsite')?.click(); document.getElementById('sitePreview')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
+    say('', 'info'); window.NovaBuildEasyBuild?.('', value); text.value = '';
   }, true);
 
   document.querySelectorAll('.sx-chip').forEach(b => b.addEventListener('click', () => { text.value = b.dataset.text || ''; text.focus(); }));
