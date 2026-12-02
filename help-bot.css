@@ -27,3 +27,10 @@
 .nb-help-note{padding:0 14px 10px;color:#8592ad;font-size:10px;background:#11182b;flex-shrink:0}
 @media(max-width:480px){#nb-help-launcher{right:14px;bottom:14px;padding:11px 15px;font-size:13px}#nb-help-panel{right:10px;bottom:70px;width:calc(100vw - 20px);height:min(640px,calc(100dvh - 82px));border-radius:18px}}
 @media(prefers-reduced-motion:reduce){#nb-help-launcher{transition:none}}
+
+#nb-help-menu-btn{border:0;background:#ffffff0c;color:#e8eaff;width:32px;height:32px;border-radius:10px;font-size:18px;cursor:pointer}
+#nb-help-menu-btn:focus-visible,#nb-help-menu button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#nb-help-menu{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:12px 14px;background:#171b30;border-bottom:1px solid #343858;flex-shrink:0;max-height:45%;overflow:auto}
+#nb-help-menu[hidden]{display:none}
+#nb-help-menu button{border:1px solid #4b4a78;border-radius:12px;background:#242644;color:#e1deff;padding:10px 8px;font-size:12px;cursor:pointer;text-align:center}
+#nb-help-menu button:hover{background:#323157}

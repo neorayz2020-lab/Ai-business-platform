@@ -19,9 +19,11 @@
     <header class="nb-help-head">
       <div class="nb-help-avatar" aria-hidden="true">✦</div>
       <div class="nb-help-title">NovaBuild AI<span class="nb-help-subtitle"><span class="nb-online-dot"></span> העוזר העסקי שלך · מוכן לעזור</span></div>
+      <button id="nb-help-menu-btn" type="button" aria-label="אפשרויות" title="אפשרויות" aria-expanded="false" aria-controls="nb-help-menu">☰</button>
       <button id="nb-help-new" type="button" aria-label="שיחה חדשה" title="שיחה חדשה">↻</button>
       <button id="nb-help-close" type="button" aria-label="סגירה">×</button>
     </header>
+    <nav id="nb-help-menu" hidden aria-label="אפשרויות"></nav>
     <div id="nb-help-messages" aria-live="polite" aria-relevant="additions" aria-label="הודעות השיחה"></div>
     <div id="nb-help-quick">
       <button type="button" data-prompt="אני רוצה לבנות אתר לעסק שלי. עזור לי להתחיל.">בניית אתר</button>
@@ -44,6 +46,39 @@
   let greeted = false;
   let currentLanguage = window.NovaBuildI18n?.getLanguage?.() || 'he';
 
+  const MENU = [
+    ['builder', 'בניית אתר', 'Website builder'],
+    ['creative', 'לוגואים ותמונות', 'Logos & images'],
+    ['growth', 'שיווק AI', 'Marketing AI'],
+    ['leadbot', 'לידים ו-WhatsApp', 'Leads & WhatsApp'],
+    ['seo', 'Google ו-SEO', 'Google & SEO'],
+    ['agents', 'צוות AI', 'AI team'],
+    ['profile', 'פרופיל העסק', 'Business profile'],
+    ['pricing', 'חבילות ומנוי', 'Plans'],
+    ['account', 'חשבון והתחברות', 'Account & sign in'],
+    ['overview', 'דף הבית', 'Home']
+  ];
+  const menu = panel.querySelector('#nb-help-menu');
+  const menuBtn = panel.querySelector('#nb-help-menu-btn');
+  MENU.forEach(([view]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.view = view;
+    menu.append(b);
+  });
+  function setMenu(openMenu) {
+    menu.hidden = !openMenu;
+    menuBtn.setAttribute('aria-expanded', String(openMenu));
+  }
+  menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+  menu.addEventListener('click', event => {
+    const b = event.target.closest('button[data-view]');
+    if (!b) return;
+    navigate(b.dataset.view);
+    setMenu(false);
+    if (window.matchMedia('(max-width: 900px)').matches) close();
+  });
+
   function setLanguage(language) {
     currentLanguage = language === 'en' ? 'en' : 'he';
     const en = currentLanguage === 'en';
@@ -51,6 +86,13 @@
     launcher.setAttribute('aria-label', en ? 'Open AI assistant' : 'פתיחת העוזר החכם');
     panel.querySelector('.nb-help-title').childNodes[0].textContent = 'NovaBuild AI';
     panel.querySelector('.nb-help-subtitle').innerHTML = '<span class="nb-online-dot"></span> ' + (en ? 'Your business assistant · Ready to help' : 'העוזר העסקי שלך · מוכן לעזור');
+    menuBtn.title = en ? 'Options' : 'אפשרויות';
+    menuBtn.setAttribute('aria-label', en ? 'Options' : 'אפשרויות');
+    menu.setAttribute('aria-label', en ? 'Options' : 'אפשרויות');
+    menu.querySelectorAll('button[data-view]').forEach(b => {
+      const item = MENU.find(m => m[0] === b.dataset.view);
+      b.textContent = en ? item[2] : item[1];
+    });
     panel.querySelector('#nb-help-new').title = en ? 'New chat' : 'שיחה חדשה';
     panel.querySelector('#nb-help-new').setAttribute('aria-label', en ? 'New chat' : 'שיחה חדשה');
     panel.querySelector('#nb-help-close').setAttribute('aria-label', en ? 'Close' : 'סגירה');
@@ -182,6 +224,7 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         if (data.code === 'AI_NOT_CONFIGURED') throw new Error('AI_NOT_CONFIGURED');
+        if (response.status === 401 || response.status === 403) throw new Error('AI_BLOCKED');
         throw new Error(data.error || 'REQUEST_FAILED');
       }
       typing.remove();
@@ -194,6 +237,8 @@
         ? (currentLanguage === 'en' ? 'The AI reply took too long. Please try a shorter message or try again shortly.' : 'התגובה מתעכבת יותר מדי. נסה הודעה קצרה יותר או נסה שוב בעוד רגע.')
         : error.message === 'AI_NOT_CONFIGURED'
         ? (currentLanguage === 'en' ? 'The AI assistant is not connected yet. The site owner needs to add the server AI key in Supabase. No login is required for the chat.' : 'העוזר עדיין לא מחובר למנוע AI. צריך להגדיר את מפתח ה-AI בשרת Supabase. לא צריך להתחבר לחשבון כדי לשוחח.')
+        : error.message === 'AI_BLOCKED'
+        ? (currentLanguage === 'en' ? 'The assistant is blocked by the server (JWT verification). The site owner needs to turn off "Verify JWT" for the ai-assistant function.' : 'העוזר חסום בשרת (אימות JWT). בעל האתר צריך לכבות את "Verify JWT" בפונקציה ai-assistant. אפשר להשתמש בינתיים בתפריט האפשרויות ☰.')
         : (error.message === 'CONFIG_MISSING'
           ? (currentLanguage === 'en' ? 'The assistant connection settings are missing. Please tell the site owner.' : 'חסרות הגדרות החיבור של העוזר. צריך לעדכן את בעל האתר.')
           : (currentLanguage === 'en' ? 'I couldn’t get a reply just now. Please try again in a moment.' : 'לא הצלחתי לקבל תשובה כרגע. נסה שוב בעוד רגע.'));
@@ -233,7 +278,7 @@
     input.style.height = Math.min(input.scrollHeight, 120) + 'px';
   });
   quick.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => sendMessage(button.dataset.prompt)));
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !panel.hidden) close(); });
+  document.addEventListener('keydown', event => { if (event.key !== 'Escape' || panel.hidden) return; if (!menu.hidden) setMenu(false); else close(); });
   window.addEventListener('novabuild:language', event => setLanguage(event.detail.language));
 
   window.NovaBuildAssistant = {
