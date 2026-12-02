@@ -1,0 +1,7 @@
+project_id = "cpluijlgsuaamaycwojm"
+
+# The website chat assistant is public by design (visitors are not signed in),
+# so the Supabase gateway must not require a user JWT for it. It has its own
+# input limits and rate limit. The other functions stay protected.
+[functions.ai-assistant]
+verify_jwt = false

@@ -111,7 +111,7 @@ Deno.serve(async (req: Request) => {
         let parsed: any;
         try { parsed = JSON.parse(output); } catch { return json({ error: language === "he" ? "קיבלתי תשובה לא תקינה ממנוע ה-AI. נסה שוב." : "The AI returned an invalid response. Please try again.", code: "INVALID_AI_RESPONSE" }, 502); }
         if (typeof parsed.reply !== "string" || !parsed.reply.trim()) return json({ error: language === "he" ? "העוזר לא החזיר תשובה תקינה." : "The assistant returned an invalid answer.", code: "INVALID_AI_RESPONSE" }, 502);
-        const allowedActions = new Set(["NONE", "OPEN_BUILDER", "BUILD_SITE", "EDIT_SITE", "OPEN_MARKETING", "OPEN_LEADBOT", "OPEN_SECURITY", "OPEN_SEO", "OPEN_AGENTS"]);
+        const allowedActions = new Set(["NONE", "OPEN_BUILDER", "BUILD_SITE", "EDIT_SITE", "OPEN_MARKETING", "OPEN_LEADBOT", "OPEN_SECURITY", "OPEN_SEO", "OPEN_AGENTS", "OPEN_ACCOUNT"]);
         if (!allowedActions.has(parsed.action)) parsed.action = "NONE";
         if (!["Business website", "Online store", "Portfolio", "Landing page", "Web application"].includes(parsed.siteType)) parsed.siteType = "Business website";
         if (!/^#[0-9a-f]{6}$/i.test(parsed.accent || "")) parsed.accent = "";
