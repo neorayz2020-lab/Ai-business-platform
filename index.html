@@ -189,7 +189,8 @@
               <div class="output hidden" id="siteOutput" aria-live="polite"></div>
             </div>
             <div class="panel builder-preview-panel">
-              <div class="preview-toolbar"><div><strong>Live preview</strong><span id="previewStatus">Your website will appear here</span><span id="saveWebsiteStatus" class="fine-print" role="status" aria-live="polite"></span></div><div class="builder-actions"><button class="secondary" id="saveWebsiteProject" type="button">Save to account</button><button class="secondary" id="downloadSite" type="button" disabled>↓ Download HTML</button></div></div>
+              <div class="preview-toolbar"><div><strong>Live preview</strong><span id="previewStatus">Your website will appear here</span><span id="saveWebsiteStatus" class="fine-print" role="status" aria-live="polite"></span></div><div class="builder-actions"><button class="secondary" id="saveWebsiteProject" type="button">Save to account</button><button class="primary" id="publishLiveBtn" type="button">🌐 פרסם באינטרנט</button><button class="secondary" id="downloadSite" type="button" disabled>↓ Download HTML</button></div></div>
+              <div class="panel publish-panel hidden" id="publishPanel"></div>
               <div class="preview-frame-wrap"><iframe id="sitePreview" title="Generated website preview" sandbox="allow-scripts allow-forms" srcdoc="<html lang=&quot;he&quot; dir=&quot;rtl&quot;><body style=&quot;font-family:Arial,system-ui;padding:32px;color:#526079;background:#f7f8fc;text-align:right&quot;><h2>האתר שלך יופיע כאן</h2><p>ספר לי על העסק ולחץ על „תכין לי טיוטה”.</p></body></html>"></iframe></div>
               <p class="fine-print">Preview is isolated from this workspace. The generated file is a standalone starter site you can edit or host.</p>
             </div>
@@ -386,6 +387,7 @@
   <script src="simple-start.js"></script>
   <script src="ad-strategist.js"></script>
   <script src="home-dashboard.js"></script>
+  <script src="publish-site.js"></script>
   <script src="social-connect.js"></script>
   <script src="system-check.js"></script>
 </body>

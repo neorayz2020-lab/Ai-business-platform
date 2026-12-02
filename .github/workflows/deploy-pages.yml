@@ -41,6 +41,7 @@ jobs:
           test -f simple-start.js
           test -f ad-strategist.js
           test -f home-dashboard.js
+          test -f publish-site.js
           test -f creative-studio.css
           test -f supabase/functions/generate-creative/index.ts
           test -f supabase/functions/generate-website/index.ts
@@ -61,6 +62,7 @@ jobs:
           node --check simple-start.js
           node --check ad-strategist.js
           node --check home-dashboard.js
+          node --check publish-site.js
           node --check friendly-mode.js
           node --check help-bot.js
           node --check i18n.js
