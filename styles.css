@@ -588,3 +588,10 @@ html{scroll-behavior:smooth}
 .cn-live em{background:rgba(22,163,74,.12);color:#0b7a3b}
 .cn-ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#16244a;color:#e8c872;font-weight:800;flex:none}
 @media (prefers-reduced-motion:reduce){.think-orb{animation:none}}
+
+/* v11: easy 3-step builder start */
+.nb-quickstart .nb-q{display:flex;align-items:center;gap:10px;margin:16px 0 8px;font-weight:700;color:#14264a!important;font-size:1.02rem}
+.nb-quickstart .nb-q b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#14264a;color:#e8c872;font-size:.9rem;flex:none}
+.nb-quickstart input{background:#fff!important;color:#14264a!important;border:1px solid rgba(20,38,74,.25)!important;font-size:16px;width:100%}
+.nb-quickstart .nb-start{width:100%;font-size:1.15rem;padding:16px}
+.nb-quickstart .nb-start-row{margin-top:6px}
