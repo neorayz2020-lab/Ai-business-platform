@@ -19,7 +19,7 @@
   // Capture phase: runs before the older manager-AI handler, which stays untouched for other pages.
   document.addEventListener('submit', event => {
     if (event.target !== form) return;
-    event.preventDefault(); event.stopPropagation();
+    event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
     const value = text.value.trim();
     if (value.length < 3) { say('כתוב כמה מילים על מה שאתה צריך.', 'error'); return; }
     const route = !BUILD.test(value) && ROUTES.find(([re]) => re.test(value));

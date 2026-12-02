@@ -33,8 +33,8 @@
   const grid = $('cnGrid');
   if (grid) {
     const nets = [
-      ['Facebook', 'f', 'דף עסקי · פרסום פוסטים באישורך', 'live'],
-      ['Instagram', '◎', 'חשבון עסקי · פרסום פוסטים באישורך', 'live'],
+      ['Facebook', 'f', 'חיבור רשמי נדרש לפני פרסום', 'setup'],
+      ['Instagram', '◎', 'חיבור רשמי נדרש לפני פרסום', 'setup'],
       ['WhatsApp Business', '✆', 'בוט שעונה ללקוחות', 'soon'],
       ['TikTok', '♪', 'פרסום וידאו ומדדים', 'soon'],
       ['YouTube', '▶', 'ערוץ וסרטונים', 'soon'],
@@ -48,7 +48,7 @@
       const c = document.createElement('div'); c.className = 'cn-card' + (st === 'live' ? ' cn-live' : '');
       c.innerHTML = '<span class="cn-ic"></span><div><strong></strong><small></small></div><em></em>';
       c.querySelector('.cn-ic').textContent = ic; c.querySelector('strong').textContent = n; c.querySelector('small').textContent = d;
-      c.querySelector('em').textContent = st === 'live' ? 'זמין · מתחבר דרך Meta' : 'בקרוב';
+      c.querySelector('em').textContent = st === 'live' ? 'מחובר במערכת' : st === 'setup' ? 'ממתין להגדרה ובדיקות' : 'בקרוב';
       return c;
     }));
   }
