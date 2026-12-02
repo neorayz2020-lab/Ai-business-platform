@@ -39,9 +39,11 @@ jobs:
           mkdir -p public
           cp index.html styles.css config.js app.js supabase-auth.js agents.js i18n.js help-bot.js friendly-mode.js creative-studio.js public/
           cp help-bot.css i18n.css friendly-mode.css creative-studio.css public/
+          cp _headers public/
           test -s public/index.html
           test -s public/creative-studio.js
           test -s public/creative-studio.css
+          test -s public/_headers
 
       - name: Require Cloudflare deployment credentials
         env:
