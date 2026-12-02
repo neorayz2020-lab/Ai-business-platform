@@ -19,6 +19,7 @@
 
   const email = el('input', { id: 'gateEmail', type: 'email', autocomplete: 'email', placeholder: 'you@example.com', inputmode: 'email', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
   const pass = el('input', { id: 'gatePassword', type: 'password', autocomplete: 'current-password', placeholder: 'סיסמה (לפחות 8 תווים)', minlength: '8' });
+  const biz = el('input', { id: 'gateBiz', type: 'text', autocomplete: 'organization', placeholder: 'שם העסק (לא חובה, לפתיחת חשבון)', maxlength: '80' });
   const msg = el('p', { class: 'gate-msg', role: 'status', 'aria-live': 'polite' });
   const say = (text, kind) => { msg.textContent = text; msg.dataset.kind = kind || 'info'; };
 
@@ -46,6 +47,7 @@
     const e = email.value.trim(), p = pass.value;
     if (!e || p.length < 8) { say('נא להזין מייל וסיסמה של 8 תווים לפחות.', 'error'); return; }
     accountEmail().value = e; accountPassword().value = p;
+    try { if (biz.value.trim()) localStorage.setItem('nb-biz-name', biz.value.trim().slice(0, 80)); } catch (_) {}
     say(mode === 'signup' ? 'יוצר חשבון…' : 'מתחבר…');
     document.getElementById(mode === 'signup' ? 'signUpButton' : 'signInButton').click();
   }
@@ -61,10 +63,16 @@
     el('p', { class: 'gate-eyebrow', text: 'פלטפורמת צמיחה לעסקים' }),
     el('h1', { id: 'gateTitle', text: 'העסק שלך. צוות AI אחד.' }),
     el('p', { class: 'gate-sub', text: 'אתר יוקרתי, שיווק, לידים וסטטיסטיקות, והכול בעברית פשוטה, מכמה מילים בלבד.' }),
+    el('div', { class: 'gate-preview', 'aria-hidden': 'true' },
+      el('div', { class: 'gp-bar' }, el('i'), el('i'), el('i'), el('span', { text: 'דוגמה להמחשה בלבד' })),
+      el('div', { class: 'gp-body' }, el('div', { class: 'gp-kpis' }, el('b', { text: '128' }), el('b', { text: '+34%' }), el('b', { text: '₪2.1K' })),
+        el('div', { class: 'gp-chart' }, [38, 52, 44, 70, 62, 88, 76].map(h => el('i', { style: 'height:' + h + '%' }))),
+        el('div', { class: 'gp-nets' }, ['Instagram', 'Facebook', 'TikTok', 'Google', 'WhatsApp'].map(n => el('span', { text: n }))))),
     el('ul', { class: 'gate-points' }, ['בונים אתר יוקרתי בסגנון שמתאים לתחום שלך', 'בוט שמלווה אותך צעד אחר צעד', 'לידים, טרנדים ומדדי פרסום במקום אחד'].map(t => el('li', { text: t }))),
     el('form', { class: 'gate-form', onsubmit: ev => { ev.preventDefault(); submit('signin'); } },
       el('label', { for: 'gateEmail', text: 'כתובת מייל' }), email,
       el('label', { for: 'gatePassword', text: 'סיסמה' }), pass,
+      el('label', { for: 'gateBiz', text: 'שם העסק' }), biz,
       el('div', { class: 'gate-actions' },
         el('button', { class: 'primary', type: 'submit', text: 'התחברות' }),
         el('button', { class: 'secondary', type: 'button', onclick: () => submit('signup'), text: 'יצירת חשבון' })),
@@ -78,6 +86,6 @@
   accountMessage() && mo.observe(accountMessage(), { childList: true, characterData: true, subtree: true });
   const poll = setInterval(() => {
     if (!document.body.contains(gate)) { clearInterval(poll); mo.disconnect(); return; }
-    if (window.NovaBuildAuth?.getCurrentUser?.()) { clearInterval(poll); mo.disconnect(); close('journey'); }
+    if (window.NovaBuildAuth?.getCurrentUser?.()) { clearInterval(poll); mo.disconnect(); close('overview'); }
   }, 400);
 })();

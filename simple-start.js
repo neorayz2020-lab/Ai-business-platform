@@ -4,6 +4,7 @@
   if (!form) return;
   const go = view => document.querySelector('.nav-item[data-view="' + view + '"]')?.click();
   const msg = document.getElementById('ssMsg');
+  try { const b = localStorage.getItem('nb-biz-name'); const f = document.getElementById('ssName'); if (b && f && !f.value) f.value = b; } catch (_) {}
   const say = (t, kind) => { msg.textContent = t; msg.dataset.kind = kind || 'info'; };
 
   form.addEventListener('submit', event => {
