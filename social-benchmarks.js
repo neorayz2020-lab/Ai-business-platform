@@ -1,138 +1,96 @@
-/* Interactive Bitcoin-style social trend chart.
-   Until real platform/industry data sources are connected, series are clearly marked as illustrative demo data. */
+/* Evidence-backed social media benchmarks, latest available report located Dec 2026.
+   Vista Social compares median engagement rates and posts/week for Aug-Oct 2025 vs Aug-Oct 2026.
+   This is an industry-wide benchmark, not live competitor tracking or a specific niche. */
 (() => {
   const root = document.getElementById('socialBenchmarkChart');
   if (!root) return;
-
   const platforms = [
-    { name: 'Instagram', color: '#c084fc', base: 58 },
-    { name: 'TikTok', color: '#38bdf8', base: 47 },
-    { name: 'Facebook', color: '#60a5fa', base: 53 },
-    { name: 'YouTube', color: '#fb7185', base: 50 },
-    { name: 'WhatsApp', color: '#34d399', base: 44 },
-    { name: 'LinkedIn', color: '#fbbf24', base: 34 },
-    { name: 'X', color: '#a1a1aa', base: 29 },
-    { name: 'Pinterest', color: '#f87171', base: 24 }
+    { name: 'Facebook', color: '#60a5fa', engagement: [0.9, 0.8], posts: [3.6, 3.3] },
+    { name: 'TikTok', color: '#38bdf8', engagement: [3.2, 2.7], posts: [2.6, 2.5] },
+    { name: 'YouTube', color: '#fb7185', engagement: [2.0, 1.7], posts: [2.4, 2.4] },
+    { name: 'LinkedIn', color: '#fbbf24', engagement: [7.0, 6.7], posts: [2.0, 1.8] },
+    { name: 'Instagram', color: '#c084fc', engagement: null, posts: [null, 4.3] }
   ];
-  let selected = new Set(platforms.map(p => p.name));
-  let period = 30;
-  let industry = 'general';
-
-  const industryFactor = { general: 1, local: 1.08, beauty: 1.12, food: 1.1, ecommerce: 1.16, professional: 0.94 };
-  const labels = { general: 'כללי', local: 'שירותים מקומיים', beauty: 'יופי ואופנה', food: 'אוכל ומסעדנות', ecommerce: 'מסחר אונליין', professional: 'שירותים מקצועיים' };
+  let metric = 'engagement';
   const wrap = document.createElement('div');
   wrap.className = 'trend-widget';
   root.replaceChildren(wrap);
 
   const controls = document.createElement('div');
   controls.className = 'trend-controls';
-  const fieldLabel = document.createElement('label');
-  fieldLabel.className = 'trend-field-label';
-  fieldLabel.textContent = 'תחום העסק';
-  const field = document.createElement('select');
-  field.className = 'trend-select';
-  field.setAttribute('aria-label', 'תחום העסק');
-  Object.entries(labels).forEach(([value, text]) => {
-    const option = document.createElement('option');
-    option.value = value; option.textContent = text; field.append(option);
+  const metricLabel = document.createElement('label');
+  metricLabel.className = 'trend-field-label';
+  metricLabel.textContent = 'מדד להשוואה';
+  const select = document.createElement('select');
+  select.className = 'trend-select';
+  select.setAttribute('aria-label', 'מדד להשוואה');
+  [['engagement','שיעור מעורבות חציוני (%)'],['posts','מספר פוסטים חציוני בשבוע']].forEach(([v,t]) => {
+    const o = document.createElement('option'); o.value=v; o.textContent=t; select.append(o);
   });
-  field.value = industry;
-  fieldLabel.append(field);
-  const periodGroup = document.createElement('div');
-  periodGroup.className = 'trend-periods';
-  [[7, '7 ימים'], [30, '30 יום'], [90, '90 יום']].forEach(([days, label]) => {
-    const button = document.createElement('button');
-    button.type = 'button'; button.textContent = label; button.dataset.days = String(days);
-    button.className = days === period ? 'trend-period active' : 'trend-period';
-    button.addEventListener('click', () => { period = days; draw(); });
-    periodGroup.append(button);
-  });
-  controls.append(fieldLabel, periodGroup);
-  field.addEventListener('change', () => { industry = field.value; draw(); });
+  metricLabel.append(select);
+  controls.append(metricLabel);
   wrap.append(controls);
+  select.addEventListener('change', () => { metric=select.value; draw(); });
 
   const status = document.createElement('div');
   status.className = 'trend-status';
-  status.innerHTML = '<span class="trend-demo-dot"></span><strong>תצוגת הדגמה</strong><span>לא נתוני פרסום חיים</span>';
+  status.innerHTML = '<span class="trend-demo-dot" style="background:#16a34a;box-shadow:0 0 0 4px #16a34a20"></span><strong style="color:#166534">נתוני מחקר</strong><span>אוגוסט–אוקטובר 2025 מול אוגוסט–אוקטובר 2026</span>';
   wrap.append(status);
-  const chartArea = document.createElement('div');
-  chartArea.className = 'trend-chart-area';
-  wrap.append(chartArea);
-  const legend = document.createElement('div');
-  legend.className = 'trend-legend';
-  wrap.append(legend);
-  const note = document.createElement('p');
-  note.className = 'trend-explainer';
-  note.textContent = 'הקווים מדמים תנודות במדד עניין/פעילות כדי להציג איך ייראה המעקב. בחירת תחום משנה את הדוגמה בלבד. כדי להציג כמה עסקים מפרסמים בפועל, נפח פוסטים או טרנדים אמיתיים לפי הענף, צריך לחבר מקור נתונים מתאים והרשאות API.';
+  const area = document.createElement('div'); area.className='trend-chart-area'; wrap.append(area);
+  const legend = document.createElement('div'); legend.className='trend-legend'; wrap.append(legend);
+  const summary = document.createElement('div'); summary.className='trend-summary'; wrap.append(summary);
+  const note = document.createElement('p'); note.className='trend-explainer';
+  note.textContent='הנתונים הם חציון של פרופילים שנמדדו במחקר רחב, ולא ספירה חיה של מתחרים או נתונים ספציפיים לתחום העסק שלך. באינסטגרם שיעור המעורבות אינו בר-השוואה לשנה הקודמת לפי מקור המחקר. הנתונים אינם מתעדכנים אוטומטית; זהו הדוח העדכני שמצאנו, לתקופה אוגוסט–אוקטובר 2026.';
   wrap.append(note);
-
-  function seriesFor(platform, index) {
-    const n = period;
-    const factor = industryFactor[industry] || 1;
-    const values = [];
-    for (let i = 0; i < n; i++) {
-      const wave = Math.sin((i + index * 2.3) * 0.55) * 7 + Math.cos((i * 0.22) + index) * 4;
-      const pulse = Math.sin(i * (0.11 + index * 0.008)) * 5;
-      const trend = (i / Math.max(1, n - 1) - 0.5) * ((index % 2 ? 9 : -5));
-      values.push(Math.max(8, Math.min(95, (platform.base * factor) + wave + pulse + trend)));
-    }
-    return values;
-  }
+  const source = document.createElement('a');
+  source.className='benchmark-source'; source.href='https://vistasocial.com/research/social-media-benchmarks/';
+  source.target='_blank'; source.rel='noopener noreferrer'; source.textContent='מקור: Vista Social Research — Social Media Benchmarks ↗';
+  wrap.append(source);
 
   function draw() {
-    periodGroup.querySelectorAll('button').forEach(b => b.classList.toggle('active', Number(b.dataset.days) === period));
-    chartArea.replaceChildren();
-    legend.replaceChildren();
-    const ns = 'http://www.w3.org/2000/svg';
-    const w = 720, h = 290, left = 42, right = 16, top = 18, bottom = 30;
-    const pw = w - left - right, ph = h - top - bottom;
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'גרף קווי להדגמת תנודות ברשתות החברתיות');
-    [0,25,50,75,100].forEach(v => {
-      const y = top + ph - (v / 100) * ph;
-      const line = document.createElementNS(ns, 'line');
-      line.setAttribute('x1', left); line.setAttribute('x2', w-right);
-      line.setAttribute('y1', y); line.setAttribute('y2', y); line.setAttribute('class', 'trend-gridline'); svg.append(line);
-      const t = document.createElementNS(ns, 'text');
-      t.setAttribute('x', left-10); t.setAttribute('y', y+4); t.setAttribute('text-anchor', 'end'); t.setAttribute('class', 'trend-axis-label'); t.textContent = v; svg.append(t);
+    area.replaceChildren(); legend.replaceChildren(); summary.replaceChildren();
+    const ns='http://www.w3.org/2000/svg', w=720, h=300, left=48, right=22, top=24, bottom=42;
+    const pw=w-left-right, ph=h-top-bottom;
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 '+w+' '+h);
+    svg.setAttribute('role','img');
+    svg.setAttribute('aria-label',metric==='engagement'?'השוואת שיעור מעורבות חציוני בין 2025 ל-2026':'השוואת פוסטים חציוניים בשבוע בין 2025 ל-2026');
+    const vals=platforms.flatMap(p => (p[metric]||[]).filter(v=>v!==null));
+    const max=Math.ceil(Math.max(...vals)*1.15);
+    for(let i=0;i<=4;i++){
+      const v=max*i/4, y=top+ph-(v/max)*ph;
+      const line=document.createElementNS(ns,'line');
+      line.setAttribute('x1',left);line.setAttribute('x2',w-right);line.setAttribute('y1',y);line.setAttribute('y2',y);line.setAttribute('class','trend-gridline');svg.append(line);
+      const t=document.createElementNS(ns,'text');t.setAttribute('x',left-10);t.setAttribute('y',y+4);t.setAttribute('text-anchor','end');t.setAttribute('class','trend-axis-label');t.textContent=v.toFixed(metric==='engagement'?1:1);svg.append(t);
+    }
+    [{x:left,label:'2025'},{x:left+pw,label:'2026'}].forEach(a=>{
+      const t=document.createElementNS(ns,'text');t.setAttribute('x',a.x);t.setAttribute('y',h-13);t.setAttribute('text-anchor',a.label==='2025'?'start':'end');t.setAttribute('class','trend-axis-label');t.textContent=a.label;svg.append(t);
     });
-    [0, Math.round((period-1)/2), period-1].forEach((idx, tick) => {
-      const x = left + (idx / Math.max(1, period-1)) * pw;
-      const t = document.createElementNS(ns, 'text');
-      t.setAttribute('x', x); t.setAttribute('y', h-7); t.setAttribute('text-anchor', tick === 0 ? 'start' : tick === 2 ? 'end' : 'middle');
-      t.setAttribute('class', 'trend-axis-label');
-      t.textContent = tick === 0 ? 'לפני ' + (period-1) + ' ימים' : tick === 2 ? 'היום' : 'אמצע התקופה';
-      svg.append(t);
+    platforms.forEach(p=>{
+      const data=p[metric]; if(!data || data[0]===null || data[1]===null) return;
+      const pts=data.map((v,i)=>(left+i*pw)+','+(top+ph-v/max*ph)).join(' ');
+      const line=document.createElementNS(ns,'polyline');line.setAttribute('points',pts);line.setAttribute('fill','none');line.setAttribute('stroke',p.color);line.setAttribute('stroke-width','3');line.setAttribute('stroke-linecap','round');line.setAttribute('vector-effect','non-scaling-stroke');svg.append(line);
+      data.forEach((v,i)=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',left+i*pw);c.setAttribute('cy',top+ph-v/max*ph);c.setAttribute('r','5');c.setAttribute('fill',p.color);c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','2');svg.append(c);});
     });
-    platforms.forEach((p, i) => {
-      if (!selected.has(p.name)) return;
-      const vals = seriesFor(p, i);
-      const points = vals.map((v, idx) => (left + idx / Math.max(1, period-1) * pw) + ',' + (top + ph - v / 100 * ph));
-      const path = document.createElementNS(ns, 'polyline');
-      path.setAttribute('points', points.join(' ')); path.setAttribute('fill', 'none');
-      path.setAttribute('stroke', p.color); path.setAttribute('stroke-width', '2.8');
-      path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-linejoin', 'round');
-      path.setAttribute('vector-effect', 'non-scaling-stroke'); svg.append(path);
-      const last = vals[vals.length-1];
-      const dot = document.createElementNS(ns, 'circle');
-      dot.setAttribute('cx', left+pw); dot.setAttribute('cy', top+ph-last/100*ph); dot.setAttribute('r', '4');
-      dot.setAttribute('fill', p.color); dot.setAttribute('stroke', '#fff'); dot.setAttribute('stroke-width', '1.5'); svg.append(dot);
+    area.append(svg);
+    platforms.forEach(p=>{
+      const b=document.createElement('span');b.className='trend-legend-item selected';
+      const sw=document.createElement('span');sw.className='trend-swatch';sw.style.background=p.color;
+      const txt=document.createElement('span');txt.textContent=p.name;b.append(sw,txt);legend.append(b);
     });
-    chartArea.append(svg);
-    platforms.forEach(p => {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'trend-legend-item' + (selected.has(p.name) ? ' selected' : '');
-      button.setAttribute('aria-pressed', String(selected.has(p.name)));
-      const swatch = document.createElement('span'); swatch.className = 'trend-swatch'; swatch.style.background = p.color;
-      const label = document.createElement('span'); label.textContent = p.name;
-      button.append(swatch, label);
-      button.addEventListener('click', () => {
-        if (selected.has(p.name) && selected.size > 1) selected.delete(p.name); else selected.add(p.name);
-        draw();
-      });
-      legend.append(button);
+    platforms.forEach(p=>{
+      const data=p[metric];const card=document.createElement('div');card.className='trend-stat';
+      const name=document.createElement('strong');name.textContent=p.name;card.append(name);
+      if(!data || data[1]===null){
+        const v=document.createElement('span');v.textContent='אין נתון השוואתי';card.append(v);
+      } else {
+        const v=document.createElement('span');
+        if(metric==='engagement') v.textContent=data[0]===null?'—':data[0].toFixed(1)+'% → '+data[1].toFixed(1)+'%';
+        else v.textContent=(data[0]===null?'—':data[0].toFixed(1))+' → '+data[1].toFixed(1)+' פוסטים/שבוע';
+        card.append(v);
+        if(data[0]!==null){const delta=document.createElement('small');const change=((data[1]-data[0])/data[0])*100;delta.textContent=(change>0?'+':'')+change.toFixed(0)+'%';delta.className=change<0?'trend-down':'trend-up';card.append(delta);}
+      }
+      summary.append(card);
     });
   }
   draw();
