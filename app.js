@@ -44,7 +44,7 @@ $('#quickPrompt').addEventListener('submit', event => {
   }
 
   // Turn clear website-building requests into an actual builder workflow instead of leaving them in chat.
-  const wantsWebsite = /(?:\\bwebsite\\b|\\bweb site\\b|\\blanding page\\b|\\bonline store\\b|\\bwebsite builder\\b|אתר|דף נחיתה|חנות אונליין|חנות אינטרנטית|אתר תדמית|בנה לי אתר|לבנות אתר)/i.test(prompt);
+  const wantsWebsite = /(?:\bwebsite\b|\bweb site\b|\blanding page\b|\bonline store\b|\bwebsite builder\b|אתר|דף נחיתה|חנות אונליין|חנות אינטרנטית|אתר תדמית|בנה לי אתר|לבנות אתר)/i.test(prompt);
   if (wantsWebsite) {
     const briefField = $('#siteBrief');
     if (briefField) briefField.value = prompt;
