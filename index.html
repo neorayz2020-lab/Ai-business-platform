@@ -70,6 +70,18 @@
             </section>
           <section class="panel home-dash" id="homeDash" aria-label="מדדי העסק"></section>
 
+          <section class="sx-sec social-benchmark" id="socialBenchmark">
+            <div class="sx-k">SOCIAL MEDIA INSIGHTS · 2026</div>
+            <h2>איפה הקהל נמצא ברשתות?</h2>
+            <p class="sx-lead">נתוני סקר גלובליים עדכניים על שימוש חודשי ברשתות — נקודת פתיחה לתכנון השיווק של העסק.</p>
+            <div class="benchmark-meta"><span class="benchmark-live-dot"></span><span>סקר גלובלי · רבעון 2, 2026</span><span class="benchmark-note">לא נתוני פרסום בפועל של עסקים</span></div>
+            <div class="benchmark-chart" id="socialBenchmarkChart" role="img" aria-label="גרף שיעור המשתמשים הבוגרים באינטרנט שאמרו שהשתמשו ברשת בחודש האחרון">
+              <div class="benchmark-loading">טוען נתוני הרשתות…</div>
+            </div>
+            <p class="benchmark-footnote">האחוזים מתארים משתמשי אינטרנט מגיל 16 ומעלה שדיווחו על שימוש בחודש האחרון, ולא מספר פוסטים או ביצועים בתחום עסק מסוים. כדי להציג נתוני פרסום אמיתיים לפי הענף שלך, נצטרך חיבור למקורות נתונים מתאימים.</p>
+            <a class="benchmark-source" href="https://datareportal.com/social-media-users" target="_blank" rel="noopener noreferrer">מקור הנתונים: DataReportal / GWI ↗</a>
+          </section>
+
             <section class="sx-sec" id="myWork" hidden>
               <div class="sx-k">התוצרים שלי</div>
               <h2>האתרים שפרסמת</h2>
@@ -339,6 +351,18 @@
           <div class="page-heading"><div class="eyebrow">CONNECTIONS</div><h1>חיבור רשתות חברתיות</h1><p class="muted">חבר את הרשתות של העסק במקום אחד. החיבור רק דרך ההתחברות הרשמית של כל רשת, ושום דבר לא מתפרסם בלי האישור שלך.</p></div>
           <div class="cn-grid" id="cnGrid"></div>
           <div class="panel" id="socialConnectPanel"><div class="section-heading"><div><h3>חיבור רשתות חברתיות</h3></div><span class="tag">Meta רשמי</span></div><div id="socialConnect"></div></div>
+
+          <div class="panel wa-guide" id="whatsappGuide">
+            <div class="section-heading"><div><h3>חיבור WhatsApp Business</h3><p class="muted">הכנה לחיבור הרשמי — החיבור האוטומטי עדיין לא הופעל באתר.</p></div><span class="tag">מדריך</span></div>
+            <ol class="wa-steps">
+              <li><strong>הכן חשבון עסקי</strong><span>מספר טלפון ייעודי לעסק וגישה ל־Meta Business Portfolio.</span></li>
+              <li><strong>פתח אפליקציה ב־Meta for Developers</strong><span>בחר מוצר WhatsApp והשלם את הגדרות העסק והמספר.</span></li>
+              <li><strong>הגדר הרשאות ו־Webhook</strong><span>נדרשים מזהי חשבון/מספר, אסימון גישה מאובטח וכתובת Webhook מאומתת בצד השרת.</span></li>
+              <li><strong>בדוק לפני הפעלה</strong><span>בדיקת הודעות נכנסות/יוצאות, הסכמה של לקוחות, תבניות מאושרות ואבטחת סודות.</span></li>
+            </ol>
+            <p class="benchmark-footnote">אין להדביק אסימוני גישה באתר או בצ'אט. שומרים סודות רק בהגדרות השרת. אין לשלוח הודעות שיווקיות ללא הסכמה מתאימה.</p>
+            <a class="benchmark-source" href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started" target="_blank" rel="noopener noreferrer">המדריך הרשמי של Meta ל־WhatsApp Cloud API ↗</a>
+          </div>
         </section>
         <section class="view" id="view-agents">
           <div class="page-heading"><div class="eyebrow">YOUR AI OPERATIONS TEAM</div><h1>AI Agent Command Center</h1><p class="muted">Give the team a goal. The coordinator will break it into specialist tasks and show a safe execution plan.</p></div>
@@ -395,6 +419,7 @@
   <script src="publish-site.js"></script>
   <script src="social-connect.js"></script>
   <script src="builder-simple.js"></script>
+  <script src="social-benchmarks.js"></script>
   <script src="system-check.js"></script>
 </body>
 </html>
