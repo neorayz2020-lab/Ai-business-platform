@@ -567,3 +567,9 @@ html{scroll-behavior:smooth}
 *{scrollbar-width:thin;scrollbar-color:#c9a45c55 transparent}
 .sx-hero:after{content:"";position:absolute;inset:auto 0 0 0;height:1px;background:linear-gradient(90deg,transparent,rgba(201,164,92,.8),transparent)}
 @media(prefers-reduced-motion:reduce){.sx-hero .primary:after,.sx-cta .primary:after{animation:none}.view.active,.sx-sec,.sx-hero,.sx-cta{animation:none}}
+
+/* connected state in the top bar */
+.account-quick.is-connected{background:rgba(22,163,74,.12)!important;color:#0b7a3b!important;border:1px solid rgba(22,163,74,.6)!important;font-weight:700}
+.account-quick.is-connected:before{content:"";display:inline-block;width:9px;height:9px;margin-inline-end:8px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.28);animation:nbPulse 2.4s ease-in-out infinite}
+@keyframes nbPulse{50%{box-shadow:0 0 0 6px rgba(22,163,74,.08)}}
+@media(prefers-reduced-motion:reduce){.account-quick.is-connected:before{animation:none}}

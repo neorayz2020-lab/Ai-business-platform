@@ -32,9 +32,17 @@
     if (configured && currentUser) setStatus('מחובר · ' + currentUser.email);
     document.querySelectorAll('.top-actions .status-text').forEach(n => { n.classList.toggle('status-ok', Boolean(configured && currentUser)); });
     document.querySelectorAll('.top-actions .status-dot').forEach(n => { n.style.background = configured && currentUser ? '#16a34a' : ''; });
+    const connected = Boolean(configured && currentUser);
+    const he = (window.NovaBuildI18n?.getLanguage?.() || 'he') !== 'en';
+    document.querySelectorAll('.account-quick').forEach(n => {
+      n.classList.toggle('is-connected', connected);
+      n.textContent = connected ? (he ? 'מחובר' : 'Signed in') : (he ? 'חשבון / התחברות' : 'Account / Sign in');
+      n.setAttribute('aria-label', connected ? (he ? 'מחובר כ-' : 'Signed in as ') + currentUser.email : (he ? 'חשבון / התחברות' : 'Account / Sign in'));
+    });
     if (planName) planName.textContent = activeSubscription ? (activeSubscription.plan_key === 'business_ai' ? 'Business AI' : 'Pro') : 'Free · חינם';
     if (savePlanButton) savePlanButton.disabled = !currentUser || !latestPlan;
   }
+  window.addEventListener('novabuild:language', () => setTimeout(refreshControls, 60));
   async function loadBusinessProfile() {
     if (!client || !currentUser) { businessProfile = null; return null; }
     const { data, error } = await client.from('business_profiles').select('*').eq('user_id', currentUser.id).maybeSingle();
