@@ -23,22 +23,24 @@
       <div class="workspace-label">WORKSPACE</div>
       <nav class="nav" aria-label="Main navigation">
         <button class="nav-item active" data-view="overview"><span>◫</span> דף הבית</button>
-        <button class="nav-item" data-view="agents"><span>✦</span> צוות AI <em>AI</em></button>
-        <button class="nav-item" data-view="profile"><span>▤</span> פרופיל העסק</button>
         <button class="nav-item" data-view="journey"><span>★</span> My journey</button>
-        <button class="nav-item" data-view="pricing"><span>₪</span> חבילות ומנוי</button>
-        <button class="nav-item" data-view="account"><span>○</span> חשבון והתחברות</button>
         <button class="nav-item" data-view="builder"><span>✳</span> Website builder <em>AI</em></button>
-        <button class="nav-item" data-view="marketing"><span>◉</span> Marketing studio</button>
         <button class="nav-item" data-view="creative"><span>✦</span> AI Design Studio <em>AI</em></button>
-        <button class="nav-item" data-view="ads" data-pro-feature="ads"><span>↗</span> Ads Autopilot <em class="soon">PRO</em></button>
-        <button class="nav-item" data-view="store"><span>▣</span> Online store</button>
         <button class="nav-item" data-view="crm"><span>♙</span> Leads & CRM</button>
-        <button class="nav-item" data-view="growth"><span>◎</span> Marketing AI</button>
-        <button class="nav-item" data-view="leadbot"><span>✉</span> Lead & WhatsApp AI</button>
-        <button class="nav-item" data-view="security"><span>盾</span> Security AI</button>
-        <button class="nav-item" data-view="seo"><span>⌕</span> Google & SEO</button>
-        <button class="nav-item" data-view="publish" data-pro-feature="publishing"><span>▤</span> פרסום אפליקציות <em class="soon">PRO</em></button>
+        <button class="nav-item" data-view="account"><span>○</span> חשבון והתחברות</button>
+        <details class="nav-more"><summary>כלים נוספים</summary>
+          <button class="nav-item" data-view="agents"><span>✦</span> צוות AI <em>AI</em></button>
+          <button class="nav-item" data-view="profile"><span>▤</span> פרופיל העסק</button>
+          <button class="nav-item" data-view="marketing"><span>◉</span> Marketing studio</button>
+          <button class="nav-item" data-view="growth"><span>◎</span> Marketing AI</button>
+          <button class="nav-item" data-view="leadbot"><span>✉</span> Lead & WhatsApp AI</button>
+          <button class="nav-item" data-view="seo"><span>⌕</span> Google & SEO</button>
+          <button class="nav-item" data-view="ads" data-pro-feature="ads"><span>↗</span> Ads Autopilot <em class="soon">PRO</em></button>
+          <button class="nav-item" data-view="store"><span>▣</span> Online store</button>
+          <button class="nav-item" data-view="security"><span>盾</span> Security AI</button>
+          <button class="nav-item" data-view="pricing"><span>₪</span> חבילות ומנוי</button>
+          <button class="nav-item" data-view="publish" data-pro-feature="publishing"><span>▤</span> פרסום אפליקציות <em class="soon">PRO</em></button>
+        </details>
       </nav>
       <div class="sidebar-bottom"><div class="help-icon">?</div><div><strong>Need a hand?</strong><small>Your AI business guide</small></div><button class="icon-button" aria-label="Help" data-view="builder">↗</button></div>
     </aside>
@@ -46,6 +48,22 @@
       <header class="topbar"><button class="mobile-menu" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">☰</button><div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Overview</strong></div><div class="top-actions"><button id="languageToggle" class="secondary language-toggle" type="button" aria-label="Switch language">English</button><button class="secondary account-quick" type="button" data-view="account">חשבון / התחברות</button><span class="status-dot"></span><span class="status-text">AI workspace</span></div></header>
       <div class="content" id="content">
         <section class="view active" id="view-overview">
+          <section class="simple-start panel" id="simpleStart">
+            <h2>מה תרצה לעשות היום?</h2>
+            <p class="muted">כתוב שתי שורות על העסק, ואני אבנה לך אתר יוקרתי. בלי טפסים ארוכים.</p>
+            <form id="simpleStartForm" class="simple-form">
+              <input id="ssName" placeholder="שם העסק (למשל: ליאם ברונזה)" maxlength="80" autocomplete="off">
+              <input id="ssWhat" placeholder="מה אתה עושה? (למשל: שיזוף)" maxlength="200" autocomplete="off">
+              <button class="primary" type="submit">בנה לי אתר עכשיו ✦</button>
+              <p class="simple-msg" id="ssMsg" role="status" aria-live="polite"></p>
+            </form>
+            <div class="simple-grid">
+              <button type="button" class="simple-card" data-go="creative"><b>🎨</b><span>עיצוב פוסט או לוגו</span></button>
+              <button type="button" class="simple-card" data-go="crm"><b>👥</b><span>הלידים שלי</span></button>
+              <button type="button" class="simple-card" data-go="journey"><b>🧭</b><span>הדרכה צעד אחר צעד</span></button>
+              <button type="button" class="simple-card" data-go="help"><b>💬</b><span>שאל את הבוט</span></button>
+            </div>
+          </section>
           <div class="marketing-home">
             <section class="sales-hero">
               <div class="sales-hero-copy">
@@ -387,6 +405,7 @@
   <script src="creative-studio.js"></script>
   <script src="growth-hub.js"></script>
   <script src="welcome-gate.js"></script>
+  <script src="simple-start.js"></script>
   <script src="social-connect.js"></script>
   <script src="system-check.js"></script>
 </body>
