@@ -1,0 +1,83 @@
+/* NovaBuild AI: welcome page shown before entering the app (until the visitor signs in or chooses to look around).
+   It drives the existing account form, so there is a single sign-in code path (supabase-auth.js). */
+(() => {
+  const key = 'nb-gate-dismissed';
+  const get = () => { try { return sessionStorage.getItem(key) === '1'; } catch (_) { return false; } };
+  const set = () => { try { sessionStorage.setItem(key, '1'); } catch (_) {} };
+  const hasStoredSession = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (_) { return false; } };
+  if (get() || hasStoredSession() || !document.getElementById('accountEmail')) return;
+
+  const el = (tag, props = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) { if (v == null || v === false) continue; if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v); }
+    kids.flat().forEach(c => c && n.append(c.nodeType ? c : document.createTextNode(String(c))));
+    return n;
+  };
+  const accountEmail = () => document.getElementById('accountEmail');
+  const accountPassword = () => document.getElementById('accountPassword');
+  const accountMessage = () => document.getElementById('accountMessage');
+
+  const email = el('input', { id: 'gateEmail', type: 'email', autocomplete: 'email', placeholder: 'you@example.com', inputmode: 'email', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
+  const pass = el('input', { id: 'gatePassword', type: 'password', autocomplete: 'current-password', placeholder: 'סיסמה (לפחות 8 תווים)', minlength: '8' });
+  const msg = el('p', { class: 'gate-msg', role: 'status', 'aria-live': 'polite' });
+  const say = (text, kind) => { msg.textContent = text; msg.dataset.kind = kind || 'info'; };
+
+  const translate = text => {
+    const s = String(text || '');
+    if (/invalid login credentials/i.test(s)) return ['המייל או הסיסמה שגויים. אם עוד אין לך חשבון, לחץ "יצירת חשבון".', 'error'];
+    if (/email not confirmed/i.test(s)) return ['צריך לאשר את המייל. חפש את המייל מאיתנו (גם בספאם) ולחץ על הקישור.', 'error'];
+    if (/rate limit|too many/i.test(s)) return ['נשלחו יותר מדי בקשות. נסה שוב בעוד כשעה.', 'error'];
+    if (/already registered|already been registered/i.test(s)) return ['כבר קיים חשבון עם המייל הזה. לחץ "התחברות".', 'error'];
+    if (/Account request received/i.test(s)) return ['שלחנו לך מייל אישור. אשר אותו (בדוק גם בספאם) ואז התחבר.', 'info'];
+    if (/invalid/i.test(s) && /email/i.test(s)) return ['כתובת המייל לא תקינה. בדוק שכתבת אותה נכון.', 'error'];
+    if (/at least 8/i.test(s) || /password.*(short|least)/i.test(s)) return ['נא להזין מייל וסיסמה של 8 תווים לפחות.', 'error'];
+    if (/reset|recover|password/i.test(s) && /sent|check/i.test(s)) return ['שלחנו קישור לאיפוס סיסמה למייל.', 'info'];
+    return [s, /fail|error|invalid|denied/i.test(s) ? 'error' : 'info'];
+  };
+
+  const gate = el('div', { class: 'welcome-gate', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gateTitle' });
+  function close(goTo) {
+    set(); gate.classList.add('closing');
+    setTimeout(() => gate.remove(), 280);
+    document.body.classList.remove('gate-open');
+    if (goTo) document.querySelector('.nav-item[data-view="' + goTo + '"]')?.click();
+  }
+  function submit(mode) {
+    const e = email.value.trim(), p = pass.value;
+    if (!e || p.length < 8) { say('נא להזין מייל וסיסמה של 8 תווים לפחות.', 'error'); return; }
+    accountEmail().value = e; accountPassword().value = p;
+    say(mode === 'signup' ? 'יוצר חשבון…' : 'מתחבר…');
+    document.getElementById(mode === 'signup' ? 'signUpButton' : 'signInButton').click();
+  }
+  function forgot() {
+    const e = email.value.trim();
+    if (!e) { say('כתוב קודם את המייל ואז לחץ "שכחתי סיסמה".', 'error'); return; }
+    accountEmail().value = e; say('שולח קישור לאיפוס…');
+    document.getElementById('forgotPasswordButton')?.click();
+  }
+
+  gate.append(el('div', { class: 'gate-card' },
+    el('div', { class: 'gate-brand' }, el('span', { class: 'gate-mark', text: 'N' }), el('span', { text: 'NovaBuild AI' })),
+    el('p', { class: 'gate-eyebrow', text: 'פלטפורמת צמיחה לעסקים' }),
+    el('h1', { id: 'gateTitle', text: 'העסק שלך. צוות AI אחד.' }),
+    el('p', { class: 'gate-sub', text: 'אתר יוקרתי, שיווק, לידים וסטטיסטיקות, והכול בעברית פשוטה, מכמה מילים בלבד.' }),
+    el('ul', { class: 'gate-points' }, ['בונים אתר יוקרתי בסגנון שמתאים לתחום שלך', 'בוט שמלווה אותך צעד אחר צעד', 'לידים, טרנדים ומדדי פרסום במקום אחד'].map(t => el('li', { text: t }))),
+    el('form', { class: 'gate-form', onsubmit: ev => { ev.preventDefault(); submit('signin'); } },
+      el('label', { for: 'gateEmail', text: 'כתובת מייל' }), email,
+      el('label', { for: 'gatePassword', text: 'סיסמה' }), pass,
+      el('div', { class: 'gate-actions' },
+        el('button', { class: 'primary', type: 'submit', text: 'התחברות' }),
+        el('button', { class: 'secondary', type: 'button', onclick: () => submit('signup'), text: 'יצירת חשבון' })),
+      el('button', { class: 'gate-link', type: 'button', onclick: forgot, text: 'שכחתי סיסמה' }), msg),
+    el('button', { class: 'gate-guest', type: 'button', onclick: () => close(), text: 'להיכרות עם המערכת בלי חשבון ←' })));
+  document.body.append(gate); document.body.classList.add('gate-open');
+  setTimeout(() => email.focus(), 100);
+
+  // Mirror results from the shared sign-in code and close once signed in.
+  const mo = new MutationObserver(() => { const [t, k] = translate(accountMessage()?.textContent); if (t && !/^Checking backend/i.test(t)) say(t, k); });
+  accountMessage() && mo.observe(accountMessage(), { childList: true, characterData: true, subtree: true });
+  const poll = setInterval(() => {
+    if (!document.body.contains(gate)) { clearInterval(poll); mo.disconnect(); return; }
+    if (window.NovaBuildAuth?.getCurrentUser?.()) { clearInterval(poll); mo.disconnect(); close('journey'); }
+  }, 400);
+})();
