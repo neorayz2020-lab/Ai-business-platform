@@ -30,6 +30,22 @@
   };
   document.querySelectorAll('[data-creative-mode]').forEach(button => button.addEventListener('click', () => setMode(button.dataset.creativeMode)));
 
+  function makeBackdrop(w, h, seed) {
+    const pairs = [['#14264a','#c9a45c'],['#2b1f17','#b4825a'],['#0f2a20','#7fb99a'],['#3a2327','#d99aa2'],['#1d1a19','#b0653a'],['#0f1d36','#6fa0e8']];
+    let n = 0; for (const ch of String(seed || 'x')) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
+    const [dark, light] = pairs[n % pairs.length];
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    const base = g.createLinearGradient(0, 0, w, h); base.addColorStop(0, light); base.addColorStop(.55, dark); base.addColorStop(1, '#0a0d18');
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    const glow = g.createRadialGradient(w * .75, h * .2, 10, w * .75, h * .2, w * .8); glow.addColorStop(0, 'rgba(255,255,255,.35)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2;
+    for (let i = 1; i <= 4; i++) { g.beginPath(); g.arc(w * .8, h * .18, w * .14 * i, 0, Math.PI * 2); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.strokeRect(w * .06, h * .05, w * .88, h * .9);
+    c.naturalWidth = w; c.naturalHeight = h;
+    return c;
+  }
   function roundedRect(context, x, y, w, h, r) {
     context.beginPath(); context.moveTo(x+r,y); context.arcTo(x+w,y,x+w,y+h,r); context.arcTo(x+w,y+h,x,y+h,r); context.arcTo(x,y+h,x,y,r); context.arcTo(x,y,x+w,y,r); context.closePath();
   }
@@ -142,7 +158,16 @@
       renderComposition();
       setStatus('העיצוב מוכן. אפשר לערוך את הטקסט ולהוריד קובץ PNG.');
     } catch (error) {
-      setStatus(error?.message || 'לא הצלחנו ליצור את העיצוב. בדוק את החיבור ונסה שוב.');
+      const msg = error?.message || '';
+      if (/מכסת|quota|rate|עמוס|לא זמין|AI_/i.test(msg)) {
+        // Image AI unavailable (e.g. Google free-tier image quota is 0): still deliver a designed result without an AI picture.
+        sourceImage = makeBackdrop(mode === 'logo' ? 1080 : 1080, 1350, value('creativePalette') + value('creativeBusiness'));
+        lastMime = 'image/png';
+        renderComposition();
+        setStatus('תמונת ה-AI לא זמינה כרגע (' + msg.replace(/\.$/, '') + '). יצרתי במקומה עיצוב טיפוגרפי יוקרתי שאפשר לערוך ולהוריד. להפעלת תמונות AI צריך להפעיל חיבור תשלום ב-Google AI Studio.');
+      } else {
+        setStatus(msg || 'לא הצלחנו ליצור את העיצוב. בדוק את החיבור ונסה שוב.');
+      }
     } finally {
       generateButton.disabled = false;
       generateButton.textContent = 'צור עיצוב עם AI ✦';
