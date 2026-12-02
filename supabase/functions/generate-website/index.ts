@@ -50,6 +50,17 @@ async function getUserId(req: Request): Promise<string | null> {
   } catch (_) { return null; }
 }
 
+// Optional richer-site fields: keep only well-formed, bounded text (the front end escapes everything again).
+function cleanExtras(website: any) {
+  const str = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
+  const pairs = (arr: unknown, n: number) => Array.isArray(arr) ? arr.slice(0, n).map((x: any) => ({ title: str(x?.title, 70), text: str(x?.text, 260) })).filter((x) => x.title && x.text) : [];
+  const highlights = pairs(website.highlights, 4), reasons = pairs(website.reasons, 3);
+  website.highlights = highlights.length === 4 ? highlights : [];
+  website.reasons = reasons.length === 3 ? reasons : [];
+  website.badges = Array.isArray(website.badges) ? website.badges.slice(0, 3).map((b: unknown) => str(b, 32)).filter(Boolean) : [];
+  website.ctaTitle = str(website.ctaTitle, 90); website.ctaText = str(website.ctaText, 240);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405);
@@ -100,6 +111,8 @@ Deno.serve(async (req: Request) => {
     "palette: midnight, atelier, blueprint, forest, or graphite.",
     "layout: split, centered, or editorial.",
     "Also return eyebrow, headline, subheadline, buttonText, servicesTitle, exactly three sections (service/value cards), benefitsTitle, exactly three benefits, processTitle, exactly three processSteps, faqTitle and exactly four relevant FAQs (question and answer), aboutTitle, aboutText, contactHeading, contactText, visualLabel and visualNote.",
+    "ALSO return these extra fields for a richer site: highlights (exactly 4 items {title,text}: short value statements such as what makes the offer easy, fast, safe or personal; titles 2-4 words, text one sentence; NO numbers, percentages, years or counts unless the client supplied them), reasons (exactly 3 items {title,text}: persuasive 'why choose us' rows, each text 2 sentences about a concrete customer benefit), badges (exactly 3 very short phrases, 1-3 words each, e.g. a core promise), ctaTitle (a bold closing call to action headline, max 8 words) and ctaText (one supporting sentence).",
+    "QUALITY BAR: write like a top-tier agency. The headline must state the customer outcome in plain words (not the business name, not a slogan cliche). Use specific verbs and concrete nouns. Each service card names a clear offer plus the benefit. Remove filler such as 'professional', 'quality', 'unique' unless backed by a concrete detail. Make the first CTA and the final CTA match the conversion goal.",
     "FAQs must answer realistic customer questions based only on the business brief. Do not invent price, warranty, response time, guarantees or operating hours; say that the details are confirmed with the business if unknown.",
     "Choose the design system that fits the business. luxury for premium service brands; architectural for construction, property, interiors and professional trades; editorial for consultancies and creative services; corporate for B2B and technology; minimal for focused specialists. Choose the palette accordingly.",
     "Business name: " + businessName,
@@ -137,7 +150,12 @@ Deno.serve(async (req: Request) => {
       contactHeading: { type: "STRING" },
       contactText: { type: "STRING" },
       visualLabel: { type: "STRING" },
-      visualNote: { type: "STRING" }
+      visualNote: { type: "STRING" },
+      highlights: { type: "ARRAY", minItems: 4, maxItems: 4, items: { type: "OBJECT", properties: { title: { type: "STRING" }, text: { type: "STRING" } }, required: ["title","text"] } },
+      reasons: { type: "ARRAY", minItems: 3, maxItems: 3, items: { type: "OBJECT", properties: { title: { type: "STRING" }, text: { type: "STRING" } }, required: ["title","text"] } },
+      badges: { type: "ARRAY", minItems: 3, maxItems: 3, items: { type: "STRING" } },
+      ctaTitle: { type: "STRING" },
+      ctaText: { type: "STRING" }
     },
     required: ["designStyle","palette","layout","eyebrow","headline","subheadline","buttonText","servicesTitle","sections","benefitsTitle","benefits","processTitle","processSteps","faqTitle","faqs","aboutTitle","aboutText","contactHeading","contactText","visualLabel","visualNote"]
   };
@@ -156,7 +174,7 @@ Deno.serve(async (req: Request) => {
         signal: AbortSignal.timeout(28000),
         body: JSON.stringify({
           model: "claude-sonnet-5-5",
-          max_tokens: 3000,
+          max_tokens: 4500,
           system: "You are a world-class website creative director and UX designer. Return only a valid JSON object matching the user's requested schema. Do not include markdown fences or commentary.",
           messages: [{ role: "user", content: prompt }]
         })
@@ -175,6 +193,7 @@ Deno.serve(async (req: Request) => {
             if (!["luxury","editorial","minimal","corporate","architectural"].includes(website.designStyle)) website.designStyle = "editorial";
             if (!["midnight","atelier","blueprint","forest","graphite"].includes(website.palette)) website.palette = "atelier";
             if (!["split","centered","editorial"].includes(website.layout)) website.layout = "split";
+            cleanExtras(website);
             return json({ website, model: "claude-sonnet-5-5" });
           }
           console.warn("Claude returned an invalid or incomplete website plan; trying Gemini fallback.");
@@ -199,7 +218,7 @@ Deno.serve(async (req: Request) => {
         signal: AbortSignal.timeout(28000),
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.72, maxOutputTokens: 3000, responseMimeType: "application/json", responseSchema: schema }
+          generationConfig: { temperature: 0.72, maxOutputTokens: 5000, responseMimeType: "application/json", responseSchema: schema }
         })
       });
       if (response.ok) {
@@ -216,6 +235,7 @@ Deno.serve(async (req: Request) => {
         if (!["luxury","editorial","minimal","corporate","architectural"].includes(website.designStyle)) website.designStyle = "editorial";
         if (!["midnight","atelier","blueprint","forest","graphite"].includes(website.palette)) website.palette = "atelier";
         if (!["split","centered","editorial"].includes(website.layout)) website.layout = "split";
+        cleanExtras(website);
         return json({ website, model: modelName });
       }
       lastStatus = response.status;
