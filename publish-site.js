@@ -22,7 +22,7 @@
   }
   async function publish() {
     const html = window.NovaBuildSite?.getHtml?.();
-    if (!html) { panel.classList.remove('hidden'); say('קודם צריך לבנות אתר. כתוב שם ותחום ולחץ "צור אתר".', 'error'); return; }
+    if (!html) { panel.classList.add('hidden'); return; }
     if (!auth()?.getCurrentUser?.()) { panel.classList.remove('hidden'); say('כדי לפרסם צריך להתחבר לחשבון (חינם).', 'error'); document.querySelector('.nav-item[data-view="account"]')?.click(); return; }
     panel.classList.remove('hidden');
     if (!state.slug) state.slug = slugOf(window.NovaBuildSite.getName());
@@ -56,7 +56,7 @@
   function render() {
     panel.replaceChildren();
     const input = el('input', { value: state.slug, maxlength: '40', dir: 'ltr', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'כתובת האתר', oninput: e => { state.slug = e.target.value; } });
-    panel.append(el('h3', { text: 'פרסום האתר באינטרנט' }),
+    panel.append(...[el('h3', { text: 'פרסום האתר באינטרנט' }),
       el('p', { class: 'muted', text: 'האתר יקבל קישור אמיתי שאפשר לשלוח ללקוחות, לשים בפרופיל באינסטגרם ובוואטסאפ.' }),
       el('div', { class: 'pub-row' }, el('span', { class: 'pub-prefix', dir: 'ltr', text: location.host + '/s/' }), input,
         el('button', { class: 'primary', type: 'button', disabled: state.busy, onclick: confirmPublish, text: 'פרסם עכשיו' })),
@@ -65,7 +65,7 @@
       state.sites.length ? el('div', { class: 'pub-list' }, el('h4', { text: 'האתרים שלי' }), state.sites.map(s => el('div', { class: 'pub-item' },
         el('a', { href: link(s.slug), target: '_blank', rel: 'noopener', dir: 'ltr', text: '/s/' + s.slug }), el('span', { class: 'muted', text: s.title }),
         el('button', { class: 'secondary', type: 'button', onclick: () => copy(link(s.slug)), text: 'העתק' }),
-        el('button', { class: 'secondary', type: 'button', onclick: () => remove(s.slug), text: 'הסר' })))) : null);
+        el('button', { class: 'secondary', type: 'button', onclick: () => remove(s.slug), text: 'הסר' })))) : null].filter(Boolean));
   }
   btn.addEventListener('click', async () => { await publish(); render(); });
 })();

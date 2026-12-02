@@ -29,6 +29,7 @@
         <button class="nav-item" data-view="creative"><span>✦</span> AI Design Studio <em>AI</em></button>
         <button class="nav-item" data-view="crm"><span>♙</span> Leads & CRM</button>
         <button class="nav-item" data-view="account"><span>○</span> חשבון והתחברות</button>
+        <button class="nav-item" data-view="connections"><span>⛓</span> חיבור רשתות חברתיות</button>
         <div class="nav-more"><div class="nav-group-label">כלים נוספים</div>
           <button class="nav-item" data-view="agents"><span>✦</span> צוות AI <em>AI</em></button>
           <button class="nav-item" data-view="profile"><span>▤</span> פרופיל העסק</button>
@@ -189,7 +190,7 @@
               <div class="output hidden" id="siteOutput" aria-live="polite"></div>
             </div>
             <div class="panel builder-preview-panel">
-              <div class="preview-toolbar"><div><strong>Live preview</strong><span id="previewStatus">Your website will appear here</span><span id="saveWebsiteStatus" class="fine-print" role="status" aria-live="polite"></span></div><div class="builder-actions"><button class="secondary" id="saveWebsiteProject" type="button">Save to account</button><button class="primary" id="publishLiveBtn" type="button">🌐 פרסם באינטרנט</button><button class="secondary" id="downloadSite" type="button" disabled>↓ Download HTML</button></div></div>
+              <div class="preview-toolbar"><div><strong>Live preview</strong><span id="previewStatus">Your website will appear here</span><span id="saveWebsiteStatus" class="fine-print" role="status" aria-live="polite"></span></div><div class="builder-actions result-actions hidden" id="resultActions"><button class="secondary" id="saveWebsiteProject" type="button">Save to account</button><button class="primary" id="publishLiveBtn" type="button">🌐 פרסם באינטרנט</button><button class="secondary" id="downloadSite" type="button" disabled>↓ Download HTML</button></div></div>
               <div class="panel publish-panel hidden" id="publishPanel"></div>
               <div class="preview-frame-wrap"><iframe id="sitePreview" title="Generated website preview" sandbox="allow-scripts allow-forms" srcdoc="<html lang=&quot;he&quot; dir=&quot;rtl&quot;><body style=&quot;font-family:Arial,system-ui;padding:32px;color:#526079;background:#f7f8fc;text-align:right&quot;><h2>האתר שלך יופיע כאן</h2><p>ספר לי על העסק ולחץ על „תכין לי טיוטה”.</p></body></html>"></iframe></div>
               <p class="fine-print">Preview is isolated from this workspace. The generated file is a standalone starter site you can edit or host.</p>
@@ -332,10 +333,14 @@
           </div>
 
           </div>
-        <div class="panel" id="socialConnectPanel"><div class="section-heading"><div><h3>חיבור רשתות חברתיות</h3></div><span class="tag">Meta רשמי</span></div><div id="socialConnect"></div></div>
         <div class="panel" id="systemCheckPanel"><div class="section-heading"><div><h3>System check</h3></div></div><div id="systemCheck"></div></div></section>
         
-<section class="view" id="view-agents">
+<section class="view" id="view-connections">
+          <div class="page-heading"><div class="eyebrow">CONNECTIONS</div><h1>חיבור רשתות חברתיות</h1><p class="muted">חבר את הרשתות של העסק במקום אחד. החיבור רק דרך ההתחברות הרשמית של כל רשת, ושום דבר לא מתפרסם בלי האישור שלך.</p></div>
+          <div class="cn-grid" id="cnGrid"></div>
+          <div class="panel" id="socialConnectPanel"><div class="section-heading"><div><h3>חיבור רשתות חברתיות</h3></div><span class="tag">Meta רשמי</span></div><div id="socialConnect"></div></div>
+        </section>
+        <section class="view" id="view-agents">
           <div class="page-heading"><div class="eyebrow">YOUR AI OPERATIONS TEAM</div><h1>AI Agent Command Center</h1><p class="muted">Give the team a goal. The coordinator will break it into specialist tasks and show a safe execution plan.</p></div>
           <div class="notice"><span>i</span><div><strong>צוות AI עם אישור לפני פעולה</strong><p>המערכת מנתחת יעדים ומכינה תוכניות עבודה. פעולות חיצוניות, פרסום, שליחת הודעות ושינוי תקציבים נשארים חסומים עד לחיבור חשבונות ואישור מפורש. נדרש חשבון חינמי כדי להפעיל סוכנים ולשמור מידע עסקי.</p></div></div>
 
@@ -389,6 +394,7 @@
   <script src="home-dashboard.js"></script>
   <script src="publish-site.js"></script>
   <script src="social-connect.js"></script>
+  <script src="builder-simple.js"></script>
   <script src="system-check.js"></script>
 </body>
 </html>
