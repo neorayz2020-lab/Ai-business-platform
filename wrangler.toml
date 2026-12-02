@@ -1,6 +1,10 @@
 name = "ai-business-platform"
 compatibility_date = "2026-11-24"
 
+# The site files live in the repository root (index.html, app.js, ...).
+# .assetsignore keeps server code, docs and config out of the public files.
+# Using the root means Cloudflare's own Git build and the GitHub Action deploy the exact same thing,
+# with no copy step that can fall out of date.
 [assets]
-directory = "./public"
+directory = "."
 not_found_handling = "single-page-application"

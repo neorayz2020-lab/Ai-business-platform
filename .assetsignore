@@ -9,3 +9,9 @@ supabase/
 wrangler.jsonc
 .gitignore
 .assetsignore
+wrangler.toml
+public/
+.wrangler/
+package.json
+package-lock.json
+.dev.vars
