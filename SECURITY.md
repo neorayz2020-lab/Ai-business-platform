@@ -2,9 +2,11 @@
 
 ## Current status
 
-This repository is a static front-end prototype. It has no authentication, server, database, file upload, payment handling, AI provider, or connected ad accounts. Product and lead examples are held in browser memory and are not private customer records. Do not enter real customer data or secrets.
+NovaBuild AI is a static front end (Cloudflare Workers assets) backed by Supabase. It uses Supabase email/password authentication, Postgres tables with Row Level Security (profiles, business profiles, website projects, agent runs/tasks, subscriptions), and server-side Edge Functions that call the Gemini API with a key stored only in Supabase secrets. There is no payment handling, file upload, or connected ad/social account yet. Product and lead examples in the UI are held in browser memory and are not private customer records. Do not enter real customer data until the checklist below is complete.
 
-The `_headers` file applies security response headers on hosts that support the Cloudflare Pages-style headers file. GitHub Pages does not apply this file as response headers, so verify the deployed host's configuration rather than assuming these protections are active.
+Edge Function access: `generate-website`, `generate-creative` and `business-agent` require a signed-in user's session token (the public anon key alone is rejected). `ai-assistant` is intentionally public (help bot) and relies on an in-memory, best-effort rate limit; add a durable rate limit/challenge before broad marketing.
+
+The `_headers` file is copied into the deployed `public/` folder by the Cloudflare workflow. Inspect the live response headers after each deploy rather than assuming they are active.
 
 ## Baseline safeguards included
 
@@ -24,7 +26,7 @@ The `_headers` file applies security response headers on hosts that support the 
 6. **Marketing and ads:** use official OAuth flows and minimal scopes, protect refresh tokens server-side, set hard spend limits, log changes, and require user approval before launching campaigns or increasing budgets.
 7. **SEO / Google:** provide official Search Console and Analytics links and guided setup. Never ask users to paste Google passwords or promise indexing or rankings. Real submissions require authorized integrations.
 8. **Operational security:** enable MFA for maintainers, protect the GitHub account, review dependencies, scan for leaked secrets, pin/review build actions, maintain an incident-response process, and test restore procedures.
-9. **Privacy and compliance:** publish a clear privacy notice, terms, cookie/analytics disclosures where applicable, contact/deletion process, and data-retention policy before onboarding customers.
+9. **Privacy and compliance:** publish a clear privacy notice, terms, cookie/analytics disclosures where applicable, contact/deletion process, and a data-retention policy before onboarding customers.
 
 ## Deployment checklist
 
