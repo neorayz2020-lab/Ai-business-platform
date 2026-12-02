@@ -206,7 +206,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
 function generateWebsite(silent = false) {
   const name = $('#siteName').value.trim() || 'Your Business';
   const type = $('#siteType').value;
-  const brief = $('#siteBrief').value.trim();
+  const brief = $('#siteBrief').value.trim() || $('#siteName').value.trim();
   const contact = $('#siteContact').value.trim();
   if (!brief) {
     $('#siteBrief').focus();
@@ -242,7 +242,7 @@ let previewEditTimer = null;
 liveEditIds.forEach(id => {
   const field = $('#' + id);
   field.addEventListener('input', () => {
-    if (!generatedSiteHtml || !$('#siteBrief').value.trim()) return;
+    if (!generatedSiteHtml || !($('#siteBrief').value.trim() || $('#siteName').value.trim())) return;
     if (previewEditTimer) clearTimeout(previewEditTimer);
     previewEditTimer = setTimeout(() => {
       previewEditTimer = null;
@@ -252,7 +252,7 @@ liveEditIds.forEach(id => {
   field.addEventListener('change', () => {
     if (previewEditTimer) clearTimeout(previewEditTimer);
     previewEditTimer = null;
-    if (generatedSiteHtml && $('#siteBrief').value.trim()) generateWebsite(true);
+    if (generatedSiteHtml && ($('#siteBrief').value.trim() || $('#siteName').value.trim())) generateWebsite(true);
   });
 });
 
@@ -261,7 +261,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
   const status = $('#aiWebsiteStatus');
   const button = $('#makeAIWebsite');
   const brief = $('#siteBrief').value.trim();
-  if (!brief) { status.textContent = 'Describe your business first.'; $('#siteBrief').focus(); return; }
+  if (!brief && !$('#siteName').value.trim()) { status.textContent = 'כתבו כמה מילים על העסק (שם או תחום) ולחצו שוב.'; $('#siteBrief').focus(); return; }
   button.disabled = true;
   status.textContent = 'Creating your website copy with AI…';
   try {
