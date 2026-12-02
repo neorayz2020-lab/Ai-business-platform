@@ -325,3 +325,22 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold)!im
 .sidebar .nav-item.active,.sidebar button.active{box-shadow:inset 3px 0 0 var(--gold)}
 html[dir="rtl"] .sidebar .nav-item.active,html[dir="rtl"] .sidebar button.active{box-shadow:inset -3px 0 0 var(--gold)}
 @media(prefers-reduced-motion:reduce){.panel,button{transition:none}}
+
+/* ===== Growth hub / journey ===== */
+.gh-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.gh-kpi{border:1px solid rgba(128,140,170,.28);border-radius:16px;padding:14px 16px;display:grid;gap:4px}
+.gh-kpi span,.gh-kpi small{opacity:.7;font-size:12px}.gh-kpi strong{font-size:22px}
+.gh-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+.gh-field{display:grid;gap:6px;font-size:13px}.gh-field span{opacity:.8}
+.gh-form .primary{align-self:end}.gh-form .gh-msg{grid-column:1/-1;margin:0;font-size:13px}
+.gh-msg[data-kind="error"]{color:#d64545}
+.gh-bars{display:grid;gap:10px}.gh-bar-row{display:grid;grid-template-columns:110px 1fr 36px;gap:10px;align-items:center;font-size:13px}
+.gh-bar-track{height:10px;border-radius:99px;background:rgba(128,140,170,.2);overflow:hidden}.gh-bar-track i{display:block;height:100%;background:linear-gradient(90deg,#c9a45c,#2f6fdc);border-radius:99px}
+.gh-steps{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px}
+.gh-step{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;border:1px solid rgba(128,140,170,.28);border-radius:16px;padding:12px 14px}
+.gh-step.next{border-color:#c9a45c;box-shadow:0 0 0 3px rgba(201,164,92,.18)}
+.gh-step.done{opacity:.75}.gh-step-num{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(128,140,170,.22);font-weight:700}
+.gh-step.done .gh-step-num{background:#16a38f;color:#fff}.gh-step-body p{margin:2px 0 0;font-size:13px}
+.gh-step-actions{display:flex;flex-direction:column;gap:4px;align-items:flex-end}.gh-link{background:none;border:0;font-size:12px;text-decoration:underline;color:inherit;opacity:.7;cursor:pointer}
+.gh-welcome h3{margin-bottom:6px}.gh-trend-text{white-space:pre-wrap;line-height:1.8}
+@media(max-width:700px){.gh-step{grid-template-columns:32px 1fr}.gh-step-actions{grid-column:1/-1;flex-direction:row;justify-content:space-between}.gh-bar-row{grid-template-columns:80px 1fr 28px}}
