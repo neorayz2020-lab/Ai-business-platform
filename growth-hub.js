@@ -28,7 +28,7 @@
   ];
   const SOURCES = [
     ['instagram', 'Instagram', 'Instagram'], ['facebook', 'Facebook', 'Facebook'], ['google', 'Google', 'Google'],
-    ['tiktok', 'TikTok', 'TikTok'], ['whatsapp', 'WhatsApp', 'WhatsApp'], ['website', 'האתר', 'Website'],
+    ['tiktok', 'TikTok', 'TikTok'], ['x', 'X', 'X'], ['snapchat', 'Snapchat', 'Snapchat'], ['linkedin', 'LinkedIn', 'LinkedIn'], ['youtube', 'YouTube', 'YouTube'], ['whatsapp', 'WhatsApp', 'WhatsApp'], ['website', 'האתר', 'Website'],
     ['referral', 'המלצה', 'Referral'], ['other', 'אחר', 'Other']
   ];
   const CHANNELS = ['Facebook / Instagram', 'Google Ads', 'TikTok', 'LinkedIn', 'WhatsApp', t('אחר', 'Other')];
