@@ -35,7 +35,7 @@
         <button class="nb-example" type="button" data-example-he="אני רוצה חנות אינטרנטית למכירת מוצרים" data-example-en="I want an online store to sell products">🛍️ חנות אונליין</button>
         <button class="nb-example" type="button" data-example-he="אני נותן שירות ורוצה אתר תדמית מקצועי" data-example-en="I offer a service and want a professional business website">✨ אתר תדמית</button>
       </div>
-      <div class="nb-start-row"><button class="primary nb-start" id="nb-build-first-draft" type="button" data-he="✨ תכין לי טיוטה" data-en="✨ Create my first draft">✨ תכין לי טיוטה</button><span class="nb-hint" data-he="בלי התחייבות — אפשר לערוך ולשפר בהמשך." data-en="No commitment — you can edit and improve it later.">בלי התחייבות — אפשר לערוך ולשפר בהמשך.</span></div>
+      <div class="nb-start-row"><button class="primary nb-start" id="nb-build-first-draft" type="button" data-he="✨ בנה לי אתר" data-en="✨ Build my website">✨ בנה לי אתר</button><span class="nb-hint" data-he="בלי התחייבות — אפשר לערוך ולשפר בהמשך." data-en="No commitment — you can edit and improve it later.">בלי התחייבות — אפשר לערוך ולשפר בהמשך.</span></div>
     `;
     form.prepend(quick);
     form.insertBefore(details, form.querySelector('.builder-actions'));
@@ -72,7 +72,17 @@
       if (window.NovaBuildI18n?.getLanguage() === 'en') {
         $('#siteName').value = name ? name[1].trim() : 'My business';
       }
-      $('#makeBrief').click();
+      // Prefer the AI build (signed in); if it cannot run or fails, fall back to the instant starter template.
+      const mk = $('#makeAIWebsite'), dlb = $('#downloadSite');
+      if (window.NovaBuildAuth?.getCurrentUser?.() && mk) {
+        mk.click();
+        const t0 = Date.now();
+        const wait = setInterval(() => {
+          if (mk.disabled && Date.now() - t0 < 90000) return;
+          clearInterval(wait);
+          if (dlb?.disabled) { $('#makeBrief').click(); }
+        }, 600);
+      } else { $('#makeBrief').click(); }
       const status = $('#previewStatus');
       if (status) status.textContent = window.NovaBuildI18n?.getLanguage() === 'en' ? 'Your first draft is ready to review' : 'הטיוטה הראשונה מוכנה לבדיקה';
       const preview = $('#sitePreview');

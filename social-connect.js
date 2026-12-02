@@ -69,6 +69,6 @@
     if (message) root.append(el('p', { class: 'gh-msg', text: message }));
   }
   window.addEventListener('novabuild:subscription', load);
-  document.addEventListener('click', e => { if (e.target.closest?.('[data-view="account"]')) setTimeout(load, 50); });
+  document.addEventListener('click', e => { if (e.target.closest?.('[data-view="account"],[data-view="connections"]')) setTimeout(load, 50); });
   render(); setTimeout(load, 800);
 })();
