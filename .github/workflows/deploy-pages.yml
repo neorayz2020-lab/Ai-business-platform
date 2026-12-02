@@ -35,6 +35,7 @@ jobs:
           test -f creative-studio.js
           test -f system-check.js
           test -f social-connect.js
+          test -f growth-hub.js
           test -f creative-studio.css
           test -f supabase/functions/generate-creative/index.ts
           test -f supabase/functions/generate-website/index.ts
@@ -49,6 +50,7 @@ jobs:
           node --check creative-studio.js
           node --check system-check.js
           node --check social-connect.js
+          node --check growth-hub.js
           node --check friendly-mode.js
           node --check help-bot.js
           node --check i18n.js
