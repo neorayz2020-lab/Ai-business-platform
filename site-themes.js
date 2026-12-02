@@ -18,15 +18,21 @@
     emerald:    { he: 'אמרלד · נדל״ן ואדריכלות',  kw: /נדל"ן|נדלן|מלון|צימר|אדריכל|בנייה|קבלן|דירות|real estate|property|hotel|villa|architect|construction|realtor/i,
                   v: { paper: '#f2f5f1', surface: '#fdfefc', ink: '#13281f', muted: '#5f746a', accent: '#1f6b52', dark: '#0f2a20', soft: '#dde8e1', top: '#194a39' }, serif: 'Cormorant Garamond' },
     copper:     { he: 'נחושת · כושר וספורט',      kw: /כושר|פילאטיס|אימון|מאמן|ספורט|חדר כושר|gym|fitness|pilates|training|coach|sport/i,
-                  v: { paper: '#f4f1ee', surface: '#fffdfb', ink: '#1d1a19', muted: '#716862', accent: '#b0653a', dark: '#1f1a17', soft: '#e8dfd8', top: '#2a2420' }, serif: 'Playfair Display' }
+                  v: { paper: '#f4f1ee', surface: '#fffdfb', ink: '#1d1a19', muted: '#716862', accent: '#b0653a', dark: '#1f1a17', soft: '#e8dfd8', top: '#2a2420' }, serif: 'Playfair Display' },
+    aurora:     { he: 'אורורה · טכנולוגיה ושירותים (מודרני)', modern: true, kw: /אפליקצ|סטארטאפ|תוכנה|דיגיטל|סוכנות|ייעוץ|יעוץ|שיווק|ענן|saas|startup|software|app\b|agency|digital/i,
+                  v: { paper: '#0b1020', surface: '#131a31', ink: '#f3f5ff', muted: '#a3aed0', accent: '#6d7cff', dark: '#070b18', soft: '#10172c', top: '#1a2154' }, serif: 'Rubik' },
+    sunrise:    { he: 'זריחה · עסקים מקומיים ושירותים (מודרני)', modern: true, kw: /שרברב|חשמל|מנעול|הובלות|ניקיון|גינון|מוסך|רכב|נגר|צבע|שיפוץ|הדברה|מיזוג|צלם|הפקות|plumb|electric|clean|garden|garage|moving|renovat/i,
+                  v: { paper: '#fff8f3', surface: '#ffffff', ink: '#2a1a14', muted: '#7d6459', accent: '#f0662f', dark: '#2a1a14', soft: '#ffece0', top: '#ffd9c2' }, serif: 'Rubik' },
+    mint:       { he: 'מנטה · חנויות ומוצרים (מודרני)', modern: true, kw: /חנות|מוצרים|אונליין|קניות|תכשיט|אקססור|צעצוע|ספרים|shop|store|product|ecommerce|retail/i,
+                  v: { paper: '#f3fbf8', surface: '#ffffff', ink: '#0f2a26', muted: '#5b7a74', accent: '#0f9b82', dark: '#0b2a25', soft: '#dff5ee', top: '#c6efe4' }, serif: 'Rubik' }
   };
-  const FALLBACK_BY_PALETTE = { midnight: 'noir', atelier: 'bronze', blueprint: 'ink', forest: 'sage', graphite: 'copper' };
+  const FALLBACK_BY_PALETTE = { midnight: 'aurora', atelier: 'sunrise', blueprint: 'aurora', forest: 'mint', graphite: 'aurora' };
 
   function resolve({ name, type, brief, ai, choice }) {
     if (choice && THEMES[choice]) return choice;
     const haystack = [name, type, brief].join(' ');
-    for (const [key, theme] of Object.entries(THEMES)) if (theme.kw.test(haystack)) return key;
-    return FALLBACK_BY_PALETTE[ai?.palette] || 'bronze';
+    for (const [key, theme] of Object.entries(THEMES).sort((a, b) => Number(!!b[1].modern) - Number(!!a[1].modern))) if (theme.kw.test(haystack)) return key;
+    return FALLBACK_BY_PALETTE[ai?.palette] || 'sunrise';
   }
   const monogram = name => {
     const words = String(name || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
@@ -40,6 +46,26 @@
 
   function css(key) {
     const th = THEMES[key] || THEMES.bronze, v = th.v, serif = '"' + th.serif + '","Frank Ruhl Libre",Georgia,serif';
+    const modernCss = th.modern ? `
+body[data-theme="${key}"]{--radius:22px;font-family:"Rubik","Heebo",system-ui,sans-serif}
+body[data-theme="${key}"] h1,body[data-theme="${key}"] h2,body[data-theme="${key}"] h3,body[data-theme="${key}"] .brand,body[data-theme="${key}"] .monogram{font-family:"Rubik","Heebo",sans-serif!important;font-weight:700!important;letter-spacing:-.02em!important;text-transform:none!important}
+body[data-theme="${key}"] .hero{background:radial-gradient(70% 60% at 85% 0%,color-mix(in srgb,var(--accent),transparent 55%),transparent 70%),radial-gradient(60% 50% at 0% 100%,color-mix(in srgb,var(--accent),transparent 80%),transparent 70%),var(--paper)}
+body[data-theme="${key}"] .hero h1{font-size:clamp(36px,7vw,68px);line-height:1.08}
+body[data-theme="${key}"] .cta{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent),#ff5fcf 42%));letter-spacing:0;font-weight:700;box-shadow:0 16px 34px -14px var(--accent)}
+body[data-theme="${key}"] .text-link{letter-spacing:0;font-weight:600}
+body[data-theme="${key}"] .brand{font-size:19px;letter-spacing:-.01em;text-transform:none}
+body[data-theme="${key}"] .visual-frame{border-radius:32px;box-shadow:0 40px 90px -30px color-mix(in srgb,var(--accent),transparent 35%)}
+body[data-theme="${key}"] .visual-frame:after{display:none}
+body[data-theme="${key}"] .monogram{letter-spacing:.02em;font-size:clamp(60px,10vw,104px)}
+body[data-theme="${key}"] .service-card{border-radius:24px;border:1px solid color-mix(in srgb,var(--ink),transparent 90%);box-shadow:0 20px 50px -34px color-mix(in srgb,var(--ink),transparent 40%)}
+body[data-theme="${key}"] .service-card:before{display:none}
+body[data-theme="${key}"] .service-card:hover{transform:translateY(-4px)}
+body[data-theme="${key}"] .faq-item{border-radius:18px;background:var(--surface)}
+body[data-theme="${key}"] .section-heading .eyebrow:before,body[data-theme="${key}"] .section-heading .eyebrow:after{content:none}
+body[data-theme="${key}"] .eyebrow,body[data-theme="${key}"] .index,body[data-theme="${key}"] .process-step>span{letter-spacing:.06em;font-weight:700}
+body[data-theme="${key}"] .footer{letter-spacing:0}
+body[data-theme="${key}"] .contact-section{background:radial-gradient(60% 80% at 100% 0%,color-mix(in srgb,var(--accent),transparent 40%),transparent 70%),var(--dark)}
+` : '';
     return `
 body[data-theme="${key}"]{--paper:${v.paper};--surface:${v.surface};--ink:${v.ink};--muted:${v.muted};--accent:${v.accent};--dark:${v.dark};--soft:${v.soft};--top:${v.top};--serif:${serif};--radius:2px}
 body[data-theme] h1,body[data-theme] h2,body[data-theme] h3,body[data-theme] .brand,body[data-theme] .visual-title{font-family:var(--serif)!important;font-weight:500!important}
@@ -81,8 +107,8 @@ body[data-theme] .section-heading .eyebrow:before,body[data-theme] .section-head
 .sticky-cta{display:none}@media(max-width:700px){.sticky-cta{display:block;position:fixed;inset-inline:12px;inset-block-end:12px;z-index:29;text-align:center;padding:15px 18px;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;box-shadow:0 14px 30px -10px rgba(0,0,0,.45)}.wa-float{inset-block-end:84px!important}body{padding-bottom:80px}}
 .wa-float{position:fixed;inset-block-end:22px;inset-inline-start:22px;z-index:30;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;text-decoration:none;box-shadow:0 14px 30px -10px #0007;font:600 11px sans-serif;letter-spacing:.06em}
 @media(max-width:850px){body[data-theme] .hero{padding-top:84px}body[data-theme] .visual-frame{min-height:340px;width:min(88%,360px)}body[data-theme] .section{padding:76px 22px}}
-`;
+` + modernCss;
   }
-  const FONT_LINK = 'family=Playfair+Display:wght@400;500;600&family=Cormorant+Garamond:wght@400;500;600&family=Frank+Ruhl+Libre:wght@400;500;700';
+  const FONT_LINK = 'family=Playfair+Display:wght@400;500;600&family=Cormorant+Garamond:wght@400;500;600&family=Frank+Ruhl+Libre:wght@400;500;700&family=Rubik:wght@400;500;600;700';
   window.NovaBuildThemes = { THEMES, resolve, css, monogram, safeImage, FONT_LINK };
 })();
