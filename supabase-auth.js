@@ -28,6 +28,10 @@
     if (recoveryForm) recoveryForm.classList.toggle('hidden', !configured || !passwordRecoveryMode);
     signOut.classList.toggle('hidden', !configured || !currentUser || passwordRecoveryMode);
     setStatus(!configured ? 'לא מחובר' : currentUser ? 'מחובר: ' + currentUser.email : 'לא מחובר');
+    status.classList.toggle('status-ok', Boolean(configured && currentUser));
+    if (configured && currentUser) setStatus('מחובר · ' + currentUser.email);
+    document.querySelectorAll('.top-actions .status-text').forEach(n => { n.classList.toggle('status-ok', Boolean(configured && currentUser)); });
+    document.querySelectorAll('.top-actions .status-dot').forEach(n => { n.style.background = configured && currentUser ? '#16a34a' : ''; });
     if (planName) planName.textContent = activeSubscription ? (activeSubscription.plan_key === 'business_ai' ? 'Business AI' : 'Pro') : 'Free · חינם';
     if (savePlanButton) savePlanButton.disabled = !currentUser || !latestPlan;
   }

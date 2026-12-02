@@ -344,3 +344,27 @@ html[dir="rtl"] .sidebar .nav-item.active,html[dir="rtl"] .sidebar button.active
 .gh-step-actions{display:flex;flex-direction:column;gap:4px;align-items:flex-end}.gh-link{background:none;border:0;font-size:12px;text-decoration:underline;color:inherit;opacity:.7;cursor:pointer}
 .gh-welcome h3{margin-bottom:6px}.gh-trend-text{white-space:pre-wrap;line-height:1.8}
 @media(max-width:700px){.gh-step{grid-template-columns:32px 1fr}.gh-step-actions{grid-column:1/-1;flex-direction:row;justify-content:space-between}.gh-bar-row{grid-template-columns:80px 1fr 28px}}
+
+/* ===== Welcome gate ===== */
+body.gate-open{overflow:hidden}
+.welcome-gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;overflow-y:auto;background:radial-gradient(120% 80% at 80% 0%,rgba(201,164,92,.35),transparent 55%),linear-gradient(165deg,#0f1b2d 0%,#14264a 55%,#2b1f17 130%);color:#f6efe2;transition:opacity .28s}
+.welcome-gate.closing{opacity:0;pointer-events:none}
+.gate-card{width:min(460px,100%);padding:28px 24px 22px;border:1px solid rgba(201,164,92,.45);border-radius:24px;background:rgba(15,27,45,.72);backdrop-filter:blur(14px);box-shadow:0 40px 90px -30px #000}
+.gate-brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.08em}
+.gate-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#e2c98e,#b8934a);color:#14264a;font-weight:800}
+.gate-eyebrow{margin:20px 0 4px;font-size:12px;letter-spacing:.22em;color:#d9bb7c}
+.welcome-gate h1{margin:0 0 8px;font-size:clamp(28px,7vw,38px);line-height:1.15;color:#fff}
+.gate-sub{margin:0 0 14px;opacity:.82;line-height:1.7}
+.gate-points{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+.gate-points li:before{content:"◆";color:#c9a45c;font-size:9px;margin-inline-end:10px}
+.gate-form{display:grid;gap:6px}.gate-form label{font-size:13px;opacity:.85;margin-top:6px}
+.gate-form input{width:100%;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:16px}
+.gate-form input::placeholder{color:rgba(255,255,255,.45)}
+.gate-actions{display:flex;gap:10px;margin-top:12px}.gate-actions button{flex:1;min-height:48px}
+.welcome-gate .secondary{background:transparent;color:#f6efe2;border:1px solid rgba(201,164,92,.6)}
+.gate-link,.gate-guest{background:none;border:0;color:#e2c98e;cursor:pointer;text-decoration:underline;padding:10px 4px;font-size:14px}
+.gate-guest{display:block;margin:10px auto 0;text-decoration:none;opacity:.9}
+.gate-msg{margin:4px 0 0;min-height:20px;font-size:13px}.gate-msg[data-kind="error"]{color:#ffb4a8}
+/* connected indicator */
+.tag.status-ok,.status-text.status-ok{background:rgba(22,163,74,.14)!important;color:#0b7a3b!important;border:1px solid rgba(22,163,74,.55)!important;font-weight:700}
+.tag.status-ok:before{content:"";display:inline-block;width:8px;height:8px;margin-inline-end:7px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.25)}
