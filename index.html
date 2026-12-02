@@ -24,6 +24,7 @@
       <nav class="nav" aria-label="Main navigation">
         <button class="nav-item active" data-view="overview"><span>◫</span> דף הבית</button>
         <button class="nav-item" data-view="journey"><span>★</span> My journey</button>
+        <button class="nav-item" data-view="adstrategy"><span>◈</span> אסטרטג פרסום <em>AI</em></button>
         <button class="nav-item" data-view="builder"><span>✳</span> Website builder <em>AI</em></button>
         <button class="nav-item" data-view="creative"><span>✦</span> AI Design Studio <em>AI</em></button>
         <button class="nav-item" data-view="crm"><span>♙</span> Leads & CRM</button>
@@ -59,9 +60,9 @@
             </form>
             <div class="simple-grid">
               <button type="button" class="simple-card" data-go="creative"><b>🎨</b><span>עיצוב פוסט או לוגו</span></button>
+              <button type="button" class="simple-card" data-go="adstrategy"><b>📊</b><span>איפה כדאי לי לפרסם?</span></button>
               <button type="button" class="simple-card" data-go="crm"><b>👥</b><span>הלידים שלי</span></button>
-              <button type="button" class="simple-card" data-go="journey"><b>🧭</b><span>הדרכה צעד אחר צעד</span></button>
-              <button type="button" class="simple-card" data-go="help"><b>💬</b><span>שאל את הבוט</span></button>
+                            <button type="button" class="simple-card" data-go="help"><b>💬</b><span>שאל את הבוט</span></button>
             </div>
           </section>
           <div class="marketing-home">
@@ -154,6 +155,10 @@
               <div class="sales-actions"><button class="primary" data-view="account">פתיחת חשבון חינמי</button><button class="secondary" data-view="pricing">לצפייה בחבילות</button></div>
             </section>
           </div>
+        </section>
+        <section class="view" id="view-adstrategy">
+          <div class="page-heading"><div class="eyebrow">AI ADVERTISING STRATEGIST</div><h1>אסטרטג הפרסום שלך</h1><p class="muted">כותבים את תחום העסק, וה-AI חוקר באינטרנט איפה כדאי לך לפרסם, ומציג את זה בגרפים וחלוקת תקציב.</p></div>
+          <div class="panel"><div id="adStrategist"></div></div>
         </section>
         <section class="view" id="view-journey">
           <div class="page-heading"><div class="eyebrow">STEP BY STEP</div><h1>המסע שלי</h1><p class="muted">מדריך פשוט מהרעיון ועד ללקוחות. בכל שלב רואים מה כבר בוצע ומה הצעד הבא.</p></div>
@@ -406,6 +411,7 @@
   <script src="growth-hub.js"></script>
   <script src="welcome-gate.js"></script>
   <script src="simple-start.js"></script>
+  <script src="ad-strategist.js"></script>
   <script src="social-connect.js"></script>
   <script src="system-check.js"></script>
 </body>
