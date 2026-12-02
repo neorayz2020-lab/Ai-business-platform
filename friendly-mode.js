@@ -72,19 +72,31 @@
       if (window.NovaBuildI18n?.getLanguage() === 'en') {
         $('#siteName').value = name ? name[1].trim() : 'My business';
       }
-      // Prefer the AI build (signed in); if it cannot run or fails, fall back to the instant starter template.
+      // Make the distinction between an instant starter template and an AI-generated site explicit.
       const mk = $('#makeAIWebsite'), dlb = $('#downloadSite');
-      if (window.NovaBuildAuth?.getCurrentUser?.() && mk) {
+      const status = $('#previewStatus');
+      const en = window.NovaBuildI18n?.getLanguage() === 'en';
+      const signedIn = Boolean(window.NovaBuildAuth?.getCurrentUser?.());
+      if (signedIn && mk) {
+        if (status) status.textContent = en ? 'AI is preparing your website…' : 'ה-AI מכין את האתר שלך…';
         mk.click();
         const t0 = Date.now();
         const wait = setInterval(() => {
           if (mk.disabled && Date.now() - t0 < 90000) return;
           clearInterval(wait);
-          if (dlb?.disabled) { $('#makeBrief').click(); }
+          if (dlb?.disabled) {
+            $('#makeBrief').click();
+            if (status) status.textContent = en
+              ? 'Starter template shown. Check the AI status message above for details.'
+              : 'מוצגת טיוטה בסיסית. בדוק את הודעת מצב ה-AI למעלה לפרטים.';
+          }
         }, 600);
-      } else { $('#makeBrief').click(); }
-      const status = $('#previewStatus');
-      if (status) status.textContent = window.NovaBuildI18n?.getLanguage() === 'en' ? 'Your first draft is ready to review' : 'הטיוטה הראשונה מוכנה לבדיקה';
+      } else {
+        $('#makeBrief').click();
+        if (status) status.textContent = en
+          ? 'Starter template ready. Sign in to generate a full AI website.'
+          : 'הטיוטה הבסיסית מוכנה. כדי ליצור אתר מלא באמצעות AI, יש להתחבר לחשבון.';
+      }
       const preview = $('#sitePreview');
       if (preview) preview.scrollIntoView({behavior:'smooth',block:'center'});
     });
