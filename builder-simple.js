@@ -29,6 +29,46 @@
     if (dl) new MutationObserver(() => { if (!dl.disabled) setTimeout(() => wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }).observe(dl, { attributes: true, attributeFilter: ['disabled'] });
   }
 
+
+  // ---- One entry point for "build me a site": used by the builder form, the home box and chips.
+  const guessType = t => /חנות|מוצרים|למכור|e-?commerce|online store|sell products/i.test(t) ? 'Online store'
+    : /תיק עבודות|מעצב|צלם|portfolio|photographer|designer/i.test(t) ? 'Portfolio'
+    : /דף נחיתה|קמפיין|landing page/i.test(t) ? 'Landing page' : 'Business website';
+  const guessName = t => { const m = String(t).match(/(?:בשם|שם העסק|העסק נקרא|קוראים לעסק|קוראים לו|נקרא|called|named)[: ]+["“”']?([^,.!"“”'\n]{2,40})/i); return m ? m[1].trim() : ''; };
+  function note(text, kind) {
+    const host = document.querySelector('.builder-preview-panel'); if (!host) return;
+    let n = document.getElementById('nbBuildMsg');
+    if (!n) { n = document.createElement('p'); n.id = 'nbBuildMsg'; n.className = 'nb-build-msg'; n.setAttribute('role', 'status'); host.prepend(n); }
+    n.textContent = text; n.dataset.kind = kind || 'info'; n.hidden = !text;
+  }
+  window.NovaBuildEasyBuild = function (name, idea) {
+    idea = String(idea || '').trim(); name = String(name || '').trim();
+    if (!idea && !name) return false;
+    document.querySelector('.nav-item[data-view="builder"]')?.click();
+    const set = (id, v) => { const e = $(id); if (e) e.value = v; };
+    set('siteName', name || guessName(idea) || (he() ? 'העסק שלי' : 'My business'));
+    set('siteBrief', idea || name); set('siteHeadline', ''); set('siteButton', '');
+    const type = guessType(idea), sel = $('siteType');
+    if (sel) { const o = [...sel.options].find(o => o.value === type || o.textContent === type); if (o) sel.value = o.value; }
+    const mk = $('makeAIWebsite'), starter = $('makeBrief'), dlb = $('downloadSite');
+    const signedIn = Boolean(window.NovaBuildAuth?.getCurrentUser?.());
+    const toStarter = why => { starter?.click(); note(why, 'info'); };
+    note('', 'info');
+    if (signedIn && mk) {
+      mk.click(); const t0 = Date.now();
+      const wait = setInterval(() => {
+        if (mk.disabled && Date.now() - t0 < 120000) return;
+        clearInterval(wait);
+        if (dlb?.disabled) toStarter(he() ? 'ה-AI לא זמין כרגע, אז בניתי לך גרסה בסיסית. אפשר ללחוץ שוב בעוד דקה לגרסת AI מלאה.' : 'AI is busy right now, so I built a basic version. Try again in a minute for the full AI version.');
+        else note(he() ? 'האתר מוכן! אפשר לפרסם אותו ולקבל קישור אמיתי.' : 'Your site is ready! You can publish it to get a real link.', 'ok');
+      }, 500);
+    } else {
+      toStarter(he() ? 'בניתי לך גרסה ראשונה. כדי לקבל גרסת AI מלאה ולפרסם באינטרנט, פתח חשבון חינם (שם למעלה).' : 'Here is a first version. Sign up free (top bar) to get the full AI version and publish.');
+    }
+    setTimeout(() => (document.querySelector('.builder-preview-panel') || document.body).scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    return true;
+  };
+
   // ---- Connections page: every network, honest status
   const grid = $('cnGrid');
   if (grid) {

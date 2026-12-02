@@ -595,3 +595,4 @@ html{scroll-behavior:smooth}
 .nb-quickstart input{background:#fff!important;color:#14264a!important;border:1px solid rgba(20,38,74,.25)!important;font-size:16px;width:100%}
 .nb-quickstart .nb-start{width:100%;font-size:1.15rem;padding:16px}
 .nb-quickstart .nb-start-row{margin-top:6px}
+.nb-build-msg{margin:0 0 10px;padding:11px 14px;border-radius:12px;background:#f6f1e3;color:#14264a;font-weight:600}.nb-build-msg[data-kind=ok]{background:rgba(22,163,74,.12);color:#0b7a3b}.nb-build-msg[hidden]{display:none}
