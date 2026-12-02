@@ -588,3 +588,23 @@ html{scroll-behavior:smooth}
 .cn-live em{background:rgba(22,163,74,.12);color:#0b7a3b}
 .cn-ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#16244a;color:#e8c872;font-weight:800;flex:none}
 @media (prefers-reduced-motion:reduce){.think-orb{animation:none}}
+
+/* Social benchmark chart + WhatsApp setup guide */
+.social-benchmark{border:1px solid rgba(201,164,92,.38);border-radius:22px;padding:clamp(18px,3vw,30px);background:linear-gradient(135deg,#fff 0%,#f7f8fb 65%,#f7f1e4 100%);box-shadow:0 18px 50px -38px rgba(18,34,66,.55)}
+.benchmark-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:.82rem;color:#667085;margin:14px 0 20px}
+.benchmark-live-dot{width:8px;height:8px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 4px #16a34a20}
+.benchmark-note{margin-inline-start:auto;border:1px solid #e2e5eb;border-radius:999px;padding:4px 9px;background:#fff}
+.benchmark-chart{display:grid;gap:15px;padding:18px;border:1px solid #e6e8ee;border-radius:16px;background:rgba(255,255,255,.82)}
+.benchmark-row{display:grid;grid-template-columns:minmax(82px,120px) minmax(80px,1fr) 52px;align-items:center;gap:12px}
+.benchmark-platform{font-weight:700;color:#17233f;font-size:.92rem}
+.benchmark-track{height:13px;border-radius:99px;background:#edf0f5;overflow:hidden}
+.benchmark-bar{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#17264b,#c9a45c);transition:width .8s cubic-bezier(.2,.7,.2,1)}
+.benchmark-value{font-weight:800;font-variant-numeric:tabular-nums;text-align:end;color:#17264b}
+.benchmark-footnote{font-size:.82rem;line-height:1.7;color:#667085;margin:14px 0 6px}
+.benchmark-source{display:inline-block;color:#6c5726;font-weight:700;text-decoration:none;margin-top:6px}
+.benchmark-source:hover{text-decoration:underline}
+.wa-guide{margin-top:16px;border-radius:18px}
+.wa-steps{display:grid;gap:12px;padding-inline-start:24px;line-height:1.65}
+.wa-steps li{padding-inline-start:4px}.wa-steps li strong,.wa-steps li span{display:block}.wa-steps li span{color:#667085;font-size:.92rem}
+@media(max-width:520px){.benchmark-row{grid-template-columns:78px minmax(50px,1fr) 44px;gap:8px}.benchmark-platform{font-size:.82rem}.benchmark-chart{padding:12px}.benchmark-note{margin-inline-start:0}}
+@media(prefers-reduced-motion:reduce){.benchmark-bar{transition:none}}
