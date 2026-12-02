@@ -27,11 +27,36 @@ function overLimit(key: string) {
   return current.count > 5;
 }
 
+async function getUserId(req: Request): Promise<string | null> {
+  const authorization = req.headers.get("authorization") || "";
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  let publishableKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+  if (!publishableKey) {
+    try {
+      const keys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}");
+      publishableKey = typeof keys.default === "string" ? keys.default : "";
+    } catch (_) { publishableKey = ""; }
+  }
+  if (!authorization.startsWith("Bearer ") || !supabaseUrl || !publishableKey) return null;
+  try {
+    // The public anon/publishable key is not a signed-in user, so this returns a user only for a real session token.
+    const response = await fetch(new URL("/auth/v1/user", supabaseUrl).toString(), {
+      headers: { apikey: publishableKey, Authorization: authorization },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    const user = await response.json();
+    return typeof user?.id === "string" ? user.id : null;
+  } catch (_) { return null; }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405);
 
-  const clientKey = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "authenticated-user").split(",")[0].trim().slice(0,80);
+  const userId = await getUserId(req);
+  if (!userId) return json({ error: "צריך להתחבר לחשבון כדי להשתמש בשירות הזה.", code: "AUTH_REQUIRED" }, 401);
+  const clientKey = userId;
   if (overLimit(clientKey)) return json({ error: "נוצרו יותר מדי תמונות בזמן קצר. נסה שוב בעוד כמה דקות.", code: "RATE_LIMITED" }, 429, { "Retry-After": "120" });
 
   const apiKey = Deno.env.get("gemini_api_key");
