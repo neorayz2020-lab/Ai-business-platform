@@ -42,6 +42,21 @@ $('#quickPrompt').addEventListener('submit', event => {
     document.getElementById('nb-help-input')?.focus();
     return;
   }
+
+  // Turn clear website-building requests into an actual builder workflow instead of leaving them in chat.
+  const wantsWebsite = /(?:\\bwebsite\\b|\\bweb site\\b|\\blanding page\\b|\\bonline store\\b|\\bwebsite builder\\b|אתר|דף נחיתה|חנות אונליין|חנות אינטרנטית|אתר תדמית|בנה לי אתר|לבנות אתר)/i.test(prompt);
+  if (wantsWebsite) {
+    const briefField = $('#siteBrief');
+    if (briefField) briefField.value = prompt;
+    showView('builder');
+    $('#quickPromptText').value = '';
+    const status = $('#aiWebsiteStatus');
+    if (status) status.textContent = 'העברתי את הבקשה לבונה האתרים. מתחיל להכין טיוטה באמצעות AI…';
+    const makeButton = $('#makeAIWebsite');
+    if (makeButton) makeButton.click();
+    return;
+  }
+
   window.NovaBuildAssistant?.open();
   window.NovaBuildAssistant?.ask(prompt);
   $('#quickPromptText').value = '';
