@@ -338,6 +338,7 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
   }
 });
 
+window.NovaBuildSite = { getHtml: () => generatedSiteHtml, getName: () => $('#siteName').value.trim() };
 $('#downloadSite').addEventListener('click', () => {
   if (!generatedSiteHtml) return;
   const blob = new Blob([generatedSiteHtml], {type:'text/html;charset=utf-8'});
