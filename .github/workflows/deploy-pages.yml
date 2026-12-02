@@ -33,6 +33,7 @@ jobs:
           test -f supabase-auth.js
           test -f agents.js
           test -f creative-studio.js
+          test -f system-check.js
           test -f creative-studio.css
           test -f supabase/functions/generate-creative/index.ts
           test -f supabase/functions/generate-website/index.ts
@@ -45,6 +46,7 @@ jobs:
           node --check supabase-auth.js
           node --check agents.js
           node --check creative-studio.js
+          node --check system-check.js
           node --check friendly-mode.js
           node --check help-bot.js
           node --check i18n.js

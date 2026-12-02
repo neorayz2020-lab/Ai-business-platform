@@ -156,6 +156,7 @@
       if (savePlanStatus) savePlanStatus.textContent = currentUser ? 'You can save this plan to your account.' : 'Sign in to save plans to your account.';
     },
     isConfigured: () => Boolean(client),
+    getClient: () => client,
     getCurrentUser: () => currentUser,
     getSubscription: () => activeSubscription,
     getPlan: () => activeSubscription?.plan_key || 'free',
