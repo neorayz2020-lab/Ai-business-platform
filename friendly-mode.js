@@ -26,33 +26,32 @@
     quick.className = 'nb-quickstart';
     quick.id = 'nb-quickstart';
     quick.innerHTML = `
-      <div class="nb-kicker" data-he="בוא נתחיל בקטן" data-en="LET'S KEEP IT SIMPLE">בוא נתחיל בקטן</div>
-      <h2 data-he="ספר לי מה העסק שלך צריך — ואני אכין טיוטה ראשונה 🙂" data-en="Tell me what your business needs — I'll prepare a first draft 🙂">ספר לי מה העסק שלך צריך — ואני אכין טיוטה ראשונה 🙂</h2>
-      <p data-he="לא צריך למלא טופס ארוך. כתוב במשפט או שניים מה העסק עושה, ואני אשתמש בזה כדי להכין אתר ראשוני. אפשר לשנות הכול אחר כך." data-en="No long form to fill in. In a sentence or two, tell me what your business does and I'll use it to prepare a starter website. You can change everything later.">לא צריך למלא טופס ארוך. כתוב במשפט או שניים מה העסק עושה, ואני אשתמש בזה כדי להכין אתר ראשוני. אפשר לשנות הכול אחר כך.</p>
-      <textarea id="nb-business-idea" rows="3" maxlength="1800" placeholder="למשל: אני ספר ברמת גן ורוצה אתר שמציג את השירותים ומאפשר לקבוע תור..." data-placeholder-he="למשל: אני ספר ברמת גן ורוצה אתר שמציג את השירותים ומאפשר לקבוע תור..." data-placeholder-en="For example: I'm a barber in Ramat Gan and want a website showing my services and letting customers book..."></textarea>
+      <h2 data-he="בונים אתר ב-3 צעדים" data-en="Build a website in 3 steps">בונים אתר ב-3 צעדים</h2>
+      <label class="nb-q" for="nb-business-name"><b>1</b> <span data-he="איך קוראים לעסק?" data-en="What is your business called?">איך קוראים לעסק?</span></label>
+      <input id="nb-business-name" maxlength="80" autocomplete="off" placeholder="למשל: קפה נובה" data-placeholder-he="למשל: קפה נובה" data-placeholder-en="e.g. Nova Cafe">
+      <label class="nb-q" for="nb-business-idea"><b>2</b> <span data-he="מה העסק עושה? משפט אחד מספיק" data-en="What does it do? One sentence is enough">מה העסק עושה? משפט אחד מספיק</span></label>
+      <textarea id="nb-business-idea" rows="2" maxlength="1800" placeholder="למשל: בית קפה שכונתי עם מאפים טריים" data-placeholder-he="למשל: בית קפה שכונתי עם מאפים טריים" data-placeholder-en="e.g. A neighborhood cafe with fresh pastries"></textarea>
       <div class="nb-examples">
         <button class="nb-example" type="button" data-example-he="אני בעל עסק מקומי ורוצה לקבל יותר פניות מלקוחות" data-example-en="I run a local business and want to get more customer inquiries">🏪 עסק מקומי</button>
-        <button class="nb-example" type="button" data-example-he="אני רוצה חנות אינטרנטית למכירת מוצרים" data-example-en="I want an online store to sell products">🛍️ חנות אונליין</button>
-        <button class="nb-example" type="button" data-example-he="אני נותן שירות ורוצה אתר תדמית מקצועי" data-example-en="I offer a service and want a professional business website">✨ אתר תדמית</button>
+        <button class="nb-example" type="button" data-example-he="אני רוצה חנות אינטרנטית למכירת מוצרים" data-example-en="I want an online store to sell products">🛍️ חנות</button>
+        <button class="nb-example" type="button" data-example-he="אני נותן שירות ורוצה אתר תדמית מקצועי" data-example-en="I offer a service and want a professional business website">✨ שירות</button>
       </div>
-      <div class="nb-start-row"><button class="primary nb-start" id="nb-build-first-draft" type="button" data-he="✨ בנה לי אתר" data-en="✨ Build my website">✨ בנה לי אתר</button><span class="nb-hint" data-he="בלי התחייבות — אפשר לערוך ולשפר בהמשך." data-en="No commitment — you can edit and improve it later.">בלי התחייבות — אפשר לערוך ולשפר בהמשך.</span></div>
+      <div class="nb-q"><b>3</b> <span data-he="לחץ ותחכה כמה שניות" data-en="Press and wait a few seconds">לחץ ותחכה כמה שניות</span></div>
+      <div class="nb-start-row"><button class="primary nb-start" id="nb-build-first-draft" type="button" data-he="✨ בנה לי אתר" data-en="✨ Build my website">✨ בנה לי אתר</button></div>
     `;
     form.prepend(quick);
     form.insertBefore(details, form.querySelector('.builder-actions'));
     const extraActions = form.querySelector('.builder-actions');
     if (extraActions) details.append(extraActions);
-    const tip = document.createElement('div');
-    tip.className = 'nb-friendly-tip';
-    tip.innerHTML = '<span aria-hidden="true">💡</span><div><strong>טיפ קטן ממני</strong><span>אל תנסה לכתוב מושלם. מספיק להסביר למי העסק עוזר ומה תרצה שהמבקרים יעשו.</span></div>';
-    quick.append(tip);
     quick.querySelectorAll('[data-example-he]').forEach(btn => btn.addEventListener('click', () => {
       const he = btn.dataset.exampleHe, en = btn.dataset.exampleEn;
       $('#nb-business-idea').value = (window.NovaBuildI18n?.getLanguage() === 'en') ? en : he;
       $('#nb-business-idea').focus();
     }));
     $('#nb-build-first-draft').addEventListener('click', () => {
-      const idea = $('#nb-business-idea').value.trim();
+      const idea = $('#nb-business-idea').value.trim() || ($('#nb-business-name')?.value || '').trim();
       if (!idea) {
+        $('#nb-business-name')?.focus();
         $('#nb-business-idea').focus();
         $('#nb-business-idea').placeholder = window.NovaBuildI18n?.getLanguage() === 'en' ? 'Start with just one sentence about your business…' : 'נתחיל ממשפט אחד על העסק שלך…';
         return;
@@ -64,13 +63,14 @@
         : /אפליקציה|web app|application/.test(lower) ? 'Web application'
         : 'Business website';
       const name = idea.match(/(?:שם העסק|העסק נקרא|קוראים לעסק|my business is called|business name is)[: ]+([^,.!]+)/i);
-      $('#siteName').value = name ? name[1].trim() : 'העסק שלי';
+      const typed = ($('#nb-business-name')?.value || '').trim();
+      $('#siteName').value = typed || (name ? name[1].trim() : 'העסק שלי');
       $('#siteType').value = [...$('#siteType').options].some(o => o.value === type) ? type : [...$('#siteType').options].find(o=>o.textContent===type)?.value || type;
       $('#siteBrief').value = idea;
       $('#siteHeadline').value = '';
       $('#siteButton').value = '';
       if (window.NovaBuildI18n?.getLanguage() === 'en') {
-        $('#siteName').value = name ? name[1].trim() : 'My business';
+        $('#siteName').value = typed || (name ? name[1].trim() : 'My business');
       }
       // Prefer the AI build (signed in); if it cannot run or fails, fall back to the instant starter template.
       const mk = $('#makeAIWebsite'), dlb = $('#downloadSite');
@@ -91,11 +91,10 @@
     const updateLanguage = () => {
       const en = window.NovaBuildI18n?.getLanguage() === 'en';
       quick.querySelectorAll('[data-he][data-en]').forEach(el => el.textContent = en ? el.dataset.en : el.dataset.he);
+      const nm = $('#nb-business-name'); if (nm) nm.placeholder = en ? nm.dataset.placeholderEn : nm.dataset.placeholderHe;
       const idea = $('#nb-business-idea');
       idea.placeholder = en ? idea.dataset.placeholderEn : idea.dataset.placeholderHe;
       quick.querySelectorAll('[data-example-he]').forEach(btn => btn.textContent = (en ? btn.dataset.exampleEn : btn.dataset.exampleHe).length > 42 ? (en ? btn.dataset.exampleEn : btn.dataset.exampleHe).slice(0,38)+'…' : (en ? btn.dataset.exampleEn : btn.dataset.exampleHe));
-      tip.querySelector('strong').textContent = en ? 'A quick tip' : 'טיפ קטן ממני';
-      tip.querySelector('span:last-child').textContent = en ? 'Don’t aim for perfect wording. Just say who you help and what you want visitors to do.' : 'אל תנסה לכתוב מושלם. מספיק להסביר למי העסק עוזר ומה תרצה שהמבקרים יעשו.';
       summary.textContent = en ? 'More settings (optional)' : 'הגדרות נוספות (לא חובה)';
     };
     window.addEventListener('novabuild:language', updateLanguage);
