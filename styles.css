@@ -631,3 +631,9 @@ html{scroll-behavior:smooth}
 .trend-swatch{width:9px;height:9px;border-radius:50%;flex:none}
 .trend-explainer{margin:0;color:#667085;font-size:.82rem;line-height:1.7}
 @media(max-width:520px){.trend-controls{align-items:stretch}.trend-field-label{width:100%}.trend-select{width:100%}.trend-periods{justify-content:space-between}.trend-period{flex:1;padding:8px 6px}.trend-chart-area{padding:6px 0 0}.trend-chart-area svg{min-height:160px}.trend-legend{gap:5px}.trend-legend-item{padding:6px 8px;font-size:.75rem}}
+
+
+.trend-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.trend-stat{display:grid;gap:5px;padding:12px;border:1px solid #e3e7ef;border-radius:12px;background:#fff;color:#17233f}
+.trend-stat strong{font-size:.82rem}.trend-stat span{font-size:.8rem;font-weight:700}.trend-stat small{font-size:.75rem;font-weight:800}
+.trend-down{color:#b42318}.trend-up{color:#16803c}
