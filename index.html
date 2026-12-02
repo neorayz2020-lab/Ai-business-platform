@@ -49,36 +49,35 @@
       <header class="topbar"><button class="mobile-menu" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">☰</button><div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Overview</strong></div><div class="top-actions"><button id="languageToggle" class="secondary language-toggle" type="button" aria-label="Switch language">English</button><button class="secondary account-quick" type="button" data-view="account">חשבון / התחברות</button><span class="status-dot"></span><span class="status-text">AI workspace</span></div></header>
       <div class="content" id="content">
         <section class="view active" id="view-overview">
-          <section class="simple-start panel" id="simpleStart">
-            <h2>מה תרצה לעשות היום?</h2>
-            <p class="muted">כתוב שתי שורות על העסק, ואני אבנה לך אתר יוקרתי. בלי טפסים ארוכים.</p>
-            <form id="simpleStartForm" class="simple-form">
-              <input id="ssName" placeholder="שם העסק (למשל: ליאם ברונזה)" maxlength="80" autocomplete="off">
-              <input id="ssWhat" placeholder="מה אתה עושה? (למשל: שיזוף)" maxlength="200" autocomplete="off">
-              <button class="primary" type="submit">בנה לי אתר עכשיו ✦</button>
-              <p class="simple-msg" id="ssMsg" role="status" aria-live="polite"></p>
-            </form>
-          </section>
-          <section class="panel home-dash" id="homeDash" aria-label="מדדי העסק"></section>
           <div class="marketing-home sx">
             <section class="sx-hero">
-              <div class="sx-kicker">NOVABUILD AI · בוטים שעובדים בשביל העסק שלך</div>
-              <h1>בוטים שבונים לך אתר, <span>מביאים לידים ועונים ללקוחות.</span></h1>
-              <p>כותבים שתי שורות על העסק. הבוט בונה אתר יוקרתי שמותאם לתחום שלך, מחקר פרסום אומר איפה להשקיע, והבוטים ממשיכים לעבוד גם כשאתה עסוק.</p>
-              <div class="sales-actions">
-                <button class="primary" data-view="account">פתיחת חשבון חינם</button>
-                <button class="secondary" data-view="builder">לבניית האתר ←</button>
-              </div>
-              <form id="quickPrompt" class="sales-prompt">
-                <textarea id="quickPromptText" rows="2" maxlength="1200" placeholder="כתוב מה העסק צריך: אתר, שיווק או יותר לקוחות…" aria-label="תאר מה העסק צריך"></textarea>
-                <button class="primary" type="submit">שאל את מנהל ה־AI</button>
+              <div class="sx-kicker">NOVABUILD AI · סביבת עבודה עסקית</div>
+              <h1>מה תרצה לבנות היום? <span>ספר לבוט במילים שלך.</span></h1>
+              <p>תאר את העסק ומה אתה צריך: אתר, לוגו, פרסום או לידים. הבוט מבין, בונה ומציג לך תוצאה לפני שאתה מחליט.</p>
+              <form id="quickPrompt" class="sales-prompt sx-hub">
+                <textarea id="quickPromptText" rows="3" maxlength="1200" placeholder="למשל: אני ספר ברמת גן ורוצה אתר שמציג את השירותים ומאפשר לקבוע תור…" aria-label="תאר מה אתה רוצה לבנות"></textarea>
+                <div class="sx-chips" role="group" aria-label="דוגמאות">
+                  <button type="button" class="sx-chip" data-text="אני בעל עסק מקומי ורוצה אתר שמביא לי יותר פניות">אתר לעסק מקומי</button>
+                  <button type="button" class="sx-chip" data-text="אני רוצה חנות אינטרנטית למכירת מוצרים">חנות אונליין</button>
+                  <button type="button" class="sx-chip" data-text="אני צריך לוגו ופוסט לאינסטגרם לעסק שלי">לוגו ופוסט</button>
+                  <button type="button" class="sx-chip" data-text="איפה כדאי לי לפרסם את העסק שלי?">איפה לפרסם</button>
+                </div>
+                <button class="primary" type="submit">בנה עם AI ✦</button>
+                <p class="simple-msg" id="ssMsg" role="status" aria-live="polite"></p>
               </form>
               <div class="sx-trust"><span>בעברית פשוטה</span><i></i><span>מכמה מילים בלבד</span><i></i><span>אתה מאשר כל פעולה</span><i></i><span>בלי נתונים מומצאים</span></div>
+            </section>
+          <section class="panel home-dash" id="homeDash" aria-label="מדדי העסק"></section>
+
+            <section class="sx-sec" id="myWork" hidden>
+              <div class="sx-k">התוצרים שלי</div>
+              <h2>האתרים שפרסמת</h2>
+              <div id="myWorkList" class="sx-work"></div>
             </section>
 
             <section class="sx-sec">
               <div class="sx-k">צוות הבוטים</div>
-              <h2>שבעה בוטים. כל אחד עם תפקיד ברור.</h2>
+              <h2>כלי העבודה שלך: כל אחד עם בוט ותפקיד ברור.</h2>
               <p class="sx-lead">לא עוד עשרה כלים נפרדים. בוטים שמכירים את העסק שלך ועובדים ביחד.</p>
               <div class="sx-bots">
                 <article class="sx-bot sx-bot-big"><span class="sx-tag on">פעיל</span><b>🌐</b><h3>בוט בניית אתרים</h3><p>כותבים שם עסק ותחום, והבוט כותב את הטקסטים, בוחר סגנון ומעצב אתר מלא: כותרת שמוכרת, שירותים, יתרונות, שאלות נפוצות וכפתור פנייה. אפשר לערוך חי ולהוריד.</p><button class="text-action" data-view="builder">בנה אתר עכשיו <span>←</span></button></article>
@@ -86,6 +85,7 @@
                 <article class="sx-bot"><span class="sx-tag on">פעיל</span><b>💬</b><h3>בוט מדריך</h3><p>שואלים אותו בכמה מילים והוא מסביר מה לעשות עכשיו, צעד אחרי צעד.</p><button class="text-action" id="sxAsk">שאל את הבוט <span>←</span></button></article>
                 <article class="sx-bot"><span class="sx-tag on">פעיל</span><b>✉</b><h3>בוט לידים</h3><p>מנתח פנייה של לקוח, מבין מה הוא רוצה ומנסח תשובה מתאימה.</p><button class="text-action" data-view="leadbot">לבוט הלידים <span>←</span></button></article>
                 <article class="sx-bot"><span class="sx-tag on">פעיל</span><b>🎨</b><h3>בוט עיצוב ותוכן</h3><p>פוסטים, לוגו ורעיונות לתוכן לרשתות, בסגנון של העסק שלך.</p><button class="text-action" data-view="creative">לסטודיו <span>←</span></button></article>
+                <article class="sx-bot"><span class="sx-tag on">פעיל</span><b>🛡</b><h3>בוט אבטחה</h3><p>בודק סיכונים ומציע תוכנית תיקון. בדיקות חיות יופעלו רק באישורך.</p><button class="text-action" data-view="security">לבוט האבטחה <span>←</span></button></article>
                 <article class="sx-bot sx-bot-dark"><span class="sx-tag on">פעיל</span><b>🧭</b><h3>מנהל ה־AI</h3><p>אתה מגדיר יעד אחד, והמנהל מחלק משימות לצוות הבוטים ומציג מה כבר מוכן.</p><button class="text-action" data-view="agents">לצוות ה־AI <span>←</span></button></article>
                 <article class="sx-bot sx-soon"><span class="sx-tag">בקרוב</span><b>📲</b><h3>בוט WhatsApp ופרסום ברשתות</h3><p>עונה ללקוחות ומפרסם בפייסבוק ובאינסטגרם. יופעל רק אחרי חיבור רשמי ואישור שלך לכל פעולה.</p></article>
               </div>

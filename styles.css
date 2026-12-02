@@ -508,3 +508,15 @@ h1,h2,h3,h4,.brand,.nav-item,.primary,.secondary{font-family:"Rubik","Heebo",sys
 #nb-help-menu,.nb-help-form,.nb-help-note{background:#f3ecdc!important;border-color:rgba(201,164,92,.4)!important;color:#52617a!important}
 #nb-help-input{background:#fff!important;color:#14264a!important;border:1px solid rgba(20,38,74,.25)!important}
 #nb-help-send{background:linear-gradient(135deg,#e6cf98,#b8934a)!important;color:#14264a!important}
+
+/* ===== v7: premium AI hub ===== */
+.sx-hub{display:grid;gap:12px;margin-top:20px;max-width:760px}
+.sx-hub textarea{min-height:110px;font-size:17px;line-height:1.7;border-radius:20px!important;padding:16px 18px!important;border:1px solid rgba(201,164,92,.7)!important;box-shadow:0 18px 40px -26px rgba(0,0,0,.7)}
+.sx-hub .primary{min-height:56px;font-size:17px;border-radius:18px!important}
+.sx-chips{display:flex;flex-wrap:wrap;gap:8px}.sx-chip{border:1px solid rgba(201,164,92,.55);background:rgba(255,255,255,.08);color:#f3e7c9;border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer;transition:background .15s,transform .15s}.sx-chip:hover{background:rgba(201,164,92,.25);transform:translateY(-1px)}
+.sx-hub .simple-msg{color:#f3e7c9;font-size:13px;margin:0;min-height:18px}.sx-hub .simple-msg[data-kind=error]{color:#ffb4a8}
+.sx-hero{position:relative;overflow:hidden;padding:44px 26px!important}.sx-hero:before{content:"";position:absolute;inset:-20% -10% auto auto;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(201,164,92,.35),transparent 65%);pointer-events:none}
+.sx-work{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.sx-work-item{display:grid;gap:4px;border:1px solid rgba(201,164,92,.5);border-radius:16px;padding:14px;background:#fff;color:#14264a;text-decoration:none;transition:transform .15s,box-shadow .15s}.sx-work-item:hover{transform:translateY(-3px);box-shadow:0 18px 34px -22px rgba(20,38,74,.6)}.sx-work-item span{font-size:12px;color:#7a8798}
+.sx-bot{transition:transform .18s,box-shadow .18s}.sx-bot:hover{transform:translateY(-4px);box-shadow:0 22px 40px -26px rgba(20,38,74,.55)}
+.sx-hero .sx-hub{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
