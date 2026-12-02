@@ -1,0 +1,27 @@
+/* Bitcoin-style multi-platform social trend chart */
+.trend-widget{display:grid;gap:12px}
+.trend-controls{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.trend-field-label{display:grid;gap:6px;color:#667085;font-size:.8rem;font-weight:700}
+.trend-select{min-width:180px;border:1px solid #dce1eb;border-radius:10px;padding:9px 12px;background:#fff;color:#17233f}
+.trend-periods{display:flex;gap:5px;padding:4px;border:1px solid #e3e7ef;background:#f4f6fa;border-radius:11px}
+.trend-period{border:0;border-radius:8px;background:transparent;color:#64748b;padding:8px 11px;font-size:.82rem;font-weight:700}
+.trend-period.active{background:#17264b;color:#fff;box-shadow:0 2px 6px #17264b22}
+.trend-status{display:flex;align-items:center;gap:8px;color:#667085;font-size:.8rem}
+.trend-status strong{color:#b45309}
+.trend-demo-dot{width:8px;height:8px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 4px #f59e0b20}
+.trend-chart-area{width:100%;overflow:hidden;border:1px solid #e6e8ee;border-radius:15px;background:linear-gradient(180deg,#fff,#f9fbff);padding:10px 6px 2px}
+.trend-chart-area svg{display:block;width:100%;height:auto;min-height:190px}
+.trend-gridline{stroke:#e9edf4;stroke-width:1;stroke-dasharray:3 5}
+.trend-axis-label{font-size:11px;fill:#8a94a8;font-family:Heebo,sans-serif}
+.trend-legend{display:flex;flex-wrap:wrap;gap:7px}
+.trend-legend-item{display:inline-flex;align-items:center;gap:7px;border:1px solid #e3e7ef;border-radius:999px;background:#fff;color:#64748b;padding:7px 10px;font-size:.8rem;opacity:.58}
+.trend-legend-item.selected{opacity:1;color:#17233f;border-color:#cbd4e4}
+.trend-swatch{width:9px;height:9px;border-radius:50%;flex:none}
+.trend-explainer{margin:0;color:#667085;font-size:.82rem;line-height:1.7}
+@media(max-width:520px){.trend-controls{align-items:stretch}.trend-field-label{width:100%}.trend-select{width:100%}.trend-periods{justify-content:space-between}.trend-period{flex:1;padding:8px 6px}.trend-chart-area{padding:6px 0 0}.trend-chart-area svg{min-height:160px}.trend-legend{gap:5px}.trend-legend-item{padding:6px 8px;font-size:.75rem}}
+
+
+.trend-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.trend-stat{display:grid;gap:5px;padding:12px;border:1px solid #e3e7ef;border-radius:12px;background:#fff;color:#17233f}
+.trend-stat strong{font-size:.82rem}.trend-stat span{font-size:.8rem;font-weight:700}.trend-stat small{font-size:.75rem;font-weight:800}
+.trend-down{color:#b42318}.trend-up{color:#16803c}
