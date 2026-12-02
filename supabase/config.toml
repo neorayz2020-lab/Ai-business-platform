@@ -5,3 +5,7 @@ project_id = "cpluijlgsuaamaycwojm"
 # input limits and rate limit. The other functions stay protected.
 [functions.ai-assistant]
 verify_jwt = false
+
+# social-meta receives Meta's browser redirect (no JWT possible). Its POST actions authenticate the user themselves.
+[functions.social-meta]
+verify_jwt = false
