@@ -21,3 +21,14 @@
 .creative-empty.hidden{display:none}
 @media(max-width:900px){.creative-layout{grid-template-columns:1fr}.creative-preview-panel{order:2}.creative-form{order:1}.creative-canvas-wrap{min-height:260px}#creativeCanvas{max-height:580px}}
 @media(max-width:480px){.creative-preview-heading{align-items:flex-start;flex-direction:column}.creative-preview-heading button{width:100%}.creative-form{padding:16px}}
+
+/* Contrast fix: match the light app theme (dark inputs and near-invisible labels were unreadable on phones) */
+.creative-form label{color:#1d2a3d;font-size:13px}
+.creative-form input,.creative-form textarea,.creative-form select{background:#fff;color:#14213a;border:1px solid #c9d2e0;font-size:16px}
+.creative-form input::placeholder,.creative-form textarea::placeholder{color:#7a879c}
+.creative-mode-switch{background:#eef2f8;border-color:#d5dce8}
+.creative-mode{color:#33425c}
+.creative-mode.active{background:#14264a;border-color:#c9a45c;color:#fff}
+.creative-canvas-wrap{background:#f3f5fa;border-color:#c3cde0}
+.creative-empty{color:#55657f}.creative-empty strong{color:#14213a}
+.creative-empty span{background:#e4e9f5;color:#2f4d93}
