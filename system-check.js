@@ -86,7 +86,8 @@
     if (user) {
       for (const table of TABLES) {
         try {
-          const { error } = await c.from(table).select('*', { count: 'exact', head: true });
+          // Plain GET with limit(1): HEAD requests can hide a 404 for a missing table and report a false OK.
+          const { error } = await c.from(table).select('*').limit(1);
           if (!error) add('ok', t('טבלה: ', 'Table: ') + table, t('קיימת וניתנת לקריאה', 'Exists and readable'));
           else if (/does not exist|schema cache|42P01|PGRST205/i.test((error.code || '') + ' ' + (error.message || ''))) add('bad', t('טבלה: ', 'Table: ') + table, t('חסרה. הרץ את קבצי ה-SQL שבתיקיית supabase/migrations.', 'Missing. Run the SQL files in supabase/migrations.'));
           else add('bad', t('טבלה: ', 'Table: ') + table, (error.code ? error.code + ': ' : '') + (error.message || ''));
