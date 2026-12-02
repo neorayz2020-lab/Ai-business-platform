@@ -6,11 +6,11 @@ function showView(name) {
   $$('.view').forEach(view => view.classList.toggle('active', view === target));
   $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.view === name));
   const activeButton = $('.nav-item[data-view="' + name + '"]');
-  $('#crumb').textContent = activeButton ? activeButton.textContent.trim().replace(/\s+/g, ' ') : name;
+  $('#crumb').textContent = activeButton ? [...activeButton.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim().replace(/\s+/g, ' ') : name;
   $('#sidebar').classList.remove('open');
   window.scrollTo({top: 0, behavior: 'smooth'});
 }
-$('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
+$$('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
 document.addEventListener('click', event => {
   const trigger = event.target.closest('[data-pro-feature]');
   if (!trigger || window.NovaBuildAuth?.isPro?.()) return;

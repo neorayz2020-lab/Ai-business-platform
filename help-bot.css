@@ -34,3 +34,13 @@
 #nb-help-menu[hidden]{display:none}
 #nb-help-menu button{border:1px solid #4b4a78;border-radius:12px;background:#242644;color:#e1deff;padding:10px 8px;font-size:12px;cursor:pointer;text-align:center}
 #nb-help-menu button:hover{background:#323157}
+
+/* Keep the assistant away from the navigation sidebar and make it a compact button on phones */
+#nb-help-launcher,#nb-help-panel{right:auto;left:auto;inset-inline-end:22px}
+@media(max-width:900px){
+  #nb-help-launcher{inset-inline-end:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:56px;height:56px;padding:0;justify-content:center;border-radius:50%}
+  #nb-help-launcher [data-launcher-label]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  #nb-help-launcher .nb-launcher-spark{width:30px;height:30px;font-size:19px}
+  #nb-help-panel{inset-inline-end:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:calc(100vw - 20px)}
+  #nb-help-input{font-size:16px}
+}
