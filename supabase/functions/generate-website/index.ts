@@ -60,7 +60,8 @@ Deno.serve(async (req: Request) => {
   if (limited(clientKey)) return json({ error: "נשלחו יותר מדי בקשות לבונה האתרים. נסה שוב בעוד כמה דקות.", code: "RATE_LIMITED" }, 429, { "Retry-After": "120" });
 
   const apiKey = Deno.env.get("gemini_api_key");
-  if (!apiKey) return json({ error: "מנוע ה-AI אינו מוגדר. יש להגדיר gemini_api_key ב-Supabase Edge Function Secrets.", code: "AI_NOT_CONFIGURED" }, 503);
+  const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!apiKey && !anthropicKey) return json({ error: "מנוע ה-AI אינו מוגדר. יש להגדיר ANTHROPIC_API_KEY או gemini_api_key ב-Supabase Edge Function Secrets.", code: "AI_NOT_CONFIGURED" }, 503);
 
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json({ error: "Invalid JSON request.", code: "INVALID_JSON" }, 400); }
@@ -140,6 +141,53 @@ Deno.serve(async (req: Request) => {
     },
     required: ["designStyle","palette","layout","eyebrow","headline","subheadline","buttonText","servicesTitle","sections","benefitsTitle","benefits","processTitle","processSteps","faqTitle","faqs","aboutTitle","aboutText","contactHeading","contactText","visualLabel","visualNote"]
   };
+
+  // Prefer Claude for premium site direction when an Anthropic API key is configured.
+  // Gemini remains as a fallback so existing deployments continue to work unchanged.
+  if (anthropicKey) {
+    try {
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": anthropicKey,
+          "anthropic-version": "2023-06-01"
+        },
+        signal: AbortSignal.timeout(28000),
+        body: JSON.stringify({
+          model: "claude-sonnet-5-5",
+          max_tokens: 3000,
+          system: "You are a world-class website creative director and UX designer. Return only a valid JSON object matching the user's requested schema. Do not include markdown fences or commentary.",
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const raw = data?.content?.filter((part: {type?:string}) => part.type === "text").map((part: {text?:string}) => part.text || "").join("").trim();
+        if (!raw) console.warn("Claude website generator returned an empty response.");
+        else {
+          let website: any;
+          try { website = JSON.parse(raw.replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "")); }
+          catch { website = null; }
+          if (website && Array.isArray(website.sections) && website.sections.length === 3 && Array.isArray(website.benefits) && website.benefits.length === 3 && Array.isArray(website.processSteps) && website.processSteps.length === 3 && Array.isArray(website.faqs) && website.faqs.length === 4) {
+            const requestedStyle = ["luxury","editorial","minimal","corporate","architectural"].includes(siteStyle) ? siteStyle : "";
+            if (requestedStyle) website.designStyle = requestedStyle;
+            if (!["luxury","editorial","minimal","corporate","architectural"].includes(website.designStyle)) website.designStyle = "editorial";
+            if (!["midnight","atelier","blueprint","forest","graphite"].includes(website.palette)) website.palette = "atelier";
+            if (!["split","centered","editorial"].includes(website.layout)) website.layout = "split";
+            return json({ website, model: "claude-sonnet-5-5" });
+          }
+          console.warn("Claude returned an invalid or incomplete website plan; trying Gemini fallback.");
+        }
+      } else {
+        console.warn("Claude website generation failed with status", response.status, (await response.text()).slice(0,250));
+      }
+    } catch (error) {
+      console.warn("Claude website generation request failed; trying Gemini fallback.", error);
+    }
+  }
+
+  if (!apiKey) return json({ error: "Claude לא החזיר אתר תקין ו-Gemini לא מוגדר. הגדר gemini_api_key ב-Supabase Edge Function Secrets כדי לאפשר גיבוי.", code: "AI_PROVIDER_UNAVAILABLE" }, 503);
 
   const models = ["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite"];
   let lastStatus = 503;
