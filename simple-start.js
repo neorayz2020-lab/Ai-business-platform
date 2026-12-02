@@ -29,6 +29,7 @@
     const target = button.dataset.go;
     if (target === 'help') document.getElementById('nb-help-launcher')?.click(); else go(target);
   }));
+  document.getElementById('sxAsk')?.addEventListener('click', () => document.getElementById('nb-help-launcher')?.click());
   // keep the "more tools" group open when one of its pages is active
   document.querySelectorAll('.nav-more .nav-item').forEach(b => b.addEventListener('click', () => { document.querySelector('.nav-more')?.setAttribute('open', ''); }));
 })();
