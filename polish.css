@@ -175,3 +175,14 @@ html[dir="rtl"] .sx-sec h2:after,html[dir="rtl"] .page-heading h1:after,html[dir
   .sx-trust{gap:7px!important;flex-wrap:wrap}
   .topbar{background:rgba(255,255,255,.94)!important}
 }
+/* Readability fixes: leftovers from the old dark theme were light text on the new white panels */
+td{color:#34304e!important}
+th{color:#8b89a2!important}
+.panel h3,.panel h4{color:#24213d!important}
+.panel ol,.panel ol li,.panel ul li{color:#5f5c78!important}
+.text-link,.card-link{color:#6550d6!important}
+/* The sign-in screen stays dark navy/gold: keep its text light and its inputs dark despite the light-theme rules above */
+.welcome-gate p,.welcome-gate .gate-sub{color:#d6dcea!important}
+.welcome-gate .gate-legal{color:#9aa3b8!important}
+.welcome-gate input{background:rgba(255,255,255,.08)!important;color:#fff!important;border-color:rgba(255,255,255,.22)!important}
+.welcome-gate input::placeholder{color:rgba(255,255,255,.45)!important}
