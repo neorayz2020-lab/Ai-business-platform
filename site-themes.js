@@ -3,7 +3,7 @@
    No photos are invented: the hero is a rich gradient with the business monogram, or the owner's own https image. */
 (() => {
   const THEMES = {
-    base44:     { he: 'Base44 · סגול מודרני ונקי', modern: true, kw: /$a/,
+    base44:     { he: 'Base44 · סגול מודרני ונקי', modern: true, kw: /base44|modern|מודרני|סגול|lavender|purple/i,
                   v: { paper: '#f8f7ff', surface: '#ffffff', ink: '#211d35', muted: '#706b86', accent: '#7257e8', dark: '#211d35', soft: '#eeeaff', top: '#e7e0ff' }, serif: 'Rubik' },
     bronze:     { he: 'ברונזה · יופי וטיפוח',   kw: /שיזוף|יופי|קוסמט|ספא|עור|בוטיק|טיפוח|ריסים|גבות|tan|beauty|spa|skin|cosmet|lash|brow|glow/i,
                   v: { paper: '#f8f4ee', surface: '#fffdf9', ink: '#2c211b', muted: '#7d6c60', accent: '#a47c5a', dark: '#3a2a20', soft: '#efe3d6', top: '#9a7a5e' }, serif: 'Playfair Display' },
@@ -34,7 +34,7 @@
     if (choice && THEMES[choice]) return choice;
     const haystack = [name, type, brief].join(' ');
     for (const [key, theme] of Object.entries(THEMES).sort((a, b) => Number(!!b[1].modern) - Number(!!a[1].modern))) if (theme.kw.test(haystack)) return key;
-    return FALLBACK_BY_PALETTE[ai?.palette] || 'sunrise';
+    return FALLBACK_BY_PALETTE[ai?.palette] || 'base44';
   }
   const monogram = name => {
     const words = String(name || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
