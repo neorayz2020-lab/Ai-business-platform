@@ -92,6 +92,10 @@ function fillBusinessProfile(profile) {
   });
   const phone = document.getElementById('leadPhone');
   if (phone && profile.whatsapp_phone && !phone.value.trim()) phone.value = profile.whatsapp_phone;
+  // The customer's site gets working contact buttons from the business profile (WhatsApp first, then phone).
+  const siteContact = document.getElementById('siteContact');
+  const reach = profile.whatsapp_phone || profile.public_phone || '';
+  if (siteContact && reach && !siteContact.value.trim()) siteContact.value = reach;
 }
 window.addEventListener('novabuild:business-profile', event => fillBusinessProfile(event.detail?.profile));
 $('#businessProfileForm')?.addEventListener('submit', async event => {
@@ -119,12 +123,24 @@ function escapeHtml(value) {
   })[character]);
 }
 
+// Turn what the owner typed into a working link: website, email, phone or WhatsApp. Anything else scrolls to the contact section.
+function contactLink(value) {
+  const v = String(value || '').trim();
+  if (/^https?:\/\/[^\s"'<>]+$/i.test(v)) return v;
+  if (/^[^\s@"'<>]+@[^\s@"'<>]+\.[a-z]{2,}$/i.test(v)) return 'mailto:' + v;
+  const digits = v.replace(/[\s().-]/g, '');
+  if (/^\+?\d{9,15}$/.test(digits)) {
+    const intl = digits.replace(/^\+/, '').replace(/^0(?=5\d{8}$)/, '972');
+    return /^9725\d{8}$/.test(intl) ? 'https://wa.me/' + intl : 'tel:' + digits;
+  }
+  return '#contact';
+}
 function buildStarterWebsite(name, type, brief, contactUrl, headline, buttonText, accent, sectionEdits, contactHeading, contactCopy) {
   const isHebrew = /[\u0590-\u05FF]/.test([name, brief, headline, contactHeading].join(' '));
   const safeName = escapeHtml(name);
   const safeBrief = escapeHtml(brief);
   const safeAccent = /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#6d5dfc';
-  const safeContact = /^https?:\/\//i.test(contactUrl) ? contactUrl : '#contact';
+  const safeContact = contactLink(contactUrl);
   const contactHref = escapeHtml(safeContact);
   const description = safeBrief.length > 210 ? safeBrief.slice(0, 207) + '…' : safeBrief;
   const copy = isHebrew ? {
@@ -182,7 +198,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
   const safeButton = esc(text(ai?.buttonText,buttonText || t('קובעים שיחת היכרות','Book an introduction')));
   const safeContactHeading = esc(text(ai?.contactHeading,contactHeading || t('בואו נדבר על הצעד הבא','Let’s discuss your next step')));
   const safeContactCopy = esc(text(ai?.contactText,contactCopy || brief));
-  const contact = /^https?:\/\//i.test(contactUrl || '') ? contactUrl : '#contact';
+  const contact = contactLink(contactUrl);
   const contactHref = esc(contact);
   const TH = window.NovaBuildThemes || null;
   const themeKey = TH ? TH.resolve({ name, type, brief, ai, choice: document.getElementById('siteTheme')?.value }) : '';
