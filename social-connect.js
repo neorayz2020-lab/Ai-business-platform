@@ -86,5 +86,12 @@
   window.addEventListener('novabuild:subscription', load);
   window.addEventListener('novabuild:cn-ready', paintCards);
   document.addEventListener('click', e => { if (e.target.closest?.('[data-view="account"],[data-view="connections"]')) setTimeout(load, 50); });
+  // Coming back from Meta's login: open the connections page so the result message is visible, then clean the address bar.
+  const returned = new URLSearchParams(location.search).get('social');
+  if (returned) setTimeout(() => {
+    if (typeof window.showView === 'function') window.showView('connections');
+    else document.querySelector('[data-view="connections"]')?.click();
+    setTimeout(() => history.replaceState(null, '', location.pathname), 4000);
+  }, 300);
   render(); setTimeout(load, 800);
 })();
