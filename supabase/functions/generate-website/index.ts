@@ -61,6 +61,70 @@ function cleanExtras(website: any) {
   website.ctaTitle = str(website.ctaTitle, 90); website.ctaText = str(website.ctaText, 240);
 }
 
+// ---- Backup AI providers ------------------------------------------------------------------------------
+// Order: Gemini models -> Cloudflare Workers AI -> Claude. A backup is used only after every Gemini model
+// failed, and only if its secrets are set in Supabase Edge Function Secrets (never in browser code):
+//   Cloudflare Workers AI: CF_ACCOUNT_ID + CF_AI_TOKEN (API token with "Workers AI" permission)
+//   Claude:                ANTHROPIC_API_KEY
+// modelFetch() takes the same Gemini request as fetch(); for a backup model it translates the request
+// (system prompt, chat history, JSON schema) and wraps the answer in a Gemini-shaped response, so the
+// existing parsing and validation code below stays unchanged.
+const CF_BACKUP_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const CLAUDE_BACKUP_MODEL = "claude-haiku-5-5";
+const hasCloudflareAi = () => Boolean(Deno.env.get("CF_ACCOUNT_ID") && Deno.env.get("CF_AI_TOKEN"));
+const hasClaudeKey = () => Boolean(Deno.env.get("ANTHROPIC_API_KEY"));
+const hasBackupAi = () => hasCloudflareAi() || hasClaudeKey();
+const isBackupModel = (model: string) => model === CF_BACKUP_MODEL || model === CLAUDE_BACKUP_MODEL;
+const withBackup = (geminiModels: string[], geminiKey: string | undefined | null) => [
+  ...(geminiKey ? geminiModels : []),
+  ...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []),
+  ...(hasClaudeKey() ? [CLAUDE_BACKUP_MODEL] : []),
+];
+async function modelFetch(url: string, init: RequestInit): Promise<Response> {
+  const model = isBackupModel(decodeURIComponent((url.split("/models/")[1] || "").split(":")[0])) ? decodeURIComponent(url.split("/models/")[1].split(":")[0]) : "";
+  if (!model) return fetch(url, init);
+  let body: any = {};
+  try { body = JSON.parse(String(init.body || "{}")); } catch (_) { body = {}; }
+  const cfg = body?.generationConfig || {};
+  const wantsJson = cfg.responseMimeType === "application/json";
+  const systemParts = [(body?.systemInstruction?.parts || []).map((p: any) => p?.text || "").join("\n")];
+  if (wantsJson) systemParts.push("Return ONLY one valid JSON object" + (cfg.responseSchema ? " matching this schema: " + JSON.stringify(cfg.responseSchema) : "") + ". No markdown, no code fences, no commentary.");
+  const system = systemParts.filter(Boolean).join("\n\n");
+  const messages = (body?.contents || [])
+    .map((c: any) => ({ role: c?.role === "model" ? "assistant" : "user", content: (c?.parts || []).map((p: any) => p?.text || "").join("\n").trim() }))
+    .filter((m: any) => m.content);
+  const maxTokens = Math.min(Number(cfg.maxOutputTokens) || 2000, 8000);
+  const temperature = typeof cfg.temperature === "number" ? Math.min(cfg.temperature, 1) : 0.5;
+  let response: Response;
+  let text = "";
+  if (model === CF_BACKUP_MODEL) {
+    response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(Deno.env.get("CF_ACCOUNT_ID") || "") + "/ai/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + (Deno.env.get("CF_AI_TOKEN") || ""), "Content-Type": "application/json" },
+      signal: init.signal,
+      body: JSON.stringify({ model, max_tokens: maxTokens, temperature, messages: [...(system ? [{ role: "system", content: system }] : []), ...messages] }),
+    });
+    if (!response.ok) return response;
+    const data = await response.json();
+    text = String(data?.choices?.[0]?.message?.content || "").trim();
+  } else {
+    response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY") || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      signal: init.signal,
+      body: JSON.stringify({ model, max_tokens: maxTokens, temperature, system, messages }),
+    });
+    if (!response.ok) return response;
+    const data = await response.json();
+    text = (data?.content || []).filter((b: any) => b?.type === "text").map((b: any) => b.text).join("").trim();
+  }
+  if (wantsJson) { const s = text.indexOf("{"), e = text.lastIndexOf("}"); if (s >= 0 && e > s) text = text.slice(s, e + 1); }
+  // An empty answer is reported as a provider error so the caller moves on instead of failing the whole request.
+  if (!text) return new Response(JSON.stringify({ error: { message: "Empty answer from " + model } }), { status: 502, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+}
+// --------------------------------------------------------------------------------------------------------
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405);
@@ -72,7 +136,7 @@ Deno.serve(async (req: Request) => {
 
   const apiKey = Deno.env.get("gemini_api_key");
   const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!apiKey && !anthropicKey) return json({ error: "מנוע ה-AI אינו מוגדר. יש להגדיר ANTHROPIC_API_KEY או gemini_api_key ב-Supabase Edge Function Secrets.", code: "AI_NOT_CONFIGURED" }, 503);
+  if (!apiKey && !anthropicKey && !hasCloudflareAi()) return json({ error: "מנוע ה-AI אינו מוגדר. יש להגדיר ANTHROPIC_API_KEY או gemini_api_key ב-Supabase Edge Function Secrets.", code: "AI_NOT_CONFIGURED" }, 503);
 
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json({ error: "Invalid JSON request.", code: "INVALID_JSON" }, 400); }
@@ -112,6 +176,8 @@ Deno.serve(async (req: Request) => {
     "layout: split, centered, or editorial.",
     "Also return eyebrow, headline, subheadline, buttonText, servicesTitle, exactly three sections (service/value cards), benefitsTitle, exactly three benefits, processTitle, exactly three processSteps, faqTitle and exactly four relevant FAQs (question and answer), aboutTitle, aboutText, contactHeading, contactText, visualLabel and visualNote.",
     "ALSO return these extra fields for a richer site: highlights (exactly 4 items {title,text}: short value statements such as what makes the offer easy, fast, safe or personal; titles 2-4 words, text one sentence; NO numbers, percentages, years or counts unless the client supplied them), reasons (exactly 3 items {title,text}: persuasive 'why choose us' rows, each text 2 sentences about a concrete customer benefit), badges (exactly 3 very short phrases, 1-3 words each, e.g. a core promise), ctaTitle (a bold closing call to action headline, max 8 words) and ctaText (one supporting sentence).",
+    "SALES AND LUXURY: write like a luxury brand agency that is obsessed with conversions. The headline promises the customer's outcome; the subheadline removes the main hesitation; every service card ends with a concrete benefit; the reasons answer 'why this business and not another'; the closing CTA invites ONE specific next step (call, WhatsApp, book or ask for a quote). Use elegant, sensory, confident wording instead of generic marketing words, short sentences, and a calm premium rhythm. For consumer and personal services (beauty, wellness, food, events, design, real estate, law, finance) prefer the luxury or editorial designStyle with the midnight or atelier palette, unless a specific style was requested.",
+    "If the brief contains a phone number, WhatsApp, email or address, make buttonText and the contact copy invite that exact channel (for example 'Book on WhatsApp'), and never invent contact details that were not supplied.",
     "QUALITY BAR: write like a top-tier agency. The headline must state the customer outcome in plain words (not the business name, not a slogan cliche). Use specific verbs and concrete nouns. Each service card names a clear offer plus the benefit. Remove filler such as 'professional', 'quality', 'unique' unless backed by a concrete detail. Make the first CTA and the final CTA match the conversion goal.",
     "FAQs must answer realistic customer questions based only on the business brief. Do not invent price, warranty, response time, guarantees or operating hours; say that the details are confirmed with the business if unknown.",
     "Choose the design system that fits the business. luxury for premium service brands; architectural for construction, property, interiors and professional trades; editorial for consultancies and creative services; corporate for B2B and technology; minimal for focused specialists. Choose the palette accordingly.",
@@ -206,29 +272,39 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  if (!apiKey) return json({ error: "Claude לא החזיר אתר תקין ו-Gemini לא מוגדר. הגדר gemini_api_key ב-Supabase Edge Function Secrets כדי לאפשר גיבוי.", code: "AI_PROVIDER_UNAVAILABLE" }, 503);
+  if (!apiKey && !hasCloudflareAi()) return json({ error: "Claude לא החזיר אתר תקין ו-Gemini לא מוגדר. הגדר gemini_api_key ב-Supabase Edge Function Secrets כדי לאפשר גיבוי.", code: "AI_PROVIDER_UNAVAILABLE" }, 503);
 
-  const models = ["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite"];
+  // Each model gets its own time budget; a slow or failed model no longer ends the whole request.
+  // Claude was already tried above, so only Cloudflare Workers AI is added here as the last backup.
+  const timeouts: Record<string, number> = { "gemini-3.8-flash": 45000, "gemini-3.5-flash-lite": 25000, "gemini-3.1-flash-lite": 20000, [CF_BACKUP_MODEL]: 25000 };
+  const models = [...(apiKey ? ["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite"] : []), ...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : [])];
   let lastStatus = 503;
   try {
     for (const modelName of models) {
-      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        signal: AbortSignal.timeout(28000),
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.72, maxOutputTokens: 5000, responseMimeType: "application/json", responseSchema: schema }
-        })
-      });
+      let response: Response;
+      try {
+        response = await modelFetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey || "" },
+          signal: AbortSignal.timeout(timeouts[modelName] || 30000),
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.72, maxOutputTokens: 5000, responseMimeType: "application/json", responseSchema: schema }
+          })
+        });
+      } catch (error) {
+        lastStatus = 504;
+        console.warn("Website creative director model timed out or failed", modelName, String(error).slice(0, 160));
+        continue;
+      }
       if (response.ok) {
         const data = await response.json();
         const raw = data?.candidates?.[0]?.content?.parts?.map((part: {text?:string}) => part.text || "").join("");
-        if (!raw) return json({ error: "מנוע ה-AI לא החזיר תוכן. נסה שוב.", code: "EMPTY_AI_RESPONSE" }, 502);
+        if (!raw) { lastStatus = 502; console.warn("Website model returned no content", modelName); continue; }
         let website: any;
-        try { website = JSON.parse(raw); } catch { return json({ error: "מנוע ה-AI החזיר מבנה לא תקין. נסה שוב.", code: "INVALID_AI_RESPONSE" }, 502); }
+        try { website = JSON.parse(raw); } catch { lastStatus = 502; console.warn("Website model returned invalid JSON", modelName); continue; }
         if (!Array.isArray(website.sections) || website.sections.length !== 3 || !Array.isArray(website.benefits) || website.benefits.length !== 3 || !Array.isArray(website.processSteps) || website.processSteps.length !== 3 || !Array.isArray(website.faqs) || website.faqs.length !== 4) {
-          return json({ error: "תוכנית האתר שהתקבלה אינה מלאה. נסה שוב.", code: "INCOMPLETE_SITE_PLAN" }, 502);
+          lastStatus = 502; console.warn("Website model returned an incomplete plan", modelName); continue;
         }
         const requestedStyle = ["luxury","editorial","minimal","corporate","architectural"].includes(siteStyle) ? siteStyle : "";
         if (requestedStyle) website.designStyle = requestedStyle;

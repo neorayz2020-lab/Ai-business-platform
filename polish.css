@@ -379,3 +379,21 @@ body.gate-open{overflow:hidden!important}
   .welcome-gate .gate-actions{grid-template-columns:1fr!important}
   .welcome-gate #gateTitle{font-size:30px!important}
 }
+/* My websites (saved projects) */
+.my-projects .mp-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.my-projects .mp-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #e9e6f5;border-radius:14px;background:#fbfaff}
+.my-projects .mp-info{display:flex;flex-direction:column;min-width:0}
+.my-projects .mp-info strong{color:#24213d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.my-projects .mp-info small{color:#8b89a2;font-size:12px}
+.my-projects .mp-actions{display:flex;gap:8px;flex:none}
+.my-projects .mp-delete{background:none;border:0;color:#b42318;font-weight:600;padding:8px}
+/* Media library */
+.media-library .ml-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:14px}
+.media-library .ml-item{margin:0;border:1px solid #e9e6f5;border-radius:14px;overflow:hidden;background:#fff}
+.media-library .ml-item img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#f3f0ff}
+.media-library figcaption{display:flex;justify-content:space-between;gap:4px;padding:8px}
+.media-library figcaption a,.media-library figcaption button{font-size:12px;font-weight:700;color:#5e49d3;background:none;border:0;padding:4px;text-decoration:none;cursor:pointer}
+.media-library .ml-delete{color:#b42318!important}
+/* Launch: screens that only show sample data stay out of the menu until they are connected to real data
+   (Online store: no payment provider yet; Ads Autopilot: no ad-account integration yet). Remove these lines to show them again. */
+.nav-item[data-view="store"],.nav-item[data-view="ads"]{display:none!important}
