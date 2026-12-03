@@ -48,7 +48,7 @@
     <button type="submit" style="display:inline-flex;justify-content:center;margin-top:16px;padding:13px 22px;border:0;border-radius:999px;background:var(--accent,#98744f);color:#fff;font:inherit;font-weight:750;cursor:pointer">שליחת פנייה</button>
   </form>
 </div>`;
-    const contactSection = /(<section\b[^>]*\bid=["']contact["'][^>]*>[\s\\S]*?)(<\/section>)/i;
+    const contactSection = /(<section\b[^>]*\bid=["']contact["'][^>]*>[\s\S]*?)(<\/section>)/i;
     if (contactSection.test(html)) return html.replace(contactSection, '$1' + form + '$2');
     return html.replace(/<body\b[^>]*>/i, match => match + form);
   }
