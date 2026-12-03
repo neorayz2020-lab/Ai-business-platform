@@ -22,10 +22,24 @@
     }
     return data;
   }
+  let serverReady = null; // null = unknown, true/false = answer from the server's ping
+  // Show the REAL status on the Facebook / Instagram cards of the connections page.
+  function paintCards() {
+    document.querySelectorAll('.cn-card[data-net]').forEach(card => {
+      const mine = connections.filter(c => c.platform === card.dataset.net);
+      const em = card.querySelector('em');
+      card.classList.remove('cn-live', 'cn-off', 'cn-wait');
+      if (mine.length) { card.classList.add('cn-live'); em.textContent = '✓ מחובר · ' + mine.map(c => c.account_name).join(', '); }
+      else if (serverReady === false) { card.classList.add('cn-wait'); em.textContent = 'עוד לא הופעל'; }
+      else { card.classList.add('cn-off'); em.textContent = 'לא מחובר'; }
+    });
+  }
   async function load() {
-    if (!client() || !user()) { connections = []; return render(); }
+    if (!client() || !user()) { connections = []; paintCards(); return render(); }
     const { data } = await client().from('social_connections').select('id,platform,account_name,status').eq('status', 'active').order('created_at');
-    connections = data || []; render();
+    connections = data || [];
+    if (serverReady === null) { try { serverReady = !!(await call({ action: 'ping' })).configured; } catch (_) { serverReady = null; } }
+    paintCards(); render();
   }
   async function connect() {
     busy = true; message = ''; render();
@@ -54,7 +68,8 @@
     const q = new URLSearchParams(location.search).get('social');
     const flash = { connected: 'החשבון חובר בהצלחה.', denied: 'ביטלת את האישור ב-Meta.', failed: 'החיבור נכשל. נסה שוב.' }[q];
     if (flash) root.append(el('p', { class: 'auth-message', text: flash }));
-    root.append(el('div', { class: 'gh-actions' }, el('button', { class: 'primary', type: 'button', disabled: busy, onclick: connect, text: 'חבר פייסבוק / אינסטגרם' })));
+    if (serverReady === false) root.append(el('p', { class: 'fine-print', text: 'החיבור לפייסבוק ואינסטגרם עוד לא הופעל במערכת. נעדכן כאן ברגע שהוא יהיה זמין.' }));
+    else root.append(el('div', { class: 'gh-actions' }, el('button', { class: 'primary', type: 'button', disabled: busy, onclick: connect, text: 'חבר פייסבוק / אינסטגרם' })));
     if (connections.length) {
       root.append(el('ul', { class: 'sc-list' }, connections.map(c => el('li', { class: 'sc-row sc-ok' }, el('span', { class: 'sc-icon', text: '✓' }), el('div', {}, el('strong', { text: (c.platform === 'instagram' ? 'Instagram ' : 'Facebook ') + c.account_name })), el('button', { class: 'secondary', type: 'button', onclick: () => disconnect(c.id), text: 'נתק' })))));
       const form = el('form', { onsubmit: e => { e.preventDefault(); publish(e.target); } },
@@ -69,6 +84,14 @@
     if (message) root.append(el('p', { class: 'gh-msg', text: message }));
   }
   window.addEventListener('novabuild:subscription', load);
+  window.addEventListener('novabuild:cn-ready', paintCards);
   document.addEventListener('click', e => { if (e.target.closest?.('[data-view="account"],[data-view="connections"]')) setTimeout(load, 50); });
+  // Coming back from Meta's login: open the connections page so the result message is visible, then clean the address bar.
+  const returned = new URLSearchParams(location.search).get('social');
+  if (returned) setTimeout(() => {
+    if (typeof window.showView === 'function') window.showView('connections');
+    else document.querySelector('[data-view="connections"]')?.click();
+    setTimeout(() => history.replaceState(null, '', location.pathname), 4000);
+  }, 300);
   render(); setTimeout(load, 800);
 })();

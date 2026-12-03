@@ -3,7 +3,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 // Official Meta (Facebook Pages + Instagram Business) integration. Nothing is posted without an explicit `approved: true` from the signed-in owner.
 // Required Supabase secrets (set by the owner in the dashboard, never in code): META_APP_ID, META_APP_SECRET, SOCIAL_TOKEN_KEY (any long random string).
 const SITE = "https://ai-business-platform.neorayz2020.workers.dev";
-const GRAPH = "https://graph.facebook.com/" + (Deno.env.get("META_GRAPH_VERSION") || "v21.0");
+const GRAPH = "https://graph.facebook.com/" + (Deno.env.get("META_GRAPH_VERSION") || "v26.0");
 const SCOPES = "pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish";
 const cors = {
   "Access-Control-Allow-Origin": SITE,
@@ -61,7 +61,7 @@ async function graph(path: string, params: Record<string, string>, method = "GET
   if (!r.ok || data?.error) throw new Error(data?.error?.message || "Meta API error " + r.status);
   return data;
 }
-const back = (q: string) => new Response(null, { status: 302, headers: { Location: SITE + "/?social=" + q + "#account" } });
+const back = (q: string) => new Response(null, { status: 302, headers: { Location: SITE + "/?social=" + q + "#connections" } });
 
 async function handleCallback(url: URL) {
   if (url.searchParams.get("error")) return back("denied");
@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
   if (!configured()) return json({ error: "החיבור לרשתות חברתיות עוד לא הוגדר בשרת (חסרים META_APP_ID, META_APP_SECRET, SOCIAL_TOKEN_KEY).", code: "META_NOT_CONFIGURED" }, 503);
 
   if (action === "start") {
-    const link = "https://www.facebook.com/" + (env("META_GRAPH_VERSION") || "v21.0") + "/dialog/oauth?" + new URLSearchParams({ client_id: env("META_APP_ID"), redirect_uri: callbackUrl(), state: await signState(userId), scope: SCOPES, response_type: "code" });
+    const link = "https://www.facebook.com/" + (env("META_GRAPH_VERSION") || "v26.0") + "/dialog/oauth?" + new URLSearchParams({ client_id: env("META_APP_ID"), redirect_uri: callbackUrl(), state: await signState(userId), scope: SCOPES, response_type: "code" });
     return json({ url: link });
   }
 

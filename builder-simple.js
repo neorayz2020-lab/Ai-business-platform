@@ -85,11 +85,14 @@
       ['Pinterest', 'P', 'לוחות ופינים', 'soon']
     ];
     grid.replaceChildren(...nets.map(([n, ic, d, st]) => {
-      const c = document.createElement('div'); c.className = 'cn-card' + (st === 'live' ? ' cn-live' : '');
+      // Meta cards start as "not connected"; social-connect.js replaces this with the real status from the database.
+      const c = document.createElement('div'); c.className = 'cn-card' + (st === 'live' ? ' cn-off' : '');
+      if (st === 'live') c.dataset.net = n.toLowerCase();
       c.innerHTML = '<span class="cn-ic"></span><div><strong></strong><small></small></div><em></em>';
       c.querySelector('.cn-ic').textContent = ic; c.querySelector('strong').textContent = n; c.querySelector('small').textContent = d;
-      c.querySelector('em').textContent = st === 'live' ? 'זמין · מתחבר דרך Meta' : 'בקרוב';
+      c.querySelector('em').textContent = st === 'live' ? 'לא מחובר' : 'בקרוב';
       return c;
     }));
+    window.dispatchEvent(new Event('novabuild:cn-ready'));
   }
 })();
