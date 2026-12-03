@@ -380,6 +380,7 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
   status.textContent = 'Saving website to your account…';
   try {
     const result = await window.NovaBuildAuth.saveWebsiteProject({
+      id: currentProjectId,
       name: $('#siteName').value.trim() || 'Untitled website',
       siteType: $('#siteType').value,
       brief: $('#siteBrief').value.trim(),
@@ -397,7 +398,9 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
       },
       html: generatedSiteHtml
     });
-    status.textContent = 'Website saved to your account (ID: ' + result.id + ').';
+    currentProjectId = result.id || currentProjectId;
+    status.textContent = 'האתר נשמר בחשבון שלך. אפשר לפתוח אותו שוב מ"האתרים שלי".';
+    window.dispatchEvent(new Event('novabuild:projects-changed'));
   } catch (error) {
     status.textContent = error?.message || 'Could not save the website.';
   } finally {
@@ -405,7 +408,30 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
   }
 });
 
-window.NovaBuildSite = { getHtml: () => generatedSiteHtml, getName: () => $('#siteName').value.trim() };
+let currentProjectId = '';
+window.NovaBuildSite = {
+  getHtml: () => generatedSiteHtml,
+  getName: () => $('#siteName').value.trim(),
+  getProjectId: () => currentProjectId,
+  // Reopen a saved website project: fills the builder fields and shows the saved site in the preview.
+  load(project) {
+    if (!project || typeof project.html !== 'string' || !project.html) return false;
+    const st = project.settings || {};
+    const set = (id, v) => { const e = $('#' + id); if (e && v != null) e.value = v; };
+    set('siteName', project.name || ''); set('siteBrief', project.brief || ''); set('siteContact', project.contact_url || '');
+    set('siteHeadline', st.headline || ''); set('siteButton', st.buttonText || ''); if (/^#[0-9a-f]{6}$/i.test(st.accent || '')) set('siteAccent', st.accent);
+    (st.sections || []).slice(0, 3).forEach((sec, i) => { set('service' + (i + 1) + 'Title', sec?.title || ''); set('service' + (i + 1) + 'Text', sec?.text || ''); });
+    set('contactHeadline', st.contactHeading || ''); set('contactText', st.contactText || '');
+    const typeSel = $('#siteType'); if (typeSel && [...typeSel.options].some(o => o.value === project.site_type)) typeSel.value = project.site_type;
+    generatedSiteHtml = project.html;
+    currentProjectId = project.id || '';
+    $('#sitePreview').srcdoc = generatedSiteHtml;
+    $('#previewStatus').textContent = 'נפתח מהאתרים השמורים · ' + (project.name || '');
+    $('#downloadSite').disabled = false;
+    $('#resultActions')?.classList.remove('hidden');
+    return true;
+  }
+};
 $('#downloadSite').addEventListener('click', () => {
   if (!generatedSiteHtml) return;
   const blob = new Blob([generatedSiteHtml], {type:'text/html;charset=utf-8'});

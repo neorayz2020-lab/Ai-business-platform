@@ -205,9 +205,31 @@
         html: String(payload.html || '').slice(0, 500000)
       };
       if (!record.brief || !record.html) throw new Error('Generate a website draft before saving.');
-      const { data, error } = await client.from('website_projects').insert(record).select('id').single();
+      // Reopened project: update it instead of creating a duplicate (RLS limits this to the owner's rows).
+      const id = typeof payload.id === 'string' && /^[0-9a-f-]{36}$/i.test(payload.id) ? payload.id : '';
+      const query = id
+        ? client.from('website_projects').update({ ...record, updated_at: new Date().toISOString() }).eq('id', id).select('id').single()
+        : client.from('website_projects').insert(record).select('id').single();
+      const { data, error } = await query;
       if (error) throw new Error(error.message || 'Could not save the website.');
       return data;
+    },
+    async listWebsiteProjects() {
+      if (!client || !currentUser) return [];
+      const { data, error } = await client.from('website_projects').select('id,name,site_type,updated_at,created_at').order('updated_at', { ascending: false }).limit(30);
+      if (error) throw new Error(error.message || 'Could not load your websites.');
+      return data || [];
+    },
+    async getWebsiteProject(id) {
+      if (!client || !currentUser) throw new Error('צריך להתחבר כדי לפתוח אתר שמור.');
+      const { data, error } = await client.from('website_projects').select('id,name,site_type,brief,contact_url,settings,html').eq('id', id).single();
+      if (error) throw new Error(error.message || 'Could not open the website.');
+      return data;
+    },
+    async deleteWebsiteProject(id) {
+      if (!client || !currentUser) throw new Error('צריך להתחבר.');
+      const { error } = await client.from('website_projects').delete().eq('id', id);
+      if (error) throw new Error(error.message || 'Could not delete the website.');
     },
     async runBusinessAgent(mode, payload) {
       if (!client) throw new Error('שירות החשבון אינו מוגדר.');

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ai-business-platform.neorayz2020.workers.dev/sitemap.xml
