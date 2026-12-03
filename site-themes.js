@@ -3,7 +3,7 @@
    No photos are invented: the hero is a rich gradient with the business monogram, or the owner's own https image. */
 (() => {
   const THEMES = {
-    nova-lavender:     { he: 'Nova Lavender · סגול מודרני ונקי', modern: true, kw: /modern|מודרני|סגול|lavender|purple/i,
+    'nova-lavender': { he: 'Nova Lavender · סגול מודרני ונקי', modern: true, kw: /modern|מודרני|סגול|lavender|purple/i,
                   v: { paper: '#f8f7ff', surface: '#ffffff', ink: '#211d35', muted: '#706b86', accent: '#7257e8', dark: '#211d35', soft: '#eeeaff', top: '#e7e0ff' }, serif: 'Rubik' },
     bronze:     { he: 'ברונזה · יופי וטיפוח',   kw: /שיזוף|יופי|קוסמט|ספא|עור|בוטיק|טיפוח|ריסים|גבות|tan|beauty|spa|skin|cosmet|lash|brow|glow/i,
                   v: { paper: '#f8f4ee', surface: '#fffdf9', ink: '#2c211b', muted: '#7d6c60', accent: '#a47c5a', dark: '#3a2a20', soft: '#efe3d6', top: '#9a7a5e' }, serif: 'Playfair Display' },
