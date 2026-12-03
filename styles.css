@@ -598,3 +598,4 @@ html{scroll-behavior:smooth}
 .nb-quickstart .nb-start-row{margin-top:6px}
 .nb-build-msg{margin:0 0 10px;padding:11px 14px;border-radius:12px;background:#f6f1e3;color:#14264a;font-weight:600}.nb-build-msg[data-kind=ok]{background:rgba(22,163,74,.12);color:#0b7a3b}.nb-build-msg[hidden]{display:none}
 .footer a{color:inherit;text-decoration:underline}
+.gate-legal{margin:12px 0 0;font-size:12px;line-height:1.6;color:#9aa3b8;text-align:center}.gate-legal a{color:#e8c872;text-decoration:underline}
