@@ -61,7 +61,9 @@
     const c = auth().getClient(), user = auth().getCurrentUser();
     const slug = state.slug.trim().toLowerCase();
     if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug)) { say('הכתובת: 3 עד 40 תווים באנגלית קטנה, מספרים ומקף.', 'error'); return; }
-    let html = window.NovaBuildSite.getHtml(); if (!html || html.length > 400000) { say('האתר גדול מדי או ריק.', 'error'); return; }\n    html = attachLeadForm(html, slug);\n    if (html.length > 420000) { say('האתר גדול מדי לאחר הוספת טופס הפניות.', 'error'); return; }
+    let html = window.NovaBuildSite.getHtml(); if (!html || html.length > 400000) { say('האתר גדול מדי או ריק.', 'error'); return; }
+    html = attachLeadForm(html, slug);
+    if (html.length > 420000) { say('האתר גדול מדי לאחר הוספת טופס הפניות.', 'error'); return; }
     const title = (/<title>([^<]{1,160})<\/title>/i.exec(html)?.[1] || window.NovaBuildSite.getName() || slug).replace(/&amp;/g, '&').slice(0, 160);
     state.busy = true; say('מפרסם…', 'info');
     try {
