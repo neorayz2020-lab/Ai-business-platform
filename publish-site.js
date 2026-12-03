@@ -28,11 +28,36 @@
     if (!state.slug) state.slug = slugOf(window.NovaBuildSite.getName());
     await loadSites(); say('בחר כתובת לאתר ולחץ "פרסם עכשיו".', 'info');
   }
+  function attachLeadForm(html, slug) {
+    if (!html || html.includes('data-novabuild-lead-form')) return html;
+    const safeSlug = String(slug || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
+    if (!safeSlug) return html;
+    const form = `
+<div data-novabuild-lead-form style="max-width:620px;margin:30px auto 0;padding:24px;background:#ffffff;color:#202326;border:1px solid #e6e9f2;border-radius:18px;text-align:start">
+  <h3 style="margin:0 0 8px;font-size:22px">השאירו פרטים ונחזור אליכם</h3>
+  <p style="margin:0 0 18px;color:#667085">מלאו את הפרטים כדי לשלוח פנייה ישירות לעסק.</p>
+  <form method="post" action="https://cpluijlgsuaamaycwojm.supabase.co/functions/v1/submit-site-lead" accept-charset="UTF-8">
+    <input type="hidden" name="site_slug" value="${safeSlug}">
+    <label style="display:block;margin:12px 0 5px;font-weight:700" for="nb-lead-name">שם מלא</label>
+    <input id="nb-lead-name" name="name" required minlength="2" maxlength="100" autocomplete="name" style="width:100%;padding:12px;border:1px solid #d7dce5;border-radius:10px;font:inherit;box-sizing:border-box">
+    <label style="display:block;margin:12px 0 5px;font-weight:700" for="nb-lead-contact">טלפון או דוא״ל</label>
+    <input id="nb-lead-contact" name="contact" required minlength="5" maxlength="180" autocomplete="email" style="width:100%;padding:12px;border:1px solid #d7dce5;border-radius:10px;font:inherit;box-sizing:border-box">
+    <label style="display:block;margin:12px 0 5px;font-weight:700" for="nb-lead-message">במה נוכל לעזור? (לא חובה)</label>
+    <textarea id="nb-lead-message" name="message" maxlength="2000" rows="4" style="width:100%;padding:12px;border:1px solid #d7dce5;border-radius:10px;font:inherit;box-sizing:border-box;resize:vertical"></textarea>
+    <div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label>השאירו ריק<input name="company_website" tabindex="-1" autocomplete="off"></label></div>
+    <button type="submit" style="display:inline-flex;justify-content:center;margin-top:16px;padding:13px 22px;border:0;border-radius:999px;background:var(--accent,#98744f);color:#fff;font:inherit;font-weight:750;cursor:pointer">שליחת פנייה</button>
+  </form>
+</div>`;
+    const contactSection = /(<section\\b[^>]*\\bid=["']contact["'][^>]*>[\\s\\S]*?)(<\\/section>)/i;
+    if (contactSection.test(html)) return html.replace(contactSection, '$1' + form + '$2');
+    return html.replace(/<body\\b[^>]*>/i, match => match + form);
+  }
+
   async function confirmPublish() {
     const c = auth().getClient(), user = auth().getCurrentUser();
     const slug = state.slug.trim().toLowerCase();
     if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug)) { say('הכתובת: 3 עד 40 תווים באנגלית קטנה, מספרים ומקף.', 'error'); return; }
-    const html = window.NovaBuildSite.getHtml(); if (!html || html.length > 400000) { say('האתר גדול מדי או ריק.', 'error'); return; }
+    let html = window.NovaBuildSite.getHtml(); if (!html || html.length > 400000) { say('האתר גדול מדי או ריק.', 'error'); return; }\n    html = attachLeadForm(html, slug);\n    if (html.length > 420000) { say('האתר גדול מדי לאחר הוספת טופס הפניות.', 'error'); return; }
     const title = (/<title>([^<]{1,160})<\/title>/i.exec(html)?.[1] || window.NovaBuildSite.getName() || slug).replace(/&amp;/g, '&').slice(0, 160);
     state.busy = true; say('מפרסם…', 'info');
     try {
