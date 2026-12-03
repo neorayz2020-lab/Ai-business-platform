@@ -1,11 +1,8 @@
-/* NovaBuild AI: welcome page shown before entering the app (until the visitor signs in or chooses to look around).
-   It drives the existing account form, so there is a single sign-in code path (supabase-auth.js). */
+/* NovaBuild AI: mandatory sign-in entry screen for visitors without an existing session.
+   Uses the shared Supabase auth flow; no guest bypass. */
 (() => {
-  const key = 'nb-gate-dismissed';
-  const get = () => { try { return sessionStorage.getItem(key) === '1'; } catch (_) { return false; } };
-  const set = () => { try { sessionStorage.setItem(key, '1'); } catch (_) {} };
   const hasStoredSession = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (_) { return false; } };
-  if (get() || hasStoredSession() || !document.getElementById('accountEmail')) return;
+  if (hasStoredSession() || !document.getElementById('accountEmail')) return;
 
   const el = (tag, props = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -38,7 +35,7 @@
 
   const gate = el('div', { class: 'welcome-gate', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gateTitle' });
   function close(goTo) {
-    set(); gate.classList.add('closing');
+    gate.classList.add('closing');
     setTimeout(() => gate.remove(), 280);
     document.body.classList.remove('gate-open');
     if (goTo) document.querySelector('.nav-item[data-view="' + goTo + '"]')?.click();
@@ -78,7 +75,7 @@
         el('button', { class: 'secondary', type: 'button', onclick: () => submit('signup'), text: 'יצירת חשבון' })),
       el('button', { class: 'gate-link', type: 'button', onclick: forgot, text: 'שכחתי סיסמה' }), msg,
       el('p', { class: 'gate-legal' }, 'ביצירת חשבון אתה מסכים ל', el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '. ', el('a', { href: '/data-deletion.html', target: '_blank', rel: 'noopener', text: 'מחיקת נתונים' }))),
-    el('button', { class: 'gate-guest', type: 'button', onclick: () => close(), text: 'להיכרות עם המערכת בלי חשבון ←' })));
+    ));
   document.body.append(gate); document.body.classList.add('gate-open');
   setTimeout(() => email.focus(), 100);
 
