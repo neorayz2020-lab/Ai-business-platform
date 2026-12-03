@@ -67,6 +67,12 @@ body[data-theme="${key}"] .section-heading .eyebrow:before,body[data-theme="${ke
 body[data-theme="${key}"] .eyebrow,body[data-theme="${key}"] .index,body[data-theme="${key}"] .process-step>span{letter-spacing:.06em;font-weight:700}
 body[data-theme="${key}"] .footer{letter-spacing:0}
 body[data-theme="${key}"] .contact-section{background:radial-gradient(60% 80% at 100% 0%,color-mix(in srgb,var(--accent),transparent 40%),transparent 70%),var(--dark)}
+body[data-theme="${key}"] .cta{background:linear-gradient(120deg,#7257e8,#9a82ff);border-radius:14px;box-shadow:0 12px 30px rgba(114,87,232,.24);letter-spacing:0;text-transform:none}
+body[data-theme="${key}"] .site-nav{border-bottom:1px solid rgba(114,87,232,.14);box-shadow:0 6px 24px rgba(33,29,53,.04)}
+body[data-theme="${key}"] .service-card{background:var(--surface);border:1px solid rgba(114,87,232,.12);box-shadow:0 12px 34px rgba(45,35,90,.06)}
+body[data-theme="${key}"] .hero{background:radial-gradient(ellipse at 85% 0%,rgba(154,130,255,.22),transparent 48%),linear-gradient(135deg,#f8f7ff,#fff 70%)}
+body[data-theme="${key}"] .contact-section{background:linear-gradient(135deg,#211d35,#30265a)}
+body[data-theme="${key}"] .visual-frame{border-radius:24px;box-shadow:0 28px 70px rgba(114,87,232,.18)}
 ` : '';
     return `
 body[data-theme="${key}"]{--paper:${v.paper};--surface:${v.surface};--ink:${v.ink};--muted:${v.muted};--accent:${v.accent};--dark:${v.dark};--soft:${v.soft};--top:${v.top};--serif:${serif};--radius:2px}
