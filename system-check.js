@@ -97,7 +97,9 @@
 
     for (const [name, body, needsSignIn, okCodes] of FUNCTIONS) {
       try {
-        const result = await callFunction(name, body, needsSignIn || name === 'business-agent' ? token : '');
+        const tokenFor = needsSignIn || name === 'business-agent' ? token : '';
+        // Mobile networks sometimes drop one request; retry once before reporting the function as unreachable.
+        const result = await callFunction(name, body, tokenFor).catch(e => e.name === 'AbortError' ? Promise.reject(e) : new Promise(r => setTimeout(r, 1500)).then(() => callFunction(name, body, tokenFor)));
         const [status, detail] = explainFunction(name, needsSignIn, okCodes, result, Boolean(user));
         add(status, t('פונקציית שרת: ', 'Server function: ') + name, detail);
       } catch (e) {
