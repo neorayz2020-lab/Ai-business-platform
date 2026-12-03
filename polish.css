@@ -186,3 +186,76 @@ th{color:#8b89a2!important}
 .welcome-gate .gate-legal{color:#9aa3b8!important}
 .welcome-gate input{background:rgba(255,255,255,.08)!important;color:#fff!important;border-color:rgba(255,255,255,.22)!important}
 .welcome-gate input::placeholder{color:rgba(255,255,255,.45)!important}
+
+
+/* ===== NovaBuild signature navigation — high-contrast premium plum ===== */
+:root{
+  --nb-nav-bg:#17132d;
+  --nb-nav-raised:#211b3d;
+  --nb-nav-border:rgba(198,184,255,.16);
+  --nb-nav-text:#f6f3ff;
+  --nb-nav-muted:#b7afd8;
+  --nb-nav-accent:#b8a5ff;
+}
+.sidebar,html[dir="rtl"] .sidebar{
+  background:
+    radial-gradient(ellipse at 10% 0%,rgba(131,101,235,.20),transparent 42%),
+    linear-gradient(180deg,#1b1634 0%,#17132d 52%,#121024 100%)!important;
+  border-color:rgba(198,184,255,.16)!important;
+  box-shadow:0 18px 55px rgba(20,13,48,.16),inset -1px 0 rgba(255,255,255,.025)!important;
+  color:var(--nb-nav-text)!important;
+}
+.sidebar .brand{color:#fff!important;padding-bottom:29px}
+.sidebar .brand-mark{
+  background:linear-gradient(145deg,#c8baff 0%,#9679ff 52%,#6e58d9 100%)!important;
+  box-shadow:0 8px 24px rgba(151,121,255,.30),inset 0 1px rgba(255,255,255,.3)!important;
+}
+.sidebar .brand small{color:#b8addf!important}
+.sidebar .workspace-label,.sidebar .nav-group-label{
+  color:#958abf!important;font-size:10px!important;letter-spacing:.16em!important;font-weight:800!important;
+}
+.sidebar .nav{gap:6px!important}
+.sidebar .nav-item{
+  position:relative;min-height:45px!important;padding:11px 13px!important;
+  color:#c2bbdf!important;background:transparent!important;border:1px solid transparent!important;
+  border-radius:13px!important;font-weight:600!important;
+  transition:background .18s,border-color .18s,transform .18s,color .18s!important;
+}
+.sidebar .nav-item>span{color:#a69acb!important;transition:color .18s!important}
+.sidebar .nav-item:hover{
+  background:rgba(180,158,255,.10)!important;border-color:rgba(180,158,255,.12)!important;
+  color:#fff!important;transform:translateX(-2px);
+}
+.sidebar .nav-item:hover>span{color:#d7cbff!important}
+.sidebar .nav-item.active{
+  color:#fff!important;
+  background:linear-gradient(105deg,rgba(139,111,242,.30),rgba(104,83,191,.17))!important;
+  border:1px solid rgba(188,169,255,.28)!important;
+  box-shadow:inset 3px 0 #b9a6ff,0 7px 18px rgba(7,4,25,.14)!important;
+}
+html[dir="rtl"] .sidebar .nav-item.active{box-shadow:inset -3px 0 #b9a6ff,0 7px 18px rgba(7,4,25,.14)!important}
+.sidebar .nav-item.active>span{color:#d5c8ff!important}
+.sidebar .nav-item em{background:#46366f!important;color:#e7ddff!important;border:1px solid rgba(207,190,255,.12)!important}
+.sidebar .nav-item em.soon{background:#26344d!important;color:#c5d8ff!important}
+.sidebar .sidebar-bottom{border-color:rgba(198,184,255,.14)!important}
+.sidebar .sidebar-bottom strong{color:#f6f3ff!important}
+.sidebar .sidebar-bottom small{color:#a9a0ca!important}
+.sidebar .help-icon{background:#2b2349!important;color:#d6caff!important;border:1px solid rgba(198,184,255,.13)!important}
+.sidebar .icon-button{color:#b7afd8!important}
+.sidebar .icon-button:hover{color:#fff!important}
+.sidebar .nav-item:focus-visible{outline:2px solid #c9baff!important;outline-offset:2px!important}
+.topbar{
+  background:rgba(250,249,255,.94)!important;
+  border-bottom:1px solid #e2def0!important;
+  box-shadow:0 5px 24px rgba(36,25,78,.035)!important;
+}
+.breadcrumb{color:#77718f!important}
+.breadcrumb strong{color:#2a2346!important;font-weight:700!important}
+.top-actions{color:#6d6685!important}
+.avatar{background:linear-gradient(145deg,#eee8ff,#d9ceff)!important;color:#5b45bb!important;border:1px solid #d2c4ff!important}
+@media(max-width:1050px){
+  .sidebar,html[dir="rtl"] .sidebar{box-shadow:0 22px 60px rgba(15,9,38,.28)!important}
+}
+@media(hover:none){
+  .sidebar .nav-item:hover{transform:none}
+}
