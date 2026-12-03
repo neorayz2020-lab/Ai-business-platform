@@ -50,11 +50,11 @@
     <small style="color:var(--muted,#706b86);line-height:1.6">הפרטים ישמשו כדי לחזור אליכם בנוגע לפנייה.</small>
   </form>
 </div>`;
-    const contactSection = /(<section\\b[^>]*\\bid=["']contact["'][^>]*>[\\s\\S]*?)(<\\/section>)/i;
+    const contactSection = /(<section\b[^>]*\bid=["']contact["'][^>]*>[\s\S]*?)(<\/section>)/i;
     if (contactSection.test(html)) return html.replace(contactSection, '$1' + form + '$2');
     const fallback = '<section id="contact" class="contact-section" style="padding:clamp(40px,8vw,90px) 20px;background:var(--dark,#211d35);color:#fff;text-align:center"><div style="max-width:920px;margin:auto"><h2 style="font-size:clamp(28px,5vw,44px)">בואו נדבר</h2><p style="opacity:.85;line-height:1.7">השאירו פרטים ונחזור אליכם.</p>' + form + '</div></section>';
-    if (/<\\/main>/i.test(html)) return html.replace(/<\\/main>/i, fallback + '</main>');
-    return html.replace(/<\\/body>/i, fallback + '</body>');
+    if (/<\/main>/i.test(html)) return html.replace(/<\/main>/i, fallback + '</main>');
+    return html.replace(/<\/body>/i, fallback + '</body>');
   }
 
   async function confirmPublish() {
