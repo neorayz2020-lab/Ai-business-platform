@@ -9,3 +9,7 @@ verify_jwt = false
 # social-meta receives Meta's browser redirect (no JWT possible). Its POST actions authenticate the user themselves.
 [functions.social-meta]
 verify_jwt = false
+
+# submit-site-lead receives anonymous contact-form posts from published customer sites; it validates input itself.
+[functions.submit-site-lead]
+verify_jwt = false

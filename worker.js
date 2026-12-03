@@ -12,6 +12,14 @@ export default {
     const m = url.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])\/?$/);
     if (!m) return env.ASSETS.fetch(request);
     if (request.method !== 'GET' && request.method !== 'HEAD') return page(405, 'Method not allowed');
+    // Thank-you / error page after a visitor sends the site's contact form (see supabase/functions/submit-site-lead).
+    const lead = url.searchParams.get('lead');
+    if (lead === 'sent' || lead === 'error') {
+      const text = lead === 'sent' ? 'תודה! הפנייה נשלחה ונחזור אליכם בהקדם.' : 'הפנייה לא נשלחה. בדקו שמילאתם שם ופרטי קשר ונסו שוב.';
+      const res = page(lead === 'sent' ? 200 : 400, text);
+      const html = (await res.text()).replace('</h1>', '</h1><p><a href="/s/' + m[1] + '" style="color:#14264a;font-size:18px">חזרה לאתר</a></p>');
+      return new Response(html, { status: res.status, headers: res.headers });
+    }
     let rows;
     try {
       const r = await fetch(SUPABASE_URL + '/rest/v1/published_sites?select=html&published=eq.true&limit=1&slug=eq.' + m[1], { headers: { apikey: PUBLISHABLE_KEY, Accept: 'application/json' } });
