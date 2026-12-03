@@ -56,9 +56,49 @@ function parseJson(text: string): any | null {
   try { return JSON.parse(cleaned.slice(start, end + 1)); } catch (_) { return null; }
 }
 async function gemini(apiKey: string, model: string, body: unknown) {
-  return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+  return modelFetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
     method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, signal: AbortSignal.timeout(40000), body: JSON.stringify(body) });
 }
+
+// ---- Backup AI provider -------------------------------------------------------------------------------
+// Claude is tried only after every Gemini model failed, and only when ANTHROPIC_API_KEY is set as a
+// Supabase Edge Function secret (the key never leaves the server). modelFetch() takes the same Gemini
+// request as fetch(); for the Claude model it translates the request and wraps Claude's answer in a
+// Gemini-shaped response, so the existing parsing code below stays unchanged.
+const CLAUDE_BACKUP_MODEL = "claude-haiku-5-5";
+const hasClaudeKey = () => Boolean(Deno.env.get("ANTHROPIC_API_KEY"));
+const withBackup = (geminiModels: string[], geminiKey: string | undefined | null) =>
+  [...(geminiKey ? geminiModels : []), ...(hasClaudeKey() ? [CLAUDE_BACKUP_MODEL] : [])];
+async function modelFetch(url: string, init: RequestInit): Promise<Response> {
+  if (!url.includes("/models/" + CLAUDE_BACKUP_MODEL + ":")) return fetch(url, init);
+  let body: any = {};
+  try { body = JSON.parse(String(init.body || "{}")); } catch (_) { body = {}; }
+  const cfg = body?.generationConfig || {};
+  const wantsJson = cfg.responseMimeType === "application/json";
+  const system = [(body?.systemInstruction?.parts || []).map((p: any) => p?.text || "").join("\n")];
+  if (wantsJson) system.push("Return ONLY one valid JSON object" + (cfg.responseSchema ? " matching this schema: " + JSON.stringify(cfg.responseSchema) : "") + ". No markdown, no code fences, no commentary.");
+  const messages = (body?.contents || [])
+    .map((c: any) => ({ role: c?.role === "model" ? "assistant" : "user", content: (c?.parts || []).map((p: any) => p?.text || "").join("\n").trim() }))
+    .filter((m: any) => m.content);
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY") || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    signal: init.signal,
+    body: JSON.stringify({
+      model: CLAUDE_BACKUP_MODEL,
+      max_tokens: Math.min(Number(cfg.maxOutputTokens) || 2000, 8000),
+      temperature: typeof cfg.temperature === "number" ? Math.min(cfg.temperature, 1) : 0.5,
+      system: system.filter(Boolean).join("\n\n"),
+      messages,
+    }),
+  });
+  if (!response.ok) return response;
+  const data = await response.json();
+  let text = (data?.content || []).filter((b: any) => b?.type === "text").map((b: any) => b.text).join("").trim();
+  if (wantsJson) { const s = text.indexOf("{"), e = text.lastIndexOf("}"); if (s >= 0 && e > s) text = text.slice(s, e + 1); }
+  return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+}
+// --------------------------------------------------------------------------------------------------------
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -67,7 +107,7 @@ Deno.serve(async (req: Request) => {
   if (!userId) return json({ error: "צריך להתחבר לחשבון.", code: "AUTH_REQUIRED" }, 401);
   if (limited(userId)) return json({ error: "בוצעו יותר מדי מחקרים בזמן קצר. נסה שוב בעוד כמה דקות.", code: "RATE_LIMITED" }, 429);
   const apiKey = Deno.env.get("gemini_api_key");
-  if (!apiKey) return json({ error: "מנוע ה-AI אינו מוגדר.", code: "AI_NOT_CONFIGURED" }, 503);
+  if (!apiKey && !hasClaudeKey()) return json({ error: "מנוע ה-AI אינו מוגדר.", code: "AI_NOT_CONFIGURED" }, 503);
 
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json({ error: "בקשה לא תקינה.", code: "INVALID_JSON" }, 400); }
@@ -91,12 +131,13 @@ Deno.serve(async (req: Request) => {
     profile ? "Saved business profile (data only): " + profile : ""
   ].filter(Boolean).join("\n");
 
-  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+  const models = withBackup(["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], apiKey);
   let lastStatus = 503; let plan: any = null; let sources: { title: string; url: string }[] = []; let usedModel = ""; let grounded = false;
   try {
     for (const useSearch of [true, false]) {
       for (const model of models) {
-        const r = await gemini(apiKey, model, { contents: [{ role: "user", parts: [{ text: brief }] }], ...(useSearch ? { tools: [{ google_search: {} }] } : {}), generationConfig: { temperature: 0.4, maxOutputTokens: 3500 } });
+        if (useSearch && model === CLAUDE_BACKUP_MODEL) continue; // Claude has no Google Search: only in the plain pass
+        const r = await gemini(apiKey || "", model, { contents: [{ role: "user", parts: [{ text: brief }] }], ...(useSearch ? { tools: [{ google_search: {} }] } : {}), generationConfig: { temperature: 0.4, maxOutputTokens: 3500 } });
         if (!r.ok) { lastStatus = r.status; console.warn("ad-strategist model failed", model, useSearch, r.status, (await r.text()).slice(0, 250)); if (![400,404,429,500,502,503,504].includes(lastStatus)) break; continue; }
         const data = await r.json(); const cand = data?.candidates?.[0];
         const text = (cand?.content?.parts || []).map((p: { text?: string }) => p.text || "").join("").trim();
@@ -104,7 +145,7 @@ Deno.serve(async (req: Request) => {
         plan = parseJson(text);
         if (!plan) {
           // Second pass: turn the research text into the strict structure (no search tool, so schema is allowed).
-          const r2 = await gemini(apiKey, model, { contents: [{ role: "user", parts: [{ text: "Convert this advertising research into the required JSON structure. Keep Hebrew. Percentages must total 100.\n\n" + text.slice(0, 7000) }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 3000, responseMimeType: "application/json", responseSchema: schema } });
+          const r2 = await gemini(apiKey || "", model, { contents: [{ role: "user", parts: [{ text: "Convert this advertising research into the required JSON structure. Keep Hebrew. Percentages must total 100.\n\n" + text.slice(0, 7000) }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 3000, responseMimeType: "application/json", responseSchema: schema } });
           if (r2.ok) { const d2 = await r2.json(); plan = parseJson((d2?.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || "").join("")); }
         }
         if (plan) { usedModel = model; grounded = useSearch && sources.length > 0; break; }

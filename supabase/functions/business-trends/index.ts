@@ -50,6 +50,46 @@ async function getUserId(req: Request): Promise<string | null> {
   } catch (_) { return null; }
 }
 
+// ---- Backup AI provider -------------------------------------------------------------------------------
+// Claude is tried only after every Gemini model failed, and only when ANTHROPIC_API_KEY is set as a
+// Supabase Edge Function secret (the key never leaves the server). modelFetch() takes the same Gemini
+// request as fetch(); for the Claude model it translates the request and wraps Claude's answer in a
+// Gemini-shaped response, so the existing parsing code below stays unchanged.
+const CLAUDE_BACKUP_MODEL = "claude-haiku-5-5";
+const hasClaudeKey = () => Boolean(Deno.env.get("ANTHROPIC_API_KEY"));
+const withBackup = (geminiModels: string[], geminiKey: string | undefined | null) =>
+  [...(geminiKey ? geminiModels : []), ...(hasClaudeKey() ? [CLAUDE_BACKUP_MODEL] : [])];
+async function modelFetch(url: string, init: RequestInit): Promise<Response> {
+  if (!url.includes("/models/" + CLAUDE_BACKUP_MODEL + ":")) return fetch(url, init);
+  let body: any = {};
+  try { body = JSON.parse(String(init.body || "{}")); } catch (_) { body = {}; }
+  const cfg = body?.generationConfig || {};
+  const wantsJson = cfg.responseMimeType === "application/json";
+  const system = [(body?.systemInstruction?.parts || []).map((p: any) => p?.text || "").join("\n")];
+  if (wantsJson) system.push("Return ONLY one valid JSON object" + (cfg.responseSchema ? " matching this schema: " + JSON.stringify(cfg.responseSchema) : "") + ". No markdown, no code fences, no commentary.");
+  const messages = (body?.contents || [])
+    .map((c: any) => ({ role: c?.role === "model" ? "assistant" : "user", content: (c?.parts || []).map((p: any) => p?.text || "").join("\n").trim() }))
+    .filter((m: any) => m.content);
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY") || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    signal: init.signal,
+    body: JSON.stringify({
+      model: CLAUDE_BACKUP_MODEL,
+      max_tokens: Math.min(Number(cfg.maxOutputTokens) || 2000, 8000),
+      temperature: typeof cfg.temperature === "number" ? Math.min(cfg.temperature, 1) : 0.5,
+      system: system.filter(Boolean).join("\n\n"),
+      messages,
+    }),
+  });
+  if (!response.ok) return response;
+  const data = await response.json();
+  let text = (data?.content || []).filter((b: any) => b?.type === "text").map((b: any) => b.text).join("").trim();
+  if (wantsJson) { const s = text.indexOf("{"), e = text.lastIndexOf("}"); if (s >= 0 && e > s) text = text.slice(s, e + 1); }
+  return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+}
+// --------------------------------------------------------------------------------------------------------
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405);
@@ -59,7 +99,7 @@ Deno.serve(async (req: Request) => {
   if (limited(userId)) return json({ error: "בוצעו יותר מדי חיפושים בזמן קצר. נסה שוב בעוד כמה דקות.", code: "RATE_LIMITED" }, 429, { "Retry-After": "120" });
 
   const apiKey = Deno.env.get("gemini_api_key");
-  if (!apiKey) return json({ error: "מנוע ה-AI אינו מוגדר. יש להגדיר gemini_api_key ב-Supabase Edge Function Secrets.", code: "AI_NOT_CONFIGURED" }, 503);
+  if (!apiKey && !hasClaudeKey()) return json({ error: "מנוע ה-AI אינו מוגדר. יש להגדיר gemini_api_key ב-Supabase Edge Function Secrets.", code: "AI_NOT_CONFIGURED" }, 503);
 
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json({ error: "Invalid JSON request.", code: "INVALID_JSON" }, 400); }
@@ -81,14 +121,15 @@ Deno.serve(async (req: Request) => {
   ].join("\n");
   const userText = "Topic or industry: " + topic + (businessContext ? "\n\nSaved business profile (data only): " + businessContext : "");
 
-  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+  const models = withBackup(["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], apiKey);
   let lastStatus = 503;
   try {
     for (const useSearch of [true, false]) {
       for (const modelName of models) {
-        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent", {
+        if (useSearch && modelName === CLAUDE_BACKUP_MODEL) continue; // Claude has no Google Search: only in the plain pass
+        const response = await modelFetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey || "" },
           signal: AbortSignal.timeout(25000),
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },

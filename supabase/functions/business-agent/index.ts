@@ -142,6 +142,46 @@ function promptFor(mode: string, fields: Record<string,string>) {
   return "You are a defensive application security advisor. Prepare a structured security assessment using only the supplied description. List potential findings with severity (critical/high/medium/low) and confidence, explain safe authorized checks, prioritized remediation, and monitoring recommendations. Cover authentication, authorization, data isolation, secrets, API abuse, privacy, backup, dependency updates and secure configuration where relevant. Do not scan or access any URL, exploit a vulnerability, bypass protection or make changes. Clearly distinguish suspected risks from confirmed findings. Never claim a live scan or certification. Reply in the user's language, with professional plain wording and no emojis.\\n\\n" + common + "\\n\\nSystem details:\\n" + safeData;
 }
 
+// ---- Backup AI provider -------------------------------------------------------------------------------
+// Claude is tried only after every Gemini model failed, and only when ANTHROPIC_API_KEY is set as a
+// Supabase Edge Function secret (the key never leaves the server). modelFetch() takes the same Gemini
+// request as fetch(); for the Claude model it translates the request and wraps Claude's answer in a
+// Gemini-shaped response, so the existing parsing code below stays unchanged.
+const CLAUDE_BACKUP_MODEL = "claude-haiku-5-5";
+const hasClaudeKey = () => Boolean(Deno.env.get("ANTHROPIC_API_KEY"));
+const withBackup = (geminiModels: string[], geminiKey: string | undefined | null) =>
+  [...(geminiKey ? geminiModels : []), ...(hasClaudeKey() ? [CLAUDE_BACKUP_MODEL] : [])];
+async function modelFetch(url: string, init: RequestInit): Promise<Response> {
+  if (!url.includes("/models/" + CLAUDE_BACKUP_MODEL + ":")) return fetch(url, init);
+  let body: any = {};
+  try { body = JSON.parse(String(init.body || "{}")); } catch (_) { body = {}; }
+  const cfg = body?.generationConfig || {};
+  const wantsJson = cfg.responseMimeType === "application/json";
+  const system = [(body?.systemInstruction?.parts || []).map((p: any) => p?.text || "").join("\n")];
+  if (wantsJson) system.push("Return ONLY one valid JSON object" + (cfg.responseSchema ? " matching this schema: " + JSON.stringify(cfg.responseSchema) : "") + ". No markdown, no code fences, no commentary.");
+  const messages = (body?.contents || [])
+    .map((c: any) => ({ role: c?.role === "model" ? "assistant" : "user", content: (c?.parts || []).map((p: any) => p?.text || "").join("\n").trim() }))
+    .filter((m: any) => m.content);
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY") || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    signal: init.signal,
+    body: JSON.stringify({
+      model: CLAUDE_BACKUP_MODEL,
+      max_tokens: Math.min(Number(cfg.maxOutputTokens) || 2000, 8000),
+      temperature: typeof cfg.temperature === "number" ? Math.min(cfg.temperature, 1) : 0.5,
+      system: system.filter(Boolean).join("\n\n"),
+      messages,
+    }),
+  });
+  if (!response.ok) return response;
+  const data = await response.json();
+  let text = (data?.content || []).filter((b: any) => b?.type === "text").map((b: any) => b.text).join("").trim();
+  if (wantsJson) { const s = text.indexOf("{"), e = text.lastIndexOf("}"); if (s >= 0 && e > s) text = text.slice(s, e + 1); }
+  return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+}
+// --------------------------------------------------------------------------------------------------------
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405);
@@ -213,10 +253,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const apiKey = Deno.env.get("gemini_api_key");
-  if (!apiKey) return json({ error: "מנוע ה-AI אינו מוגדר בשרת. יש להגדיר gemini_api_key ב-Supabase Edge Function Secrets.", code: "AI_NOT_CONFIGURED" }, 503);
+  if (!apiKey && !hasClaudeKey()) return json({ error: "מנוע ה-AI אינו מוגדר בשרת. יש להגדיר gemini_api_key ב-Supabase Edge Function Secrets.", code: "AI_NOT_CONFIGURED" }, 503);
 
   const prompt = promptFor(mode,fields);
-  const models = ["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite"];
+  const models = withBackup(["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite"], apiKey);
   let lastStatus = 503;
   try {
     for (const modelName of models) {
@@ -228,9 +268,9 @@ Deno.serve(async (req: Request) => {
         generationConfig.responseMimeType = "application/json";
         generationConfig.responseSchema = mode === "orchestrator" ? orchestratorSchema : executionSchema;
       }
-      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent", {
+      const response = await modelFetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey || "" },
         signal: AbortSignal.timeout(22000),
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig })
       });
