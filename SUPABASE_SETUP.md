@@ -45,3 +45,16 @@ Do not enter real customer information until privacy, retention, recovery, and s
 - The planner is rule-based, not a connected LLM.
 - Saving stores a proposed plan and task rows; it does not enqueue or execute them.
 - No server-side AI key, background worker, external integration, billing, or autonomous action is active.
+
+## Backup AI providers (optional)
+
+Gemini (`gemini_api_key`) is the main AI engine. When every Gemini model fails (quota or outage), the
+functions `ai-assistant`, `business-agent`, `ad-strategist` and `business-trends` try these backups, in order,
+only if their secrets exist (Supabase Dashboard → Edge Functions → Secrets):
+
+1. Cloudflare Workers AI (`@cf/google/gemma-4-26b-a4b-it`): `CF_ACCOUNT_ID` and `CF_AI_TOKEN`
+   (Cloudflare Dashboard → My Profile → API Tokens → Create Token → template "Workers AI").
+   10,000 Neurons per day are free; more needs the Workers Paid plan.
+2. Claude (`claude-haiku-5-5`): `ANTHROPIC_API_KEY`. `generate-website` already uses Claude first when this key is set.
+
+Image generation (`generate-creative`) uses Gemini only. After adding a secret, redeploy the four functions.
