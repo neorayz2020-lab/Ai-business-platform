@@ -1,6 +1,6 @@
 // NovaBuild AI Worker: serves published customer sites at /s/<slug>; every other path goes to the static app.
 // Customer HTML is untrusted: it is served with a CSP that forbids scripts and puts it in an opaque origin (sandbox),
-// so it can never read the app's session or call the API as the visitor.
+// so it can never read the app's session or call the API as the visitor. Contact forms may POST only to the dedicated lead endpoint.
 const SUPABASE_URL = 'https://cpluijlgsuaamaycwojm.supabase.co';
 const PUBLISHABLE_KEY = 'sb_publishable_dBk-aeHuSykZdSqB8XKwSQ_gU2uJQCO'; // public by design (same as config.js)
 const SITE_CSP = "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; base-uri 'none'; form-action https://cpluijlgsuaamaycwojm.supabase.co/functions/v1/submit-site-lead; frame-ancestors 'self'; sandbox allow-forms allow-popups allow-popups-to-escape-sandbox";
