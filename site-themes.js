@@ -3,6 +3,8 @@
    No photos are invented: the hero is a rich gradient with the business monogram, or the owner's own https image. */
 (() => {
   const THEMES = {
+    base44:     { he: 'Base44 · סגול מודרני ונקי', modern: true, kw: /$a/,
+                  v: { paper: '#f8f7ff', surface: '#ffffff', ink: '#211d35', muted: '#706b86', accent: '#7257e8', dark: '#211d35', soft: '#eeeaff', top: '#e7e0ff' }, serif: 'Rubik' },
     bronze:     { he: 'ברונזה · יופי וטיפוח',   kw: /שיזוף|יופי|קוסמט|ספא|עור|בוטיק|טיפוח|ריסים|גבות|tan|beauty|spa|skin|cosmet|lash|brow|glow/i,
                   v: { paper: '#f8f4ee', surface: '#fffdf9', ink: '#2c211b', muted: '#7d6c60', accent: '#a47c5a', dark: '#3a2a20', soft: '#efe3d6', top: '#9a7a5e' }, serif: 'Playfair Display' },
     noir:       { he: 'נואר וזהב · משפט ופיננסים', kw: /עורך דין|עו"ד|משפט|רואה חשבון|פיננס|השקעות|ביטוח|יהלום|תכשיט|law|attorney|legal|finance|account|invest|jewel|insurance/i,
@@ -26,7 +28,7 @@
     mint:       { he: 'מנטה · חנויות ומוצרים (מודרני)', modern: true, kw: /חנות|מוצרים|אונליין|קניות|תכשיט|אקססור|צעצוע|ספרים|shop|store|product|ecommerce|retail/i,
                   v: { paper: '#f3fbf8', surface: '#ffffff', ink: '#0f2a26', muted: '#5b7a74', accent: '#0f9b82', dark: '#0b2a25', soft: '#dff5ee', top: '#c6efe4' }, serif: 'Rubik' }
   };
-  const FALLBACK_BY_PALETTE = { midnight: 'aurora', atelier: 'sunrise', blueprint: 'aurora', forest: 'mint', graphite: 'aurora' };
+  const FALLBACK_BY_PALETTE = { midnight: 'base44', atelier: 'base44', blueprint: 'base44', forest: 'base44', graphite: 'base44' };
 
   function resolve({ name, type, brief, ai, choice }) {
     if (choice && THEMES[choice]) return choice;
