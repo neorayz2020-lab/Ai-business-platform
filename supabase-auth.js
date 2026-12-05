@@ -216,7 +216,7 @@
     },
     async listWebsiteProjects() {
       if (!client || !currentUser) return [];
-      const { data, error } = await client.from('website_projects').select('id,name,site_type,updated_at,created_at').order('updated_at', { ascending: false }).limit(30);
+      const { data, error } = await client.from('website_projects').select('id,name,site_type,updated_at,created_at,settings').order('updated_at', { ascending: false }).limit(30);
       if (error) throw new Error(error.message || 'Could not load your websites.');
       return data || [];
     },
