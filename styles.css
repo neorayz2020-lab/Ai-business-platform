@@ -462,7 +462,7 @@ html[lang="he"] .page-heading h1,html[lang="he"] .simple-start h2,html[lang="he"
 .sx-tag{position:absolute;inset-block-start:12px;inset-inline-end:12px;font-size:10px;font-weight:700;border-radius:20px;padding:3px 9px;background:#eceff4;color:#52617a}.sx-tag.on{background:#e4f3ec;color:#1f7a55}
 .sx-bot .text-action{margin-top:auto}
 .sx-themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 18px}
-.sx-themes div{border-radius:14px;padding:12px;background:var(--p);border:1px solid rgba(0,0,0,.08);display:grid;gap:8px}.sx-themes i{display:block;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#000))}.sx-themes b{font-size:12px;color:#2c2c2c}
+.sx-themes>div:not(.sx-theme){border-radius:14px;padding:12px;background:var(--p);border:1px solid rgba(0,0,0,.08);display:grid;gap:8px}.sx-themes>div>i{display:block;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#000))}.sx-themes>div>b{font-size:12px;color:#2c2c2c}
 .sx-checks{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}.sx-checks li{position:relative;padding-inline-start:24px;font-size:14px;color:#2b3a52}.sx-checks li:before{content:"✓";position:absolute;inset-inline-start:0;color:#b8934a;font-weight:800}
 .sx-fine{font-size:12px;color:#7a8798;margin:6px 0 14px}
 .sx-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:12px}.sx-steps div{border:1px solid rgba(201,164,92,.4);border-radius:18px;padding:16px;background:#fff}.sx-steps b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#e6cf98,#b8934a);color:#14264a;font-size:16px;margin-bottom:8px}.sx-steps strong{display:block;color:#14264a;margin-bottom:4px}.sx-steps p{margin:0;font-size:13px;color:#52617a}
@@ -562,7 +562,7 @@ input,select,textarea{border-radius:14px!important}
 @keyframes nbIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .sx-sec,.sx-hero,.sx-cta{animation:nbIn .6s cubic-bezier(.2,.7,.2,1) both}
 .sx-bot:hover h3{color:#8a6f2f}
-.sx-themes div{transition:transform .2s,box-shadow .2s}.sx-themes div:hover{transform:translateY(-3px);box-shadow:0 16px 30px -18px rgba(20,38,74,.5)}
+.sx-themes>div{transition:transform .2s,box-shadow .2s}.sx-themes>div:hover{transform:translateY(-3px);box-shadow:0 16px 30px -18px rgba(20,38,74,.5)}
 html{scroll-behavior:smooth}
 *{scrollbar-width:thin;scrollbar-color:#c9a45c55 transparent}
 .sx-hero:after{content:"";position:absolute;inset:auto 0 0 0;height:1px;background:linear-gradient(90deg,transparent,rgba(201,164,92,.8),transparent)}
