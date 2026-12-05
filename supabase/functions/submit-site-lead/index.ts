@@ -2,10 +2,11 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 // Receives the contact form on customer sites published at /s/<slug> and saves the inquiry as a lead
 // for the site's owner. Visitors are anonymous, so this function does its own validation:
-// honeypot field, size limits, only published sites, and a per-site hourly cap against spam.
+// honeypot field, size limits, only published sites, and per-site hourly + daily caps against spam.
 // After saving it redirects the visitor back to the site's thank-you page (served by worker.js).
 const SITE = "https://ai-business-platform.neorayz2020.workers.dev";
 const MAX_PER_HOUR = 30;
+const MAX_PER_DAY = 100; // generous for a small business; real inquiries above this are very unlikely
 const env = (k: string) => Deno.env.get(k) || "";
 const SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 
@@ -96,6 +97,13 @@ Deno.serve(async (req: Request) => {
     });
     const count = Number((recent.headers.get("content-range") || "*/0").split("/")[1] || 0);
     if (count >= MAX_PER_HOUR) return go(slug, "error");
+    // Daily cap per site as well, so a bot that sends slowly all day cannot flood the owner's CRM and inbox.
+    const dayAgo = new Date(Date.now() - 86400_000).toISOString();
+    const daily = await db("leads?select=id&user_id=eq." + site.user_id + "&source=eq.website&created_at=gte." + encodeURIComponent(dayAgo), {
+      method: "HEAD", headers: { Prefer: "count=exact" },
+    });
+    const dayCount = Number((daily.headers.get("content-range") || "*/0").split("/")[1] || 0);
+    if (dayCount >= MAX_PER_DAY) { console.warn("Daily lead cap reached for site", slug); return go(slug, "error"); }
 
     const res = await db("leads", {
       method: "POST",
