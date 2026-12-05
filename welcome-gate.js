@@ -56,7 +56,7 @@
   }
 
   gate.append(el('div', { class: 'gate-card' },
-    el('div', { class: 'gate-brand' }, el('span', { class: 'gate-mark', text: 'N' }), el('span', { text: 'NovaBuild AI' })),
+    el('div', { class: 'gate-brand' }, el('span', { class: 'gate-mark brand-logo' }, el('img', { src: '/icons/mark.svg', alt: '', width: '28', height: '28' })), el('span', { text: 'NovaBuild AI' })),
     el('p', { class: 'gate-eyebrow', text: 'פלטפורמת צמיחה לעסקים' }),
     el('h1', { id: 'gateTitle', text: 'העסק שלך. צוות AI אחד.' }),
     el('p', { class: 'gate-sub', text: 'אתר יוקרתי, שיווק, לידים וסטטיסטיקות, והכול בעברית פשוטה, מכמה מילים בלבד.' }),
