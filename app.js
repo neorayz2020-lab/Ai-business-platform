@@ -410,13 +410,6 @@ async function addSiteImages(website, status) {
     status.textContent = 'האתר מוכן, אבל התמונות לא נוצרו: ' + (error?.message || 'שגיאה לא ידועה') + ' אפשר להדביק קישור לתמונה משלך בהגדרות.';
   }
 }
-// Used by the photos panel ("✨ AI photos"): create AI photos for the current site, even a starter-template one.
-window.NovaBuildSite.generateAiImages = status => {
-  if (!generatedSiteHtml) { status.textContent = 'קודם בונים את האתר, ואז מוסיפים תמונות AI.'; return; }
-  if (!generatedSiteDesign) generatedSiteDesign = {};
-  status.textContent = 'ה-AI מצלם תמונות לאתר (בערך דקה)…';
-  return addSiteImages(generatedSiteDesign, status);
-};
 $('#makeBrief').addEventListener('click', generateWebsite);
 $('#saveWebsiteProject').addEventListener('click', async () => {
   const button = $('#saveWebsiteProject');
@@ -468,6 +461,13 @@ let currentProjectId = '';
 let currentPublishedSlug = '';
 window.NovaBuildSite = {
   getHtml: () => generatedSiteHtml,
+  // Used by the photos panel ("✨ AI photos"): create AI photos for the current site, even a starter-template one.
+  generateAiImages: status => {
+  if (!generatedSiteHtml) { status.textContent = 'קודם בונים את האתר, ואז מוסיפים תמונות AI.'; return; }
+  if (!generatedSiteDesign) generatedSiteDesign = {};
+  status.textContent = 'ה-AI מצלם תמונות לאתר (בערך דקה)…';
+  return addSiteImages(generatedSiteDesign, status);
+},
   // The live address (/s/<slug>) of this project, so "publish" after an edit updates the same site.
   getPublishedSlug: () => currentPublishedSlug,
   setPublishedSlug(slug) {
