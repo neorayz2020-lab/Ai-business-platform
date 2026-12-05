@@ -4,6 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="NovaBuild">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="NovaBuild AI — סביבת עבודה חכמה לבניית אתרים, שיווק, קידום בגוגל וניהול העסק במקום אחד.">
   <meta property="og:title" content="NovaBuild AI — בונים את העסק הבא שלך">
   <meta property="og:description" content="מתארים את הרעיון ומתחילים לבנות אתר. כלים לעסק במקום אחד.">
@@ -28,7 +36,7 @@
   <a class="skip-link" href="#content">Skip to main content</a>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <a class="brand" href="#" aria-label="NovaBuild home"><span class="brand-mark">N</span><span>NovaBuild <small>AI WORKSPACE</small></span></a>
+      <a class="brand" href="#" aria-label="NovaBuild home"><span class="brand-mark brand-logo"><img src="/icons/mark.svg" alt="" width="26" height="26"></span><span>NovaBuild <small>AI WORKSPACE</small></span></a>
       <div class="workspace-label">WORKSPACE</div>
       <nav class="nav" aria-label="Main navigation">
         <button class="nav-item active" data-view="overview"><span>◫</span> דף הבית</button>
@@ -46,11 +54,11 @@
           <button class="nav-item" data-view="growth"><span>◎</span> Marketing AI</button>
           <button class="nav-item" data-view="leadbot"><span>✉</span> Lead & WhatsApp AI</button>
           <button class="nav-item" data-view="seo"><span>⌕</span> Google & SEO</button>
-          <button class="nav-item" data-view="ads" data-pro-feature="ads"><span>↗</span> Ads Autopilot <em class="soon">PRO</em></button>
-          <button class="nav-item" data-view="store"><span>▣</span> Online store</button>
+          <button class="nav-item" hidden data-pilot-hidden data-view="ads" data-pro-feature="ads"><span>↗</span> Ads Autopilot <em class="soon">PRO</em></button>
+          <button class="nav-item" hidden data-pilot-hidden data-view="store"><span>▣</span> Online store</button>
           <button class="nav-item" data-view="security"><span>盾</span> Security AI</button>
           <button class="nav-item" data-view="pricing"><span>₪</span> חבילות ומנוי</button>
-          <button class="nav-item" data-view="publish" data-pro-feature="publishing"><span>▤</span> פרסום אפליקציות <em class="soon">PRO</em></button>
+          <button class="nav-item" hidden data-pilot-hidden data-view="publish" data-pro-feature="publishing"><span>▤</span> פרסום אפליקציות <em class="soon">PRO</em></button>
         </div>
       </nav>
       <div class="sidebar-bottom"><div class="help-icon">?</div><div><strong>Need a hand?</strong><small>Your AI business guide</small></div><button class="icon-button" aria-label="Help" data-view="builder">↗</button></div>
@@ -184,7 +192,7 @@
               <label for="siteName">Business or project name</label><input id="siteName" placeholder="e.g. Northstar Fitness" maxlength="80">
               <label for="siteType">איזה סוג אתר העסק צריך?</label><select id="siteType"><option>Business website</option><option>Online store</option><option>Portfolio</option><option>Landing page</option><option>Web application</option></select>
               <label for="siteStyle">שפה עיצובית מועדפת</label><select id="siteStyle"><option value="ai">תן ל־AI לבחור לפי העסק</option><option value="luxury">יוקרתי ומדויק</option><option value="editorial">מגזיני ואלגנטי</option><option value="minimal">מינימליסטי ונקי</option><option value="corporate">עסקי וטכנולוגי</option><option value="architectural">אדריכלי ופרימיום</option></select>
-              <label for="siteTheme">סגנון עיצוב לפי תחום העיסוק</label><select id="siteTheme"><option value="nova-lavender" selected>Nova Lavender · סגול מודרני ונקי</option><option value="">התאמה אוטומטית לתחום העסק</option><option value="aurora">אורורה · מודרני כהה (טכנולוגיה ושירותים)</option><option value="sunrise">זריחה · מודרני חם (עסקים מקומיים)</option><option value="mint">מנטה · מודרני רענן (חנויות ומוצרים)</option><option value="bronze">ברונזה · יופי וטיפוח</option><option value="noir">נואר וזהב · משפט ופיננסים</option><option value="sage">מרווה · בריאות ושלווה</option><option value="blush">בלאש · אופנה וחתונות</option><option value="ink">דיו · טכנולוגיה וייעוץ</option><option value="terracotta">טרקוטה · אוכל ועיצוב</option><option value="emerald">אמרלד · נדל״ן ואדריכלות</option><option value="copper">נחושת · כושר וספורט</option></select>
+              <label for="siteTheme">סגנון עיצוב לפי תחום העיסוק</label><select id="siteTheme"><option value="" selected>התאמה אוטומטית לתחום העסק (מומלץ)</option><option value="nova-lavender">Nova Lavender · סגול מודרני ונקי</option><option value="aurora">אורורה · מודרני כהה (טכנולוגיה ושירותים)</option><option value="sunrise">זריחה · מודרני חם (עסקים מקומיים)</option><option value="mint">מנטה · מודרני רענן (חנויות ומוצרים)</option><option value="bronze">ברונזה · יופי וטיפוח</option><option value="noir">נואר וזהב · משפט ופיננסים</option><option value="sage">מרווה · בריאות ושלווה</option><option value="blush">בלאש · אופנה וחתונות</option><option value="ink">דיו · טכנולוגיה וייעוץ</option><option value="terracotta">טרקוטה · אוכל ועיצוב</option><option value="emerald">אמרלד · נדל״ן ואדריכלות</option><option value="copper">נחושת · כושר וספורט</option></select>
               <label for="siteImage">תמונה ראשית משלך (אופציונלי, קישור https)</label><input id="siteImage" type="url" placeholder="https://…/photo.jpg" maxlength="600">
               <label for="siteGoal">מה האתר צריך להשיג?</label><select id="siteGoal"><option value="leads">לקבל פניות ולידים</option><option value="bookings">לקבוע שיחות או פגישות</option><option value="sales">למכור מוצרים או שירותים</option><option value="trust">לבנות אמון ולהציג מומחיות</option><option value="portfolio">להציג עבודות ופרויקטים</option></select>
               <label for="siteBrief">ספר ל־AI על העסק</label><textarea id="siteBrief" rows="5" maxlength="1800" placeholder="What do you offer? Who are your customers? What should visitors do? What style do you like?"></textarea>
@@ -395,7 +403,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="site-themes.js"></script>
+  <script src="site-luxe.js"></script><script src="site-themes.js"></script>
   <script src="app.js"></script>
   <script src="supabase-auth.js"></script>
   <script src="agents.js"></script>

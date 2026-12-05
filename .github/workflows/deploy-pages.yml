@@ -60,6 +60,7 @@ jobs:
           node --check builder-simple.js
           node --check growth-hub.js
           node --check site-themes.js
+          node --check site-luxe.js
           node --check welcome-gate.js
           node --check simple-start.js
           node --check ad-strategist.js

@@ -284,6 +284,19 @@
       }
       if (!data || typeof data.imageBase64 !== 'string' || !data.imageBase64) throw new Error(data?.error || 'מנוע יצירת התמונות לא החזיר תמונה.');
       return data;
+    },
+    // Photographs for an AI-built website (hero / about / ambience). Saved in the user's media folder; returns public URLs.
+    async generateSiteImages(payload) {
+      if (!client) throw new Error('Account service is not configured.');
+      if (!currentUser) throw new Error('כדי ליצור תמונות לאתר צריך להתחבר לחשבון.');
+      const { data, error } = await client.functions.invoke('generate-site-images', { body: payload });
+      if (error) {
+        let message = error.message || 'לא הצלחנו ליצור תמונות לאתר.';
+        try { const response = error.context; if (response && typeof response.json === 'function') { const body = await response.json(); if (typeof body?.error === 'string' && body.error.trim()) message = body.error; } } catch (_) {}
+        throw new Error(message);
+      }
+      if (!data || !data.images || typeof data.images !== 'object') throw new Error('לא התקבלו תמונות לאתר.');
+      return data;
     }
   };
   if (window.supabase?.createClient && config.supabaseUrl && config.supabaseAnonKey &&

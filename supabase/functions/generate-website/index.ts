@@ -59,6 +59,9 @@ function cleanExtras(website: any) {
   website.reasons = reasons.length === 3 ? reasons : [];
   website.badges = Array.isArray(website.badges) ? website.badges.slice(0, 3).map((b: unknown) => str(b, 32)).filter(Boolean) : [];
   website.ctaTitle = str(website.ctaTitle, 90); website.ctaText = str(website.ctaText, 240);
+  // Photo briefs for the generate-site-images function (English, no text/logos in the image).
+  const ip = website.imagePrompts && typeof website.imagePrompts === "object" ? website.imagePrompts : {};
+  website.imagePrompts = { hero: str(ip.hero, 420), about: str(ip.about, 420), ambience: str(ip.ambience, 420) };
 }
 
 // ---- Backup AI providers ------------------------------------------------------------------------------
@@ -125,6 +128,33 @@ async function modelFetch(url: string, init: RequestInit): Promise<Response> {
 }
 // --------------------------------------------------------------------------------------------------------
 
+// Durable daily AI quota per signed-in user (public.consume_ai_quota, migration 20261205_ai_daily_quota.sql).
+// The in-memory limit above only protects one server instance for a few minutes; this one survives restarts.
+// Anonymous callers, and a database where the migration was not run yet, fall back to the in-memory limit only.
+async function dailyQuota(req: Request, kind: "text" | "research" | "site" | "image", cost = 1): Promise<Response | null> {
+  const authorization = req.headers.get("authorization") || "";
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+  let key = Deno.env.get("SUPABASE_ANON_KEY") || "";
+  if (!key) { try { const k = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}"); key = typeof k.default === "string" ? k.default : ""; } catch (_) { key = ""; } }
+  if (!authorization.startsWith("Bearer ") || !supabaseUrl || !key) return null;
+  try {
+    const r = await fetch(supabaseUrl + "/rest/v1/rpc/consume_ai_quota", {
+      method: "POST",
+      headers: { apikey: key, Authorization: authorization, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_kind: kind, p_cost: cost }),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!r.ok) { if (r.status !== 401 && r.status !== 403) console.warn("AI quota check skipped", r.status, (await r.text()).slice(0, 160)); return null; }
+    const q = await r.json();
+    if (q && q.allowed === false) {
+      const names: Record<string, string> = { text: "בקשות AI", research: "מחקרי שוק", site: "יצירת אתרים", image: "יצירת תמונות" };
+      return new Response(JSON.stringify({ error: "הגעת למכסה היומית של " + names[kind] + " (" + q.quota + " ביום). המכסה מתחדשת מחר.", code: "DAILY_QUOTA", used: q.used, quota: q.quota }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "3600" } });
+    }
+  } catch (error) { console.warn("AI quota check failed; continuing with the in-memory limit", String(error).slice(0, 160)); }
+  return null;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405);
@@ -133,6 +163,7 @@ Deno.serve(async (req: Request) => {
   if (!userId) return json({ error: "צריך להתחבר לחשבון כדי להשתמש בשירות הזה.", code: "AUTH_REQUIRED" }, 401);
   const clientKey = userId;
   if (limited(clientKey)) return json({ error: "נשלחו יותר מדי בקשות לבונה האתרים. נסה שוב בעוד כמה דקות.", code: "RATE_LIMITED" }, 429, { "Retry-After": "120" });
+  { const quotaHit = await dailyQuota(req, "site"); if (quotaHit) return quotaHit; }
 
   const apiKey = Deno.env.get("gemini_api_key");
   const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
@@ -177,6 +208,7 @@ Deno.serve(async (req: Request) => {
     "Also return eyebrow, headline, subheadline, buttonText, servicesTitle, exactly three sections (service/value cards), benefitsTitle, exactly three benefits, processTitle, exactly three processSteps, faqTitle and exactly four relevant FAQs (question and answer), aboutTitle, aboutText, contactHeading, contactText, visualLabel and visualNote.",
     "ALSO return these extra fields for a richer site: highlights (exactly 4 items {title,text}: short value statements such as what makes the offer easy, fast, safe or personal; titles 2-4 words, text one sentence; NO numbers, percentages, years or counts unless the client supplied them), reasons (exactly 3 items {title,text}: persuasive 'why choose us' rows, each text 2 sentences about a concrete customer benefit), badges (exactly 3 very short phrases, 1-3 words each, e.g. a core promise), ctaTitle (a bold closing call to action headline, max 8 words) and ctaText (one supporting sentence).",
     "SALES AND LUXURY: write like a luxury brand agency that is obsessed with conversions. The headline promises the customer's outcome; the subheadline removes the main hesitation; every service card ends with a concrete benefit; the reasons answer 'why this business and not another'; the closing CTA invites ONE specific next step (call, WhatsApp, book or ask for a quote). Use elegant, sensory, confident wording instead of generic marketing words, short sentences, and a calm premium rhythm. For consumer and personal services (beauty, wellness, food, events, design, real estate, law, finance) prefer the luxury or editorial designStyle with the midnight or atelier palette, unless a specific style was requested.",
+    "PHOTOGRAPHY: also return imagePrompts {hero, about, ambience}: three ENGLISH art-direction briefs (40-70 words each) for original, photorealistic, magazine-quality photographs that will be generated for this website. hero = a wide cinematic scene that shows the business's real world (its space, craft, product or the result the customer gets); about = a closer, warmer detail shot of the work, materials or hands at work; ambience = a calm atmospheric wide shot that suits a closing call-to-action band. Describe subject, setting, light, lens and mood, matching the palette you chose. Never ask for text, letters, logos, signage, watermarks, brand names or recognisable real people; people may appear only from behind, out of focus or as hands.",
     "If the brief contains a phone number, WhatsApp, email or address, make buttonText and the contact copy invite that exact channel (for example 'Book on WhatsApp'), and never invent contact details that were not supplied.",
     "QUALITY BAR: write like a top-tier agency. The headline must state the customer outcome in plain words (not the business name, not a slogan cliche). Use specific verbs and concrete nouns. Each service card names a clear offer plus the benefit. Remove filler such as 'professional', 'quality', 'unique' unless backed by a concrete detail. Make the first CTA and the final CTA match the conversion goal.",
     "FAQs must answer realistic customer questions based only on the business brief. Do not invent price, warranty, response time, guarantees or operating hours; say that the details are confirmed with the business if unknown.",
@@ -221,7 +253,8 @@ Deno.serve(async (req: Request) => {
       reasons: { type: "ARRAY", minItems: 3, maxItems: 3, items: { type: "OBJECT", properties: { title: { type: "STRING" }, text: { type: "STRING" } }, required: ["title","text"] } },
       badges: { type: "ARRAY", minItems: 3, maxItems: 3, items: { type: "STRING" } },
       ctaTitle: { type: "STRING" },
-      ctaText: { type: "STRING" }
+      ctaText: { type: "STRING" },
+      imagePrompts: { type: "OBJECT", properties: { hero: { type: "STRING" }, about: { type: "STRING" }, ambience: { type: "STRING" } }, required: ["hero","about","ambience"] }
     },
     required: ["designStyle","palette","layout","eyebrow","headline","subheadline","buttonText","servicesTitle","sections","benefitsTitle","benefits","processTitle","processSteps","faqTitle","faqs","aboutTitle","aboutText","contactHeading","contactText","visualLabel","visualNote"]
   };
@@ -240,7 +273,7 @@ Deno.serve(async (req: Request) => {
         signal: AbortSignal.timeout(28000),
         body: JSON.stringify({
           model: "claude-sonnet-5-5",
-          max_tokens: 4500,
+          max_tokens: 6000,
           system: "You are a world-class website creative director and UX designer. Return only a valid JSON object matching the user's requested schema. Do not include markdown fences or commentary.",
           messages: [{ role: "user", content: prompt }]
         })
@@ -289,7 +322,7 @@ Deno.serve(async (req: Request) => {
           signal: AbortSignal.timeout(timeouts[modelName] || 30000),
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.72, maxOutputTokens: 5000, responseMimeType: "application/json", responseSchema: schema }
+            generationConfig: { temperature: 0.72, maxOutputTokens: 6500, responseMimeType: "application/json", responseSchema: schema }
           })
         });
       } catch (error) {

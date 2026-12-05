@@ -127,12 +127,40 @@ async function modelFetch(url: string, init: RequestInit): Promise<Response> {
 }
 // --------------------------------------------------------------------------------------------------------
 
+// Durable daily AI quota per signed-in user (public.consume_ai_quota, migration 20261205_ai_daily_quota.sql).
+// The in-memory limit above only protects one server instance for a few minutes; this one survives restarts.
+// Anonymous callers, and a database where the migration was not run yet, fall back to the in-memory limit only.
+async function dailyQuota(req: Request, kind: "text" | "research" | "site" | "image", cost = 1): Promise<Response | null> {
+  const authorization = req.headers.get("authorization") || "";
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+  let key = Deno.env.get("SUPABASE_ANON_KEY") || "";
+  if (!key) { try { const k = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}"); key = typeof k.default === "string" ? k.default : ""; } catch (_) { key = ""; } }
+  if (!authorization.startsWith("Bearer ") || !supabaseUrl || !key) return null;
+  try {
+    const r = await fetch(supabaseUrl + "/rest/v1/rpc/consume_ai_quota", {
+      method: "POST",
+      headers: { apikey: key, Authorization: authorization, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_kind: kind, p_cost: cost }),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!r.ok) { if (r.status !== 401 && r.status !== 403) console.warn("AI quota check skipped", r.status, (await r.text()).slice(0, 160)); return null; }
+    const q = await r.json();
+    if (q && q.allowed === false) {
+      const names: Record<string, string> = { text: "בקשות AI", research: "מחקרי שוק", site: "יצירת אתרים", image: "יצירת תמונות" };
+      return new Response(JSON.stringify({ error: "הגעת למכסה היומית של " + names[kind] + " (" + q.quota + " ביום). המכסה מתחדשת מחר.", code: "DAILY_QUOTA", used: q.used, quota: q.quota }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "3600" } });
+    }
+  } catch (error) { console.warn("AI quota check failed; continuing with the in-memory limit", String(error).slice(0, 160)); }
+  return null;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405);
   const userId = await getUserId(req);
   if (!userId) return json({ error: "צריך להתחבר לחשבון.", code: "AUTH_REQUIRED" }, 401);
   if (limited(userId)) return json({ error: "בוצעו יותר מדי מחקרים בזמן קצר. נסה שוב בעוד כמה דקות.", code: "RATE_LIMITED" }, 429);
+  { const quotaHit = await dailyQuota(req, "research"); if (quotaHit) return quotaHit; }
   const apiKey = Deno.env.get("gemini_api_key");
   if (!apiKey && !hasBackupAi()) return json({ error: "מנוע ה-AI אינו מוגדר.", code: "AI_NOT_CONFIGURED" }, 503);
 

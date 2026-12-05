@@ -5,7 +5,7 @@
   const THEMES = {
     'nova-lavender':     { he: 'Nova Lavender · סגול מודרני ונקי', modern: true, kw: /modern|מודרני|סגול|lavender|purple/i,
                   v: { paper: '#f8f7ff', surface: '#ffffff', ink: '#211d35', muted: '#706b86', accent: '#7257e8', dark: '#211d35', soft: '#eeeaff', top: '#e7e0ff' }, serif: 'Rubik' },
-    bronze:     { he: 'ברונזה · יופי וטיפוח',   kw: /שיזוף|יופי|קוסמט|ספא|עור|בוטיק|טיפוח|ריסים|גבות|tan|beauty|spa|skin|cosmet|lash|brow|glow/i,
+    bronze:     { he: 'ברונזה · יופי וטיפוח',   kw: /שיזוף|יופי|קוסמט|ספא|(?<![\u0590-\u05FF])עור(?![\u0590-\u05FF])|טיפולי פנים|בוטיק|טיפוח|ריסים|גבות|\btann?ing\b|\btan\b|beauty|\bspa\b|skin|cosmet|lash|brow|glow/i,
                   v: { paper: '#f8f4ee', surface: '#fffdf9', ink: '#2c211b', muted: '#7d6c60', accent: '#a47c5a', dark: '#3a2a20', soft: '#efe3d6', top: '#9a7a5e' }, serif: 'Playfair Display' },
     noir:       { he: 'נואר וזהב · משפט ופיננסים', kw: /עורך דין|עו"ד|משפט|רואה חשבון|פיננס|השקעות|ביטוח|יהלום|תכשיט|law|attorney|legal|finance|account|invest|jewel|insurance/i,
                   v: { paper: '#f5f2ec', surface: '#fffefb', ink: '#14120f', muted: '#6d675c', accent: '#b8934a', dark: '#14120f', soft: '#e9e2d3', top: '#27231c' }, serif: 'Cormorant Garamond' },
@@ -28,13 +28,14 @@
     mint:       { he: 'מנטה · חנויות ומוצרים (מודרני)', modern: true, kw: /חנות|מוצרים|אונליין|קניות|תכשיט|אקססור|צעצוע|ספרים|shop|store|product|ecommerce|retail/i,
                   v: { paper: '#f3fbf8', surface: '#ffffff', ink: '#0f2a26', muted: '#5b7a74', accent: '#0f9b82', dark: '#0b2a25', soft: '#dff5ee', top: '#c6efe4' }, serif: 'Rubik' }
   };
-  const FALLBACK_BY_PALETTE = { midnight: 'nova-lavender', atelier: 'nova-lavender', blueprint: 'nova-lavender', forest: 'nova-lavender', graphite: 'nova-lavender' };
+  // No keyword match: follow the palette the AI chose, always with a luxury theme (modern themes are opt-in from the menu).
+  const FALLBACK_BY_PALETTE = { midnight: 'noir', atelier: 'bronze', blueprint: 'ink', forest: 'emerald', graphite: 'noir' };
 
   function resolve({ name, type, brief, ai, choice }) {
     if (choice && THEMES[choice]) return choice;
     const haystack = [name, type, brief].join(' ');
-    for (const [key, theme] of Object.entries(THEMES).sort((a, b) => Number(!!b[1].modern) - Number(!!a[1].modern))) if (theme.kw.test(haystack)) return key;
-    return FALLBACK_BY_PALETTE[ai?.palette] || 'nova-lavender';
+    for (const [key, theme] of Object.entries(THEMES).sort((a, b) => Number(!!a[1].modern) - Number(!!b[1].modern))) if (theme.kw.test(haystack)) return key;
+    return FALLBACK_BY_PALETTE[ai?.palette] || 'noir';
   }
   const monogram = name => {
     const words = String(name || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
