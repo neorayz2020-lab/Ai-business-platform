@@ -33,7 +33,7 @@
 
     const nav = '<header class="nav"><a class="brand" href="#top">' + esc(d.name) + '</a><nav class="links" aria-label="' + t('ניווט', 'Navigation') + '">'
       + '<a href="#about">' + t('אודות', 'About') + '</a><a href="#services">' + t('שירותים', 'Services') + '</a>'
-      + (faqs.length ? '<a href="#faq">' + t('שאלות', 'FAQ') + '</a>' : '') + '<a href="#contact">' + t('צור קשר', 'Contact') + '</a></nav>'
+      + ((Array.isArray(img.gallery) && img.gallery.length) ? '<a href="#gallery">' + t('גלריה', 'Gallery') + '</a>' : '') + (faqs.length ? '<a href="#faq">' + t('שאלות', 'FAQ') + '</a>' : '') + '<a href="#contact">' + t('צור קשר', 'Contact') + '</a></nav>'
       + '<a class="btn btn-sm" href="' + href + '"' + ext + '>' + button + '</a></header>';
 
     const hero = '<section class="hero' + (img.hero ? ' has-photo' : '') + '" id="top"' + (heroBg ? ' style="' + heroBg + '"' : '') + '>'
@@ -57,6 +57,10 @@
     const servicesHtml = services.length ? '<section class="services" id="services"><div class="wrap"><div class="head"><p class="kicker dark">' + t('מה אנחנו עושים', 'What we do') + '</p><h2>' + esc(d.servicesTitle) + '</h2></div>'
       + '<div class="cards">' + services.map((s, i) => '<article class="card"><span class="num">' + two(i) + '</span><h3>' + esc(s.title) + '</h3><p>' + esc(s.text) + '</p><a href="' + href + '"' + ext + ' class="more">' + t('לפרטים', 'Enquire') + ' <span aria-hidden="true">' + (he ? '←' : '→') + '</span></a></article>').join('') + '</div></div></section>' : '';
 
+    // Gallery of the owner's real photos (uploaded from the phone). Shown only when there are photos.
+    const gal = (Array.isArray(img.gallery) ? img.gallery : []).filter(Boolean).slice(0, 8);
+    const galleryHtml = gal.length ? '<section class="gallery" id="gallery"><div class="wrap"><div class="head"><p class="kicker dark">' + t('מהעבודה שלנו', 'From our work') + '</p><h2>' + t('הצצה מקרוב', 'A closer look') + '</h2></div><div class="gal gal-' + Math.min(gal.length, 4) + '">'
+      + gal.map((u, i) => '<figure><img src="' + esc(u) + '" alt="' + esc(t('תמונה ', 'Photo ') + (i + 1) + t(' מתוך העבודה של ', ' of the work of ') + (d.name || '')) + '" loading="lazy" decoding="async"></figure>').join('') + '</div></div></section>' : '';
     const whyHtml = why.length ? '<section class="why"><div class="wrap why-grid"><div class="why-head"><p class="kicker">' + t('למה אנחנו', 'Why us') + '</p><h2>' + esc(d.benefitsTitle) + '</h2></div><ol class="why-list">'
       + why.map((r, i) => '<li><span class="num">' + two(i) + '</span><div><h3>' + esc(r.title) + '</h3><p>' + esc(r.text) + '</p></div></li>').join('') + '</ol></div></section>' : '';
 
@@ -124,6 +128,9 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
 .num{font:400 54px/1 var(--display);color:transparent;-webkit-text-stroke:1px var(--accent);margin-bottom:30px}
 .card h3{font-size:30px;margin-bottom:14px}.card p{margin:0 0 30px;color:var(--muted);font-size:16px;flex:1}
 .more{font-size:13px;letter-spacing:.16em;text-decoration:none;color:var(--accent);font-weight:600}
+.gallery{padding:clamp(88px,12vw,150px) 0}.gal{display:grid;gap:14px;grid-template-columns:repeat(4,1fr);grid-auto-rows:clamp(160px,22vw,300px)}
+.gal figure{margin:0;overflow:hidden;border-radius:2px;background:var(--soft)}.gal img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}.gal figure:hover img{transform:scale(1.05)}
+.gal figure:first-child{grid-column:span 2;grid-row:span 2}.gal-1{grid-template-columns:1fr}.gal-1 figure:first-child{grid-column:auto}.gal-2{grid-template-columns:1fr 1fr}.gal-2 figure:first-child{grid-column:auto;grid-row:span 1}.gal-3{grid-template-columns:2fr 1fr}.gal-3 figure:first-child{grid-column:auto}
 .why{background:var(--dark);color:#fff;padding:clamp(88px,12vw,160px) 0}
 .why-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(40px,7vw,110px)}.why h2{font-size:clamp(36px,4.6vw,64px)}
 .why-list{list-style:none;margin:0;padding:0}.why-list li{display:grid;grid-template-columns:90px 1fr;gap:20px;padding:36px 0;border-top:1px solid rgba(255,255,255,.14)}.why-list li:last-child{border-bottom:1px solid rgba(255,255,255,.14)}
@@ -152,7 +159,7 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
 .a11y{flex-basis:100%;font-size:13px;color:rgba(255,255,255,.7)}.a11y summary{cursor:pointer;text-decoration:underline;width:max-content}.a11y p{max-width:760px;margin:10px 0 0;line-height:1.8}
 .sticky{display:none}.wa{position:fixed;inset-block-end:24px;inset-inline-start:24px;z-index:45;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#1faa59;color:#fff;box-shadow:0 18px 36px -12px rgba(0,0,0,.45)}
 @supports (animation-timeline:view()){.about-grid>*,.card,.why-list li,.steps li,.qa details,.head,.cta-photo .wrap{animation:rise both linear;animation-timeline:view();animation-range:entry 0% cover 28%}@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}}
-@media (max-width:900px){.links{display:none}.about-grid,.why-grid,.faq-grid,.contact-grid{grid-template-columns:1fr}.cards,.steps{grid-template-columns:1fr}.steps:before{display:none}
+@media (max-width:900px){.gal,.gal-3{grid-template-columns:1fr 1fr}.gal figure:first-child{grid-column:span 2;grid-row:span 1}.gal-2 figure:first-child{grid-column:auto}.links{display:none}.about-grid,.why-grid,.faq-grid,.contact-grid{grid-template-columns:1fr}.cards,.steps{grid-template-columns:1fr}.steps:before{display:none}
 .hero{padding-top:120px}.hero-badges{margin-top:40px;gap:10px 26px}.about-photo:after{inset:16px -12px -12px 16px}html[dir=rtl] .about-photo:after{inset:16px 16px -12px -12px}.hl{grid-template-columns:1fr}.why-list li{grid-template-columns:64px 1fr}.num{font-size:42px}}
 @media (max-width:700px){.nav .btn-sm{display:none}.sticky{display:flex;position:fixed;inset-inline:14px;inset-block-end:14px;z-index:44;min-height:54px;align-items:center;justify-content:center;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font:600 15px var(--body);letter-spacing:.06em;box-shadow:0 18px 34px -12px rgba(0,0,0,.5)}.wa{inset-block-end:82px}body{padding-bottom:84px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
@@ -164,7 +171,7 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
       + '<meta name="generator" content="NovaBuild AI · Luxe">'
       + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="' + fonts + '" rel="stylesheet">'
       + (img.hero ? '<link rel="preload" as="image" href="' + esc(img.hero) + '">' : '')
-      + '\n<style>' + css + '</style>\n</head>\n<body>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + marquee + about + servicesHtml + whyHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
+      + '\n<style>' + css + '</style>\n</head>\n<body>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + marquee + about + servicesHtml + galleryHtml + whyHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
   }
 
   window.NovaBuildLuxe = { build };

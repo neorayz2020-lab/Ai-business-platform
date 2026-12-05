@@ -412,3 +412,16 @@ body.gate-open{overflow:hidden!important}
 .admin-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .admin-kpi{display:grid;gap:6px}.admin-kpi strong{font-size:28px}
 #view-admin td{max-width:340px;overflow-wrap:anywhere;font-size:13px}
+
+/* Builder: real photos of the business */
+.photo-panel{margin:14px 0;padding:12px 14px;border:1px solid rgba(124,92,255,.25);border-radius:16px;background:rgba(124,92,255,.04)}
+.photo-panel[open]{display:grid;gap:12px}.photo-panel summary{cursor:pointer;font-weight:700}
+.photo-panel h3{margin:0}.photo-slot{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center}
+.photo-slot>div:last-child{display:grid;gap:4px}.photo-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.photo-thumb{width:76px;height:76px;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.22);font-size:24px}
+.photo-thumb img,.photo-gallery img{width:100%;height:100%;object-fit:cover}
+.photo-gallery-head{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+.photo-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.photo-gallery figure{position:relative;margin:0;aspect-ratio:1;border-radius:12px;overflow:hidden}
+.photo-remove{position:absolute;top:4px;inset-inline-end:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+input.visually-hidden,.visually-hidden{width:1px!important;position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
