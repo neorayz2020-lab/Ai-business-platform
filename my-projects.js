@@ -21,7 +21,29 @@
   };
   const when = iso => { try { return new Date(iso).toLocaleDateString(he() ? 'he-IL' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return ''; } };
 
-  let busy = false;
+  let busy = false, highlightId = '';
+  const isHttps = u => /^https:\/\/[^\s'"()<>\\]+$/i.test(String(u || ''));
+  const thumbOf = st => {
+    const i = (st && st.images) || {}, d = (st && st.design && st.design.images) || {};
+    return [i.hero, d.hero, ...(Array.isArray(i.gallery) ? i.gallery : []), ...(Array.isArray(d.gallery) ? d.gallery : []), d.about].find(isHttps) || '';
+  };
+  function card(p) {
+    const st = p.settings || {}, slug = typeof st.publishedSlug === 'string' ? st.publishedSlug : '';
+    const thumb = thumbOf(st), name = p.name || t('אתר ללא שם', 'Untitled website');
+    const current = window.NovaBuildSite?.getProjectId?.() === p.id;
+    return el('li', { class: 'mp-card' + (p.id === highlightId ? ' mp-new' : '') + (current ? ' mp-current' : '') },
+      el('button', { class: 'mp-thumb', type: 'button', 'aria-label': t('פתח לעריכה: ', 'Open to edit: ') + name, onclick: () => open(p.id) },
+        thumb ? el('img', { src: thumb, alt: '', loading: 'lazy' }) : el('span', { class: 'mp-mono', text: (name.trim()[0] || 'N').toUpperCase() }),
+        el('span', { class: 'mp-badge ' + (slug ? 'live' : 'draft'), text: slug ? t('● באוויר', '● Live') : t('טיוטה', 'Draft') }),
+        p.id === highlightId ? el('span', { class: 'mp-badge new', text: t('חדש ✓', 'New ✓') }) : null),
+      el('div', { class: 'mp-body' },
+        el('strong', { text: name }),
+        el('small', { class: 'muted', text: (current ? t('פתוח עכשיו · ', 'Open now · ') : '') + t('עודכן ', 'Updated ') + when(p.updated_at || p.created_at) }),
+        el('div', { class: 'mp-actions' },
+          el('button', { class: 'primary mp-open', type: 'button', text: t('פתח לעריכה', 'Open & edit'), onclick: () => open(p.id) }),
+          slug ? el('a', { class: 'secondary mp-view', href: '/s/' + slug, target: '_blank', rel: 'noopener', text: t('צפה באתר', 'View site') }) : null,
+          el('button', { class: 'mp-delete', type: 'button', text: t('מחק', 'Delete'), 'aria-label': t('מחק את ', 'Delete ') + name, onclick: () => remove(p) }))));
+  }
   async function render(message) {
     const user = auth()?.getCurrentUser?.();
     if (!user || !auth()?.listWebsiteProjects) { panel.classList.add('hidden'); return; }
@@ -30,13 +52,10 @@
     catch (e) { message = t('לא הצלחתי לטעון את האתרים השמורים: ', 'Could not load your saved websites: ') + e.message; }
     panel.classList.remove('hidden');
     panel.replaceChildren(...[
-      el('div', { class: 'section-heading' }, el('div', {}, el('h3', { text: t('האתרים שלי', 'My websites') }),
-        el('p', { class: 'muted', text: projects.length ? t('פתח אתר שמור כדי להמשיך לערוך, לפרסם או להוריד.', 'Open a saved site to keep editing, publish or download it.') : t('עוד אין אתרים שמורים. אחרי שבונים אתר, לוחצים "שמירה לחשבון".', 'No saved websites yet. After building a site, tap "Save to account".') }))),
-      projects.length ? el('ul', { class: 'mp-list' }, projects.map(p => el('li', { class: 'mp-row' },
-        el('div', { class: 'mp-info' }, el('strong', { text: p.name || t('אתר ללא שם', 'Untitled website') }), el('small', { text: when(p.updated_at || p.created_at) })),
-        el('div', { class: 'mp-actions' },
-          el('button', { class: 'secondary', type: 'button', text: t('פתח', 'Open'), onclick: () => open(p.id) }),
-          el('button', { class: 'mp-delete', type: 'button', text: t('מחק', 'Delete'), 'aria-label': t('מחק את ', 'Delete ') + (p.name || ''), onclick: () => remove(p) }))))) : null,
+      el('div', { class: 'mp-head' },
+        el('h2', { text: t('🗂️ האתרים שלי', '🗂️ My websites') + (projects.length ? ' (' + projects.length + ')' : '') }),
+        el('p', { class: 'muted', text: projects.length ? t('כל אתר שנבנה נשמר כאן אוטומטית. לחצו על אתר כדי להמשיך לערוך, לפרסם או לעדכן אותו.', 'Every site you build is saved here automatically. Tap one to keep editing, publish or update it.') : t('עוד אין אתרים. האתר הראשון שתבנו יישמר כאן אוטומטית.', 'No websites yet. Your first one will be saved here automatically.') })),
+      projects.length ? el('ul', { class: 'mp-grid' }, projects.map(card)) : null,
       message ? el('p', { class: 'fine-print', role: 'status', text: message }) : null
     ].filter(Boolean));
   }
@@ -46,6 +65,7 @@
       const project = await auth().getWebsiteProject(id);
       if (!window.NovaBuildSite?.load?.(project)) throw new Error(t('האתר השמור ריק.', 'The saved site is empty.'));
       document.querySelector('.builder-preview-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      render();
     } catch (e) { render(e.message); }
     busy = false;
   }
@@ -55,7 +75,7 @@
     catch (e) { render(e.message); }
   }
 
-  window.addEventListener('novabuild:projects-changed', () => render());
+  window.addEventListener('novabuild:projects-changed', e => { if (e.detail?.isNew) { highlightId = e.detail.id; setTimeout(() => { highlightId = ''; }, 60000); } render(); });
   window.addEventListener('novabuild:subscription', () => render());
   document.addEventListener('click', e => { if (e.target.closest?.('[data-view="builder"]')) setTimeout(() => render(), 50); });
   setTimeout(() => render(), 1200);

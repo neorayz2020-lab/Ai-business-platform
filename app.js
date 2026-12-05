@@ -293,7 +293,8 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         aboutTitle: text(ai?.aboutTitle, t('גישה מקצועית, יחס אישי','Professional standards. Personal service.')), aboutText: text(ai?.aboutText, brief),
         contactHeading: text(ai?.contactHeading, contactHeading || t('בואו נדבר על הצעד הבא','Let’s discuss your next step')), contactText: text(ai?.contactText, contactCopy || brief),
         ctaTitle: text(ai?.ctaTitle, t('מוכנים לצעד הבא?','Ready for the next step?')), ctaText: text(ai?.ctaText, ''),
-        images: { hero: heroImg || safe(aiImages.hero), about: safe(document.getElementById('siteImageAbout')?.value) || safe(aiImages.about), ambience: safe(document.getElementById('siteImageAmbience')?.value) || safe(aiImages.ambience) }
+        images: { hero: heroImg || safe(aiImages.hero), about: safe(document.getElementById('siteImageAbout')?.value) || safe(aiImages.about), ambience: safe(document.getElementById('siteImageAmbience')?.value) || safe(aiImages.ambience),
+          gallery: (() => { let own = []; try { own = JSON.parse(document.getElementById('siteGallery')?.value || '[]').map(safe).filter(Boolean); } catch (_) {} const aiG = Array.isArray(aiImages.gallery) ? aiImages.gallery.map(safe).filter(Boolean) : []; return [...own, ...aiG].slice(0, 8); })() }
       });
     } catch (error) { console.warn('Luxe renderer failed; using the classic template.', error); }
   }
@@ -334,7 +335,7 @@ function generateWebsite(silent = false) {
   if (!silent) output.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
-const liveEditIds = ['siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteName','siteType','siteBrief','siteContact','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
+const liveEditIds = ['siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteGallery','siteName','siteType','siteBrief','siteContact','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
 let previewEditTimer = null;
 liveEditIds.forEach(id => {
   const field = $('#' + id);
@@ -344,6 +345,7 @@ liveEditIds.forEach(id => {
     previewEditTimer = setTimeout(() => {
       previewEditTimer = null;
       generateWebsite(true);
+      if (currentProjectId) autoSaveProject(4000);
     }, 260);
   });
   field.addEventListener('change', () => {
@@ -360,6 +362,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
   const brief = $('#siteBrief').value.trim();
   if (!brief && !$('#siteName').value.trim()) { status.textContent = 'כתבו כמה מילים על העסק (שם או תחום) ולחצו שוב.'; $('#siteBrief').focus(); return; }
   button.disabled = true;
+  startNewProject(); // a new build is a new entry in "My websites" (never overwrites the one that was open)
   status.textContent = 'Creating your website copy with AI…';
   try {
     const website = await generateWebsiteCopyWithAI({
@@ -382,7 +385,8 @@ $('#makeAIWebsite').addEventListener('click', async () => {
     $('#contactHeadline').value = website.contactHeading || '';
     $('#contactText').value = website.contactText || '';
     generateWebsite(true);
-    status.textContent = 'האתר מוכן. עכשיו מצלמים לו תמונות מקוריות (בערך דקה)…';
+    autoSaveProject(0);
+    status.textContent = 'האתר מוכן ונשמר ב"האתרים שלי". עכשיו ה-AI יוצר לו 6 תמונות מקוריות (בערך דקה)…';
     addSiteImages(website, status);
   } catch (error) {
     status.textContent = error?.message || 'AI generation failed. Please try again.';
@@ -403,30 +407,39 @@ async function addSiteImages(website, status) {
     if (run !== siteImagesRun || generatedSiteDesign !== website) return; // a newer site was generated meanwhile
     website.images = result.images;
     generateWebsite(true);
+    autoSaveProject(0);
     status.textContent = result.partial ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות מקוריות. בדקו וערכו לפני פרסום.';
   } catch (error) {
     if (run !== siteImagesRun) return;
     status.textContent = 'האתר מוכן, אבל התמונות לא נוצרו: ' + (error?.message || 'שגיאה לא ידועה') + ' אפשר להדביק קישור לתמונה משלך בהגדרות.';
   }
 }
-$('#makeBrief').addEventListener('click', generateWebsite);
-$('#saveWebsiteProject').addEventListener('click', async () => {
+function startNewProject() { currentProjectId = ''; currentPublishedSlug = ''; }
+$('#makeBrief').addEventListener('click', () => { startNewProject(); generateWebsite(); autoSaveProject(300); });
+// Saves the current site to "My websites". quiet = automatic save (after building, photos or edits):
+// only for signed-in users, no button state, short status. Saves never overlap; a request during a save runs after it.
+let projectSaving = null, projectSaveAgain = false;
+async function saveProject(quiet = false) {
   const button = $('#saveWebsiteProject');
   const status = $('#saveWebsiteStatus');
   if (!generatedSiteHtml) {
-    status.textContent = 'Generate a website draft before saving.';
+    if (!quiet) status.textContent = 'קודם בונים אתר, ואז שומרים.';
     return;
   }
   if (!window.NovaBuildAuth?.isConfigured?.()) {
-    status.textContent = 'Account service is not configured yet.';
+    if (!quiet) status.textContent = 'Account service is not configured yet.';
     return;
   }
-  button.disabled = true;
-  status.textContent = 'Saving website to your account…';
+  if (quiet && !window.NovaBuildAuth?.getCurrentUser?.()) return;
+  if (projectSaving) { projectSaveAgain = true; return projectSaving; }
+  const wasNew = !currentProjectId;
+  if (!quiet) button.disabled = true;
+  status.textContent = quiet ? 'שומר אוטומטית…' : 'שומר את האתר בחשבון…';
+  projectSaving = (async () => {
   try {
     const result = await window.NovaBuildAuth.saveWebsiteProject({
       id: currentProjectId,
-      name: $('#siteName').value.trim() || 'Untitled website',
+      name: $('#siteName').value.trim() || $('#siteHeadline').value.trim().slice(0, 60) || 'אתר ללא שם',
       siteType: $('#siteType').value,
       brief: $('#siteBrief').value.trim(),
       contactUrl: $('#siteContact').value.trim(),
@@ -442,30 +455,49 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
         contactText: $('#contactText').value.trim(),
         design: generatedSiteDesign || null,
         publishedSlug: currentPublishedSlug || '',
-        images: { hero: $('#siteImage')?.value.trim() || '', about: $('#siteImageAbout')?.value.trim() || '', ambience: $('#siteImageAmbience')?.value.trim() || '' }
+        images: { hero: $('#siteImage')?.value.trim() || '', about: $('#siteImageAbout')?.value.trim() || '', ambience: $('#siteImageAmbience')?.value.trim() || '', gallery: (() => { try { return JSON.parse($('#siteGallery')?.value || '[]'); } catch (_) { return []; } })() }
       },
       html: generatedSiteHtml
     });
     currentProjectId = result.id || currentProjectId;
-    status.textContent = 'האתר נשמר בחשבון שלך. אפשר לפתוח אותו שוב מ"האתרים שלי".';
-    window.dispatchEvent(new Event('novabuild:projects-changed'));
+    status.textContent = quiet ? 'נשמר אוטומטית ב"האתרים שלי" ✓' : 'האתר נשמר ב"האתרים שלי" ✓';
+    window.dispatchEvent(new CustomEvent('novabuild:projects-changed', { detail: { id: currentProjectId, isNew: wasNew } }));
   } catch (error) {
-    status.textContent = error?.message || 'Could not save the website.';
+    status.textContent = (quiet ? 'השמירה האוטומטית נכשלה: ' : '') + (error?.message || 'Could not save the website.');
   } finally {
     button.disabled = false;
   }
-});
+  })();
+  try { await projectSaving; } finally {
+    projectSaving = null;
+    if (projectSaveAgain) { projectSaveAgain = false; saveProject(true); }
+  }
+}
+let autoSaveTimer = null;
+function autoSaveProject(delay = 600) {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => saveProject(true), delay);
+}
+$('#saveWebsiteProject').addEventListener('click', () => saveProject(false));
 
 let currentProjectId = '';
 let currentPublishedSlug = '';
 window.NovaBuildSite = {
   getHtml: () => generatedSiteHtml,
+  // Used by the photos panel ("✨ AI photos"): create AI photos for the current site, even a starter-template one.
+  generateAiImages: status => {
+  if (!generatedSiteHtml) { status.textContent = 'קודם בונים את האתר, ואז מוסיפים תמונות AI.'; return; }
+  if (!generatedSiteDesign) generatedSiteDesign = {};
+  status.textContent = 'ה-AI מצלם תמונות לאתר (בערך דקה)…';
+  return addSiteImages(generatedSiteDesign, status);
+},
+  getProjectId: () => currentProjectId,
   // The live address (/s/<slug>) of this project, so "publish" after an edit updates the same site.
   getPublishedSlug: () => currentPublishedSlug,
   setPublishedSlug(slug) {
     currentPublishedSlug = String(slug || '');
     // Remember it in the saved project too (quietly; only if the project was saved before).
-    if (currentProjectId && window.NovaBuildAuth?.getCurrentUser?.()) $('#saveWebsiteProject')?.click();
+    if (currentProjectId) autoSaveProject(0);
   },
   getName: () => $('#siteName').value.trim(),
   getProjectId: () => currentProjectId,
@@ -483,6 +515,8 @@ window.NovaBuildSite = {
     generatedSiteDesign = st.design && typeof st.design === 'object' ? st.design : null;
     currentPublishedSlug = typeof st.publishedSlug === 'string' ? st.publishedSlug : '';
     set('siteImageAbout', st.images?.about || ''); set('siteImageAmbience', st.images?.ambience || ''); set('siteImage', st.images?.hero || '');
+    $('#siteGallery').value = JSON.stringify(Array.isArray(st.images?.gallery) ? st.images.gallery : []);
+    window.dispatchEvent(new Event('novabuild:project-loaded'));
     currentProjectId = project.id || '';
     $('#sitePreview').srcdoc = generatedSiteHtml;
     $('#previewStatus').textContent = 'נפתח מהאתרים השמורים · ' + (project.name || '');

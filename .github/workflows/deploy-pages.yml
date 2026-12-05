@@ -64,6 +64,7 @@ jobs:
           node --check error-monitor.js
           node --check admin.js
           node --check account-delete.js
+          node --check site-photos.js
           node --check welcome-gate.js
           node --check simple-start.js
           node --check ad-strategist.js
