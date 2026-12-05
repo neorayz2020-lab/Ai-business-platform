@@ -58,3 +58,24 @@ only if their secrets exist (Supabase Dashboard → Edge Functions → Secrets):
 2. Claude (`claude-haiku-5-5`): `ANTHROPIC_API_KEY`. `generate-website` already uses Claude first when this key is set.
 
 Image generation (`generate-creative`) uses Gemini only. After adding a secret, redeploy the four functions.
+
+## Luxe website builder, daily AI quota and lead emails (Dec 2026)
+
+Do these in order after merging the pull request:
+
+1. **Database** — run `supabase/migrations/20261205_ai_daily_quota.sql` (SQL Editor or `supabase db push`).
+   It adds `public.ai_usage` and `public.consume_ai_quota()`. Daily limits per signed-in user: 60 AI requests,
+   15 research runs, 10 AI websites, 30 generated images. Change them inside the function if needed.
+   Until it runs, the functions keep working with only the old in-memory limit (they log "AI quota check skipped").
+2. **New function** — deploy `generate-site-images` (needs the existing `gemini_api_key`). It creates the hero,
+   about and call-to-action photographs for AI websites and saves them in the `media` bucket under the user's folder
+   (requires `20261203_media_library.sql`, already in the repo).
+3. **Redeploy** `generate-website`, `ai-assistant`, `business-agent`, `ad-strategist`, `business-trends`,
+   `generate-creative` (quota check + photo briefs) and `submit-site-lead` (owner email).
+4. **Lead emails (optional but recommended)** — create a Resend account, add secret `RESEND_API_KEY`, and once you
+   own a domain verify it in Resend and add `LEAD_EMAIL_FROM` (e.g. `NovaBuild AI <leads@your-domain.com>`).
+   Without a verified domain Resend only delivers to the Resend account's own email address.
+5. **Test** — sign in, build a site with "AI", wait for the photos, publish it, send the contact form from the
+   published page, and check that the lead appears under "Leads & CRM" and the email arrives.
+
+To switch every generated site back to the previous template, set `window.NOVABUILD_CLASSIC_SITES = true` in `config.js`.

@@ -7,7 +7,9 @@ NovaBuild AI is a mobile-responsive prototype for a business platform combining 
 - GitHub repository: `neorayz2020-lab/Ai-business-platform`, branch `main`.
 - Supabase project: `cpluijlgsuaamaycwojm`.
 - Browser configuration uses the public Supabase URL and publishable key in `config.js`; never put server secrets in browser files.
-- Active Edge Functions: `ai-assistant`, `business-agent`, `generate-website`, and `generate-creative`.
+- Edge Functions: `ai-assistant`, `business-agent`, `generate-website`, `generate-site-images`, `generate-creative`, `ad-strategist`, `business-trends`, `social-meta`, and `submit-site-lead`.
+- AI websites use the "Luxe" renderer (`site-luxe.js`): full-screen photo hero, editorial sections, AI-generated original photographs, script-free output for published sites.
+- Signed-in users have a durable daily AI quota (`supabase/migrations/20261205_ai_daily_quota.sql`). See SUPABASE_SETUP.md for deployment steps.
 - Cloudflare Workers deployment is configured in `wrangler.toml` and `.github/workflows/deploy-cloudflare.yml`. The workflow validates JavaScript, copies only the browser assets into `public/`, and deploys when GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are configured.
 - Deployment, browser sign-in, and successful Gemini image/site generation must still be verified end to end. A successful Edge Function deployment does not by itself prove that the provider key, model access, quotas, or browser flow work.
 
@@ -45,7 +47,7 @@ If either secret is absent, the workflow deliberately skips deployment and emits
 
 ## Important limitations
 
-This remains a prototype, not a fully autonomous production platform. Official OAuth/API connections for Meta, Google Ads, TikTok, WhatsApp Business, Google Search Console, Apple App Store, and Google Play are not configured. The Ads Autopilot does not adjust budgets, launch campaigns, or access live performance. Billing is not active. The agent command center still has limited planning/scaffolding rather than a persistent autonomous task queue. Demo store and lead entries disappear on page reload. Saved website drafts do not yet have a full browser library view. Generated creative assets are not yet saved to a persistent media library.
+This remains a prototype, not a fully autonomous production platform. Official OAuth/API connections for Meta, Google Ads, TikTok, WhatsApp Business, Google Search Console, Apple App Store, and Google Play are not configured. The Ads Autopilot does not adjust budgets, launch campaigns, or access live performance. Billing is not active. The agent command center still has limited planning/scaffolding rather than a persistent autonomous task queue. Saved website drafts do not yet have a full browser library view. Generated creative assets are not yet saved to a persistent media library.
 
 Before public launch, verify signup/sign-in, reset password, website generation, creative generation, download behavior, mobile layouts, RLS policies, error handling, model quotas, privacy disclosures, and Cloudflare deployment. Production integrations need least-privilege credentials, user consent, audit logs, spend limits, and approval gates for consequential actions.
 

@@ -34,6 +34,7 @@ jobs:
           node --check builder-simple.js
           node --check growth-hub.js
           node --check site-themes.js
+          node --check site-luxe.js
           node --check welcome-gate.js
           node --check simple-start.js
           node --check ad-strategist.js
@@ -50,7 +51,7 @@ jobs:
       - name: Check deployable files
         run: |
           set -eu
-          for f in index.html styles.css config.js app.js supabase-auth.js agents.js i18n.js help-bot.js friendly-mode.js creative-studio.js system-check.js social-connect.js builder-simple.js growth-hub.js site-themes.js welcome-gate.js simple-start.js ad-strategist.js home-dashboard.js publish-site.js help-bot.css i18n.css friendly-mode.css creative-studio.css _headers wrangler.toml .assetsignore; do
+          for f in index.html styles.css config.js app.js supabase-auth.js agents.js i18n.js help-bot.js friendly-mode.js creative-studio.js system-check.js social-connect.js builder-simple.js growth-hub.js site-themes.js site-luxe.js welcome-gate.js simple-start.js ad-strategist.js home-dashboard.js publish-site.js help-bot.css i18n.css friendly-mode.css creative-studio.css _headers wrangler.toml .assetsignore; do
             test -s "$f" || { echo "::error::Missing or empty $f"; exit 1; }
           done
           grep -q 'directory = "."' wrangler.toml

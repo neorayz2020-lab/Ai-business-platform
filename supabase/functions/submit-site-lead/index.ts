@@ -25,6 +25,50 @@ async function db(path: string, init: RequestInit = {}) {
 const clean = (v: FormDataEntryValue | null, max: number) =>
   typeof v === "string" ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max) : "";
 
+// ---- New-lead email to the site owner ----------------------------------------------------------------
+// Sent with Resend (https://resend.com) when RESEND_API_KEY is set in Supabase Edge Function Secrets.
+// LEAD_EMAIL_FROM (optional) is the sender, e.g. "NovaBuild AI <leads@your-domain.com>"; it must be on a domain
+// verified in Resend. Without a verified domain Resend's test sender only delivers to the Resend account's own
+// address, so real owners get the email only after a domain is connected. No key = no email (the lead is still saved).
+const escHtml = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+async function notifyOwner(userId: string, slug: string, name: string, contact: string, message: string) {
+  const resendKey = env("RESEND_API_KEY");
+  if (!resendKey) return;
+  try {
+    const key = env("SUPABASE_SERVICE_ROLE_KEY");
+    const u = await fetch(env("SUPABASE_URL") + "/auth/v1/admin/users/" + encodeURIComponent(userId), {
+      headers: { apikey: key, Authorization: "Bearer " + key }, signal: AbortSignal.timeout(8000),
+    });
+    const owner = u.ok ? await u.json() : null;
+    const to = typeof owner?.email === "string" ? owner.email : "";
+    if (!to) { console.warn("Lead email skipped: owner has no email"); return; }
+    const html = '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.7;color:#1d1d1f">'
+      + '<h2 style="margin:0 0 12px">פנייה חדשה מהאתר שלך</h2>'
+      + '<p style="margin:0 0 4px"><b>שם:</b> ' + escHtml(name) + '</p>'
+      + '<p style="margin:0 0 4px"><b>פרטי קשר:</b> <span dir="ltr">' + escHtml(contact) + '</span></p>'
+      + (message ? '<p style="margin:12px 0 4px"><b>הודעה:</b></p><p style="margin:0;white-space:pre-wrap">' + escHtml(message) + '</p>' : '')
+      + '<p style="margin:20px 0 0"><a href="' + SITE + '/" style="background:#14264a;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none">לכל הלידים ב-NovaBuild</a></p>'
+      + '<p style="color:#888;font-size:13px;margin-top:18px">נשלח מהאתר ' + SITE + '/s/' + slug + '. כדאי לחזור ללקוח מהר — ליד חם מתקרר תוך שעות.</p></div>';
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({
+        from: env("LEAD_EMAIL_FROM") || "NovaBuild AI <onboarding@resend.dev>",
+        to: [to],
+        subject: "ליד חדש מהאתר: " + name.slice(0, 60),
+        html,
+        // The visitor's address (if they left an email) so the owner can just press Reply.
+        ...(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(contact) ? { reply_to: contact } : {}),
+      }),
+    });
+    if (!r.ok) console.warn("Lead email failed", r.status, (await r.text()).slice(0, 200));
+  } catch (e) {
+    console.warn("Lead email error", (e as Error).message);
+  }
+}
+// ---------------------------------------------------------------------------------------------------------
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return plain("Method not allowed", 405);
   if (Number(req.headers.get("content-length") || 0) > 20000) return plain("Too large", 413);
@@ -59,6 +103,10 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({ user_id: site.user_id, name, contact, source: "website", stage: "new", notes: (message ? message + "\n\n" : "") + "מהאתר /s/" + slug }),
     });
     if (!res.ok) { console.error("Lead insert failed", res.status, (await res.text()).slice(0, 200)); return go(slug, "error"); }
+    // Email the owner without making the visitor wait (falls back to awaiting where waitUntil is unavailable).
+    const mail = notifyOwner(site.user_id, slug, name, contact, message);
+    const rt = (globalThis as any).EdgeRuntime;
+    if (rt && typeof rt.waitUntil === "function") rt.waitUntil(mail); else await mail;
     return go(slug, "sent");
   } catch (e) {
     console.error("Lead submit failed", (e as Error).message);
