@@ -294,7 +294,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         contactHeading: text(ai?.contactHeading, contactHeading || t('בואו נדבר על הצעד הבא','Let’s discuss your next step')), contactText: text(ai?.contactText, contactCopy || brief),
         ctaTitle: text(ai?.ctaTitle, t('מוכנים לצעד הבא?','Ready for the next step?')), ctaText: text(ai?.ctaText, ''),
         images: { hero: heroImg || safe(aiImages.hero), about: safe(document.getElementById('siteImageAbout')?.value) || safe(aiImages.about), ambience: safe(document.getElementById('siteImageAmbience')?.value) || safe(aiImages.ambience),
-          gallery: (() => { try { return JSON.parse(document.getElementById('siteGallery')?.value || '[]').map(safe).filter(Boolean).slice(0, 8); } catch (_) { return []; } })() }
+          gallery: (() => { let own = []; try { own = JSON.parse(document.getElementById('siteGallery')?.value || '[]').map(safe).filter(Boolean); } catch (_) {} const aiG = Array.isArray(aiImages.gallery) ? aiImages.gallery.map(safe).filter(Boolean) : []; return [...own, ...aiG].slice(0, 8); })() }
       });
     } catch (error) { console.warn('Luxe renderer failed; using the classic template.', error); }
   }
@@ -383,7 +383,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
     $('#contactHeadline').value = website.contactHeading || '';
     $('#contactText').value = website.contactText || '';
     generateWebsite(true);
-    status.textContent = 'האתר מוכן. עכשיו מצלמים לו תמונות מקוריות (בערך דקה)…';
+    status.textContent = 'האתר מוכן. עכשיו ה-AI יוצר לו 6 תמונות מקוריות (בערך דקה)…';
     addSiteImages(website, status);
   } catch (error) {
     status.textContent = error?.message || 'AI generation failed. Please try again.';
@@ -410,6 +410,13 @@ async function addSiteImages(website, status) {
     status.textContent = 'האתר מוכן, אבל התמונות לא נוצרו: ' + (error?.message || 'שגיאה לא ידועה') + ' אפשר להדביק קישור לתמונה משלך בהגדרות.';
   }
 }
+// Used by the photos panel ("✨ AI photos"): create AI photos for the current site, even a starter-template one.
+window.NovaBuildSite.generateAiImages = status => {
+  if (!generatedSiteHtml) { status.textContent = 'קודם בונים את האתר, ואז מוסיפים תמונות AI.'; return; }
+  if (!generatedSiteDesign) generatedSiteDesign = {};
+  status.textContent = 'ה-AI מצלם תמונות לאתר (בערך דקה)…';
+  return addSiteImages(generatedSiteDesign, status);
+};
 $('#makeBrief').addEventListener('click', generateWebsite);
 $('#saveWebsiteProject').addEventListener('click', async () => {
   const button = $('#saveWebsiteProject');

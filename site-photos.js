@@ -95,6 +95,11 @@ function novaBuildSitePhotos() {
     if (done) say(done + ' תמונות נוספו לגלריה ✓' + (files.length > room ? ' (נכנסו רק ' + room + ', המקסימום ' + MAX_GALLERY + ')' : ''));
   });
   const addBtn = el('button', { class: 'secondary', type: 'button', text: 'הוספת תמונות לגלריה', onclick: () => galleryInput.click() });
+  const aiStatus = el('p', { class: 'fine-print', role: 'status', 'aria-live': 'polite' });
+  const aiBtn = el('button', { class: 'secondary ai-photos-btn', type: 'button', text: '✨ ה-AI ייצור תמונות לאתר', onclick: async () => {
+    aiBtn.disabled = true;
+    try { await window.NovaBuildSite?.generateAiImages?.(aiStatus); } finally { aiBtn.disabled = false; }
+  } });
   function renderGallery() {
     grid.replaceChildren(...gallery().map((url, i) => el('figure', {}, el('img', { src: url, alt: 'תמונה ' + (i + 1) + ' בגלריה' }),
       el('button', { type: 'button', class: 'photo-remove', 'aria-label': 'הסרת תמונה ' + (i + 1), text: '×', onclick: () => { const g = gallery(); g.splice(i, 1); galleryField.value = JSON.stringify(g); fire(galleryField); renderGallery(); } }))));
@@ -102,8 +107,9 @@ function novaBuildSitePhotos() {
   galleryField.addEventListener('input', renderGallery);
 
   const panel = el('details', { class: 'photo-panel' },
-    el('summary', { text: '📸 הוסיפו תמונות אמיתיות של העסק (מומלץ)' }),
-    el('p', { class: 'muted', text: 'תמונות אמיתיות מוכרות הרבה יותר מתמונות מחוללות. בחרו מהגלריה בטלפון או צלמו עכשיו — הן מחליפות את תמונות ה-AI באתר. השתמשו רק בתמונות שלכם או כאלה שיש לכם רשות לפרסם.' }),
+    el('summary', { text: '📸 תמונות לאתר: AI ותמונות שלכם' }),
+    el('p', { class: 'muted', text: 'כל אתר מקבל אוטומטית 6 תמונות שה-AI יוצר בהתאמה לעסק. אפשר גם להעלות תמונות אמיתיות מהטלפון — הן מחליפות את תמונות ה-AI באותו מקום, ובגלריה מופיעות ראשונות. השתמשו רק בתמונות שלכם או כאלה שיש לכם רשות לפרסם.' }),
+    el('div', { class: 'photo-ai' }, aiBtn, aiStatus),
     slots.map(slotCard),
     el('div', { class: 'photo-gallery-head' }, el('strong', { text: 'גלריית עבודות (עד ' + MAX_GALLERY + ')' }), addBtn),
     grid, status);
