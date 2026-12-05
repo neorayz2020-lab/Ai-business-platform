@@ -50,7 +50,7 @@
 
     const hl = highlights.length ? '<div class="hl">' + highlights.map((h, i) => '<div><b>' + two(i) + '</b><h3>' + esc(h.title) + '</h3><p>' + esc(h.text) + '</p></div>').join('') + '</div>' : '';
     const about = '<section class="about" id="about"><div class="wrap about-grid">'
-      + (img.about ? '<figure class="about-photo"><img src="' + esc(img.about) + '" alt="' + esc(d.aboutTitle) + '" loading="lazy" decoding="async"></figure>'
+      + (img.about ? '<figure class="about-photo"><img src="' + esc(img.about) + '" alt="' + esc(t('תמונה מעולם העסק ', 'A photo from ') + (d.name || '')) + '" loading="lazy" decoding="async"></figure>'
         : '<div class="about-photo about-art" aria-hidden="true"><span>' + esc(d.monogram) + '</span></div>')
       + '<div class="about-copy"><p class="kicker dark">' + t('הסיפור שלנו', 'Our story') + '</p><h2>' + esc(d.aboutTitle) + '</h2><p class="big">' + esc(d.aboutText) + '</p>' + hl + '</div></div></section>';
 
@@ -72,7 +72,11 @@
     const contact = '<section class="contact" id="contact"><div class="wrap contact-grid"><div><p class="kicker">' + t('נשמח לשמוע מכם', "We'd love to hear from you") + '</p><h2>' + esc(d.contactHeading) + '</h2><p class="lede">' + esc(d.contactText) + '</p></div>'
       + '<div class="contact-side">' + (d.detailsHtml || '') + '<a class="btn btn-light" href="' + href + '"' + ext + '>' + button + '</a></div></div></section>';
 
-    const footer = '<footer class="foot"><div class="wrap foot-grid"><a class="brand" href="#top">' + esc(d.name) + '</a><nav><a href="#about">' + t('אודות', 'About') + '</a><a href="#services">' + t('שירותים', 'Services') + '</a><a href="#contact">' + t('צור קשר', 'Contact') + '</a></nav><small>© ' + new Date().getFullYear() + ' ' + esc(d.name) + ' · ' + t('כל הזכויות שמורות', 'All rights reserved') + '</small></div></footer>';
+    // Accessibility statement (Israeli standard 5568 / WCAG 2.0 AA) — have the wording reviewed before launch.
+    const a11y = '<details class="a11y"><summary>' + t('הצהרת נגישות', 'Accessibility statement') + '</summary><p>' + (he
+      ? 'אנו פועלים להנגיש את האתר לכלל הציבור, כולל אנשים עם מוגבלות, בהתאם לתקן הישראלי 5568 (WCAG 2.0 ברמה AA). באתר: ניווט מלא במקלדת, קישור דילוג לתוכן, כותרות מסודרות, טקסט חלופי לתמונות, טופס עם תוויות ועצירת אנימציות למי שהגדיר הפחתת תנועה. נתקלתם בבעיית נגישות? נשמח לשמוע ולתקן — פנו אלינו דרך פרטי הקשר באתר.'
+      : 'We aim to make this website accessible to everyone, including people with disabilities, following WCAG 2.0 level AA: full keyboard navigation, a skip link, structured headings, image descriptions, a labelled contact form and reduced motion when requested. Found a problem? Please contact us using the details on this page.') + '</p></details>';
+    const footer = '<footer class="foot"><div class="wrap foot-grid"><a class="brand" href="#top">' + esc(d.name) + '</a><nav><a href="#about">' + t('אודות', 'About') + '</a><a href="#services">' + t('שירותים', 'Services') + '</a><a href="#contact">' + t('צור קשר', 'Contact') + '</a></nav>' + a11y + '<small>© ' + new Date().getFullYear() + ' ' + esc(d.name) + ' · ' + t('כל הזכויות שמורות', 'All rights reserved') + '</small></div></footer>';
 
     const floating = '<a class="sticky" href="' + href + '"' + ext + '>' + button + '</a>'
       + (/wa\.me/i.test(d.contactHref || '') ? '<a class="wa" href="' + href + '" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>' : '');
@@ -143,6 +147,9 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
 .contact [data-novabuild-lead-form]{margin-top:70px!important}
 .foot{background:var(--dark);color:rgba(255,255,255,.7);padding:38px 0 46px;border-top:1px solid rgba(255,255,255,.1)}
 .foot-grid{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:center;justify-content:space-between}.foot .brand{color:#fff}.foot nav{display:flex;gap:26px}.foot a{text-decoration:none;font-size:13px}.foot small{font-size:12px;letter-spacing:.06em}
+.skip{position:fixed;top:-100px;inset-inline-start:16px;z-index:60;background:#fff;color:#111;padding:12px 18px;border-radius:10px;font-weight:700;text-decoration:none}.skip:focus{top:12px}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--accent),white 20%);outline-offset:3px;border-radius:4px}main:focus{outline:none}
+.a11y{flex-basis:100%;font-size:13px;color:rgba(255,255,255,.7)}.a11y summary{cursor:pointer;text-decoration:underline;width:max-content}.a11y p{max-width:760px;margin:10px 0 0;line-height:1.8}
 .sticky{display:none}.wa{position:fixed;inset-block-end:24px;inset-inline-start:24px;z-index:45;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#1faa59;color:#fff;box-shadow:0 18px 36px -12px rgba(0,0,0,.45)}
 @supports (animation-timeline:view()){.about-grid>*,.card,.why-list li,.steps li,.qa details,.head,.cta-photo .wrap{animation:rise both linear;animation-timeline:view();animation-range:entry 0% cover 28%}@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}}
 @media (max-width:900px){.links{display:none}.about-grid,.why-grid,.faq-grid,.contact-grid{grid-template-columns:1fr}.cards,.steps{grid-template-columns:1fr}.steps:before{display:none}
@@ -157,7 +164,7 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
       + '<meta name="generator" content="NovaBuild AI · Luxe">'
       + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="' + fonts + '" rel="stylesheet">'
       + (img.hero ? '<link rel="preload" as="image" href="' + esc(img.hero) + '">' : '')
-      + '\n<style>' + css + '</style>\n</head>\n<body>\n' + nav + '\n<main>' + hero + marquee + about + servicesHtml + whyHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
+      + '\n<style>' + css + '</style>\n</head>\n<body>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + marquee + about + servicesHtml + whyHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
   }
 
   window.NovaBuildLuxe = { build };

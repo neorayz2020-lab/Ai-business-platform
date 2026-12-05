@@ -285,6 +285,18 @@
       if (!data || typeof data.imageBase64 !== 'string' || !data.imageBase64) throw new Error(data?.error || 'מנוע יצירת התמונות לא החזיר תמונה.');
       return data;
     },
+    // Permanently deletes the signed-in account (Edge Function delete-account), then signs out locally.
+    async deleteAccount() {
+      if (!client || !currentUser) throw new Error('צריך להתחבר כדי למחוק את החשבון.');
+      const { data, error } = await client.functions.invoke('delete-account', { body: { confirm: 'DELETE' } });
+      if (error || !data?.deleted) {
+        let message = error?.message || 'המחיקה נכשלה.';
+        try { const response = error?.context; if (response && typeof response.json === 'function') { const body = await response.json(); if (typeof body?.error === 'string' && body.error.trim()) message = body.error; } } catch (_) {}
+        throw new Error(message);
+      }
+      try { await client.auth.signOut({ scope: 'local' }); } catch (_) {}
+      return true;
+    },
     // Photographs for an AI-built website (hero / about / ambience). Saved in the user's media folder; returns public URLs.
     async generateSiteImages(payload) {
       if (!client) throw new Error('Account service is not configured.');

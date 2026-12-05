@@ -401,3 +401,14 @@ body.gate-open{overflow:hidden!important}
 /* Logo mark (gold nova star) instead of the letter N. Navy tile, same as the app icon. */
 .sidebar .brand-mark.brand-logo,.brand-mark.brand-logo,.welcome-gate .gate-mark.brand-logo,.gate-mark.brand-logo{display:inline-grid!important;place-items:center;background:radial-gradient(120% 120% at 30% 20%,#22396b,#14264a 60%,#0a1530)!important;box-shadow:0 8px 22px -8px rgba(201,164,92,.55)!important;color:transparent!important}
 .brand-logo img{display:block;width:72%;height:72%}
+
+/* Account deletion (danger zone) */
+.danger-zone{margin-top:22px;padding:14px 16px;border:1px solid rgba(255,107,107,.35);border-radius:14px;background:rgba(255,107,107,.05)}
+.danger-zone summary{cursor:pointer;font-weight:700;color:#ff8d8d}
+.danger-zone p{line-height:1.7}.danger-zone input{width:100%;margin:6px 0 12px}
+.danger-button{background:#d64545;color:#fff;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer}
+.danger-button:disabled{opacity:.45;cursor:not-allowed}
+/* Owner admin screen */
+.admin-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.admin-kpi{display:grid;gap:6px}.admin-kpi strong{font-size:28px}
+#view-admin td{max-width:340px;overflow-wrap:anywhere;font-size:13px}

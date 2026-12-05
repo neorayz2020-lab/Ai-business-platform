@@ -25,7 +25,8 @@
     if (!html) { panel.classList.add('hidden'); return; }
     if (!auth()?.getCurrentUser?.()) { panel.classList.remove('hidden'); say('כדי לפרסם צריך להתחבר לחשבון (חינם).', 'error'); document.querySelector('.nav-item[data-view="account"]')?.click(); return; }
     panel.classList.remove('hidden');
-    if (!state.slug) state.slug = slugOf(window.NovaBuildSite.getName());
+    // A site that was published before keeps its address, so publishing again updates the live site.
+    if (!state.slug) state.slug = window.NovaBuildSite.getPublishedSlug?.() || slugOf(window.NovaBuildSite.getName());
     await loadSites(); say('בחר כתובת לאתר ולחץ "פרסם עכשיו".', 'info');
   }
   function attachLeadForm(html, slug) {
@@ -57,6 +58,24 @@
     return html.replace(/<\/body>/i, fallback + '</body>');
   }
 
+  // Quick accessibility check (Israeli standard 5568 / WCAG basics) on the page about to go live.
+  function a11yCheck(html) {
+    const issues = [];
+    try {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      if (!doc.documentElement.getAttribute('lang')) issues.push('חסרה הגדרת שפה לעמוד');
+      if (doc.querySelectorAll('h1').length !== 1) issues.push('צריכה להיות כותרת ראשית אחת בדיוק');
+      const noAlt = [...doc.querySelectorAll('img')].filter(i => !i.hasAttribute('alt')).length;
+      if (noAlt) issues.push(noAlt + ' תמונות בלי תיאור (alt)');
+      const emptyLinks = [...doc.querySelectorAll('a')].filter(a => !a.textContent.trim() && !a.getAttribute('aria-label')).length;
+      if (emptyLinks) issues.push(emptyLinks + ' קישורים בלי טקסט');
+      const unlabeled = [...doc.querySelectorAll('input:not([type=hidden]),textarea,select')].filter(f => !(f.id && doc.querySelector('label[for="' + f.id + '"]')) && !f.closest('label') && !f.getAttribute('aria-label')).length;
+      if (unlabeled) issues.push(unlabeled + ' שדות בטופס בלי תווית');
+      if (!/href="#main"|skip/i.test(html)) issues.push('אין קישור "דילוג לתוכן"');
+      if (!/הצהרת נגישות|Accessibility statement/i.test(html)) issues.push('אין הצהרת נגישות');
+    } catch (_) {}
+    return issues;
+  }
   async function confirmPublish() {
     const c = auth().getClient(), user = auth().getCurrentUser();
     const slug = state.slug.trim().toLowerCase();
@@ -73,7 +92,10 @@
         const m = res.error.message || '';
         throw new Error(/duplicate|unique/i.test(m) ? 'הכתובת הזו תפוסה. נסה כתובת אחרת.' : /limit/i.test(m) ? 'אפשר לפרסם עד 10 אתרים. הסר אחד קודם.' : 'הפרסום נכשל. נסה שוב.');
       }
-      await loadSites(); state.busy = false; state.done = slug; say('האתר באוויר! אפשר לשלוח את הקישור לכל אחד.', 'ok');
+      window.NovaBuildSite.setPublishedSlug?.(slug);
+      const issues = a11yCheck(html);
+      await loadSites(); state.busy = false; state.done = slug;
+      say((mine ? 'האתר עודכן באוויר! ' : 'האתר באוויר! אפשר לשלוח את הקישור לכל אחד. ') + (issues.length ? 'בדיקת נגישות: ' + issues.join(' · ') + '.' : 'בדיקת נגישות בסיסית עברה ✓'), issues.length ? 'info' : 'ok');
     } catch (e) { state.busy = false; say(e.message, 'error'); }
   }
   async function remove(slug) {
@@ -96,6 +118,7 @@
       state.sites.length ? el('div', { class: 'pub-list' }, el('h4', { text: 'האתרים שלי' }), state.sites.map(s => el('div', { class: 'pub-item' },
         el('a', { href: link(s.slug), target: '_blank', rel: 'noopener', dir: 'ltr', text: '/s/' + s.slug }), el('span', { class: 'muted', text: s.title }),
         el('button', { class: 'secondary', type: 'button', onclick: () => copy(link(s.slug)), text: 'העתק' }),
+        el('button', { class: 'secondary', type: 'button', title: 'מחליף את האתר החי בגרסה שבעורך עכשיו', onclick: () => { if (confirm('לעדכן את /s/' + s.slug + ' לגרסה שבעורך עכשיו?')) { state.slug = s.slug; confirmPublish(); } }, text: 'עדכן מהעורך' }),
         el('button', { class: 'secondary', type: 'button', onclick: () => remove(s.slug), text: 'הסר' })))) : null].filter(Boolean));
   }
   btn.addEventListener('click', async () => { await publish(); render(); });

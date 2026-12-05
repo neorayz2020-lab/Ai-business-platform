@@ -79,3 +79,15 @@ Do these in order after merging the pull request:
    published page, and check that the lead appears under "Leads & CRM" and the email arrives.
 
 To switch every generated site back to the previous template, set `window.NOVABUILD_CLASSIC_SITES = true` in `config.js`.
+
+## Admin screen, error log and account deletion (Dec 2026)
+
+1. Run `supabase/migrations/20261205_admin_and_error_log.sql`, then make yourself admin (SQL editor):
+   `insert into public.app_admins (user_id) select id from auth.users where email = 'YOUR_EMAIL';`
+   A "ניהול המערכת" item then appears in the menu for that account only (the data function checks the list on the server).
+2. Deploy the new function `delete-account` (verify_jwt on). It deletes the user's media files, then the auth user;
+   all app tables cascade. The button is in "חשבון והתחברות" → "מחיקת החשבון".
+3. Browser errors are reported by `error-monitor.js` to `public.log_client_error` (no form contents; emails, phone numbers
+   and tokens are masked; 30-day retention) and shown in the admin screen.
+4. Fill in the accessibility coordinator name and phone in `accessibility.html` and have a lawyer / accessibility
+   consultant review it and the statement inside generated sites (`site-luxe.js`).
