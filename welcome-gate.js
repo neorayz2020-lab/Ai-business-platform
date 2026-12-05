@@ -74,7 +74,7 @@
         el('button', { class: 'primary', type: 'submit', text: 'התחברות' }),
         el('button', { class: 'secondary', type: 'button', onclick: () => submit('signup'), text: 'יצירת חשבון' })),
       el('button', { class: 'gate-link', type: 'button', onclick: forgot, text: 'שכחתי סיסמה' }), msg,
-      el('p', { class: 'gate-legal' }, 'ביצירת חשבון אתה מסכים ל', el('a', { href: '/terms.html', target: '_blank', rel: 'noopener', text: 'תנאי השימוש' }), ' ול', el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '. ', el('a', { href: '/data-deletion.html', target: '_blank', rel: 'noopener', text: 'מחיקת נתונים' }))),
+      el('p', { class: 'gate-legal' }, 'ביצירת חשבון אתה מסכים ל', el('a', { href: '/terms.html', target: '_blank', rel: 'noopener', text: 'תנאי השימוש' }), ' ול', el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '. ', el('a', { href: '/data-deletion.html', target: '_blank', rel: 'noopener', text: 'מחיקת נתונים' }), ' · ', el('a', { href: '/accessibility.html', target: '_blank', rel: 'noopener', text: 'הצהרת נגישות' }))),
     ));
   document.body.append(gate); document.body.classList.add('gate-open');
   setTimeout(() => email.focus(), 100);

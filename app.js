@@ -293,7 +293,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         aboutTitle: text(ai?.aboutTitle, t('גישה מקצועית, יחס אישי','Professional standards. Personal service.')), aboutText: text(ai?.aboutText, brief),
         contactHeading: text(ai?.contactHeading, contactHeading || t('בואו נדבר על הצעד הבא','Let’s discuss your next step')), contactText: text(ai?.contactText, contactCopy || brief),
         ctaTitle: text(ai?.ctaTitle, t('מוכנים לצעד הבא?','Ready for the next step?')), ctaText: text(ai?.ctaText, ''),
-        images: { hero: heroImg || safe(aiImages.hero), about: safe(aiImages.about), ambience: safe(aiImages.ambience) }
+        images: { hero: heroImg || safe(aiImages.hero), about: safe(document.getElementById('siteImageAbout')?.value) || safe(aiImages.about), ambience: safe(document.getElementById('siteImageAmbience')?.value) || safe(aiImages.ambience) }
       });
     } catch (error) { console.warn('Luxe renderer failed; using the classic template.', error); }
   }
@@ -334,7 +334,7 @@ function generateWebsite(silent = false) {
   if (!silent) output.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
-const liveEditIds = ['siteTheme','siteImage','siteName','siteType','siteBrief','siteContact','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
+const liveEditIds = ['siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteName','siteType','siteBrief','siteContact','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
 let previewEditTimer = null;
 liveEditIds.forEach(id => {
   const field = $('#' + id);
@@ -440,7 +440,9 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
         })),
         contactHeading: $('#contactHeadline').value.trim(),
         contactText: $('#contactText').value.trim(),
-        design: generatedSiteDesign || null
+        design: generatedSiteDesign || null,
+        publishedSlug: currentPublishedSlug || '',
+        images: { hero: $('#siteImage')?.value.trim() || '', about: $('#siteImageAbout')?.value.trim() || '', ambience: $('#siteImageAmbience')?.value.trim() || '' }
       },
       html: generatedSiteHtml
     });
@@ -455,8 +457,16 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
 });
 
 let currentProjectId = '';
+let currentPublishedSlug = '';
 window.NovaBuildSite = {
   getHtml: () => generatedSiteHtml,
+  // The live address (/s/<slug>) of this project, so "publish" after an edit updates the same site.
+  getPublishedSlug: () => currentPublishedSlug,
+  setPublishedSlug(slug) {
+    currentPublishedSlug = String(slug || '');
+    // Remember it in the saved project too (quietly; only if the project was saved before).
+    if (currentProjectId && window.NovaBuildAuth?.getCurrentUser?.()) $('#saveWebsiteProject')?.click();
+  },
   getName: () => $('#siteName').value.trim(),
   getProjectId: () => currentProjectId,
   // Reopen a saved website project: fills the builder fields and shows the saved site in the preview.
@@ -471,6 +481,8 @@ window.NovaBuildSite = {
     const typeSel = $('#siteType'); if (typeSel && [...typeSel.options].some(o => o.value === project.site_type)) typeSel.value = project.site_type;
     generatedSiteHtml = project.html;
     generatedSiteDesign = st.design && typeof st.design === 'object' ? st.design : null;
+    currentPublishedSlug = typeof st.publishedSlug === 'string' ? st.publishedSlug : '';
+    set('siteImageAbout', st.images?.about || ''); set('siteImageAmbience', st.images?.ambience || ''); set('siteImage', st.images?.hero || '');
     currentProjectId = project.id || '';
     $('#sitePreview').srcdoc = generatedSiteHtml;
     $('#previewStatus').textContent = 'נפתח מהאתרים השמורים · ' + (project.name || '');
