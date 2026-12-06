@@ -85,7 +85,7 @@ const withBackup = (geminiModels: string[], geminiKey: string | undefined | null
 ];
 async function modelFetch(url: string, init: RequestInit): Promise<Response> {
   const model = isBackupModel(decodeURIComponent((url.split("/models/")[1] || "").split(":")[0])) ? decodeURIComponent(url.split("/models/")[1].split(":")[0]) : "";
-  if (!model) return fetch(url, init);
+  if (!model) { const r = await fetch(url, init); if (r.ok) logAiProvider("gemini"); return r; }
   let body: any = {};
   try { body = JSON.parse(String(init.body || "{}")); } catch (_) { body = {}; }
   const cfg = body?.generationConfig || {};
@@ -124,7 +124,21 @@ async function modelFetch(url: string, init: RequestInit): Promise<Response> {
   if (wantsJson) { const s = text.indexOf("{"), e = text.lastIndexOf("}"); if (s >= 0 && e > s) text = text.slice(s, e + 1); }
   // An empty answer is reported as a provider error so the caller moves on instead of failing the whole request.
   if (!text) return new Response(JSON.stringify({ error: { message: "Empty answer from " + model } }), { status: 502, headers: { "Content-Type": "application/json" } });
+  logAiProvider(model === CF_BACKUP_MODEL ? "cloudflare" : "claude");
   return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+}
+
+// Admin statistics: which AI provider answered (gemini / cloudflare / claude). Counts only, no content or user.
+// Written with the service-role key through public.log_ai_provider (migration 20261206_admin_panel.sql).
+// Never blocks or fails the request; a database without the migration simply ignores it.
+function logAiProvider(provider: "gemini" | "cloudflare" | "claude") {
+  const url = Deno.env.get("SUPABASE_URL") || "", key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!url || !key) return;
+  const p = fetch(url + "/rest/v1/rpc/log_ai_provider", {
+    method: "POST", headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_provider: provider }), signal: AbortSignal.timeout(4000),
+  }).then((r) => r.body?.cancel()).catch(() => {});
+  try { (globalThis as any).EdgeRuntime?.waitUntil?.(p); } catch (_) { /* fire and forget */ }
 }
 // --------------------------------------------------------------------------------------------------------
 
