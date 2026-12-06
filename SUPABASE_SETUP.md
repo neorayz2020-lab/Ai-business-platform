@@ -91,3 +91,15 @@ To switch every generated site back to the previous template, set `window.NOVABU
    and tokens are masked; 30-day retention) and shown in the admin screen.
 4. Fill in the accessibility coordinator name and phone in `accessibility.html` and have a lawyer / accessibility
    consultant review it and the statement inside generated sites (`site-luxe.js`).
+
+## Admin panel v2: actions and statistics (Dec 2026)
+
+1. Run `supabase/migrations/20261206_admin_panel.sql` in the SQL editor (after the 20261205 migrations). Safe to run twice.
+2. Deploy the new function `admin-user` (verify_jwt on). It blocks/unblocks users with the service-role key, only after
+   checking `public.is_app_admin()` with the caller's own token. Admins cannot block themselves or other admins.
+3. Redeploy `ai-assistant`, `business-agent`, `generate-website`, `ad-strategist` and `business-trends`: they now count
+   which provider answered (Gemini / Cloudflare / Claude) through `public.log_ai_provider` (service role only; counts, no content).
+4. The admin screen now has tabs: overview, users (search, block/unblock, reset daily AI quota, grant a manual plan
+   for 30 days), sites & bots (take a site offline / back online, recent agent runs), AI usage (30-day chart, providers,
+   top users), subscriptions & leads (lead COUNTS per business only — never names or contact details), and a log of
+   every admin action plus app errors (`public.admin_actions`).
