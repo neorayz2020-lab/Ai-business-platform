@@ -277,9 +277,9 @@
       const message = error.name === 'AbortError'
         ? (currentLanguage === 'en' ? 'The AI reply took too long. Please try a shorter message or try again shortly.' : 'התגובה מתעכבת יותר מדי. נסה הודעה קצרה יותר או נסה שוב בעוד רגע.')
         : error.message === 'AI_NOT_CONFIGURED'
-        ? (currentLanguage === 'en' ? 'The AI assistant is not connected yet. The site owner needs to add the server AI key in Supabase. No login is required for the chat.' : 'העוזר עדיין לא מחובר למנוע AI. צריך להגדיר את מפתח ה-AI בשרת Supabase. לא צריך להתחבר לחשבון כדי לשוחח.')
+        ? (currentLanguage === 'en' ? 'The AI assistant is not configured yet. If you are signed in, the site owner needs to configure an AI provider key on the server.' : 'העוזר עדיין לא מחובר למנוע AI. אם התחברת לחשבון, בעל האתר צריך להגדיר מפתח AI בשרת Supabase.')
         : error.message === 'AI_BLOCKED'
-        ? (currentLanguage === 'en' ? 'The assistant is blocked by the server (JWT verification). The site owner needs to turn off "Verify JWT" for the ai-assistant function.' : 'העוזר חסום בשרת (אימות JWT). בעל האתר צריך לכבות את "Verify JWT" בפונקציה ai-assistant. אפשר להשתמש בינתיים בתפריט האפשרויות ☰.')
+        ? (currentLanguage === 'en' ? 'Your sign-in may have expired. Please sign in again, then retry the assistant.' : 'כנראה שפג תוקף ההתחברות. התחבר שוב לחשבון ונסה לשלוח את ההודעה מחדש.')
         : (error.message === 'CONFIG_MISSING'
           ? (currentLanguage === 'en' ? 'The assistant connection settings are missing. Please tell the site owner.' : 'חסרות הגדרות החיבור של העוזר. צריך לעדכן את בעל האתר.')
           : (currentLanguage === 'en' ? 'I couldn’t get a reply just now. Please try again in a moment.' : 'לא הצלחתי לקבל תשובה כרגע. נסה שוב בעוד רגע.'));
