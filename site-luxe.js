@@ -24,6 +24,7 @@
     const services = list(d.services, 3), benefits = list(d.benefits, 3), reasons = list(d.reasons, 3);
     const highlights = list(d.highlights, 4), steps = list(d.steps, 3), faqs = list(d.faqs, 4);
     const badges = (Array.isArray(d.badges) ? d.badges : []).filter(Boolean).slice(0, 3);
+    const galleryImages = (Array.isArray(img.gallery) ? img.gallery : []).filter(u => /^https:\/\//i.test(String(u || ''))).slice(0, 8);
     const why = reasons.length ? reasons : benefits;
 
     const heroBg = img.hero
@@ -33,6 +34,7 @@
 
     const nav = '<header class="nav"><a class="brand" href="#top">' + esc(d.name) + '</a><nav class="links" aria-label="' + t('ניווט', 'Navigation') + '">'
       + '<a href="#about">' + t('אודות', 'About') + '</a><a href="#services">' + t('שירותים', 'Services') + '</a>'
+      + (galleryImages.length ? '<a href="#gallery">' + t('גלריה', 'Gallery') + '</a>' : '')
       + (faqs.length ? '<a href="#faq">' + t('שאלות', 'FAQ') + '</a>' : '') + '<a href="#contact">' + t('צור קשר', 'Contact') + '</a></nav>'
       + '<a class="btn btn-sm" href="' + href + '"' + ext + '>' + button + '</a></header>';
 
@@ -56,6 +58,8 @@
 
     const servicesHtml = services.length ? '<section class="services" id="services"><div class="wrap"><div class="head"><p class="kicker dark">' + t('מה אנחנו עושים', 'What we do') + '</p><h2>' + esc(d.servicesTitle) + '</h2></div>'
       + '<div class="cards">' + services.map((s, i) => '<article class="card"><span class="num">' + two(i) + '</span><h3>' + esc(s.title) + '</h3><p>' + esc(s.text) + '</p><a href="' + href + '"' + ext + ' class="more">' + t('לפרטים', 'Enquire') + ' <span aria-hidden="true">' + (he ? '←' : '→') + '</span></a></article>').join('') + '</div></div></section>' : '';
+
+    const galleryHtml = galleryImages.length ? '<section class="gallery" id="gallery"><div class="wrap"><div class="head"><p class="kicker dark">' + t('העבודות שלנו', 'Our work') + '</p><h2>' + t('גלריית עבודות', 'Project gallery') + '</h2></div><div class="gallery-grid">' + galleryImages.map((u, i) => '<figure><img src="' + esc(u) + '" alt="' + esc(t('תמונה מגלריית העסק ', 'Business gallery image ') + (i + 1)) + '" loading="lazy" decoding="async"></figure>').join('') + '</div></div></section>' : '';
 
     const whyHtml = why.length ? '<section class="why"><div class="wrap why-grid"><div class="why-head"><p class="kicker">' + t('למה אנחנו', 'Why us') + '</p><h2>' + esc(d.benefitsTitle) + '</h2></div><ol class="why-list">'
       + why.map((r, i) => '<li><span class="num">' + two(i) + '</span><div><h3>' + esc(r.title) + '</h3><p>' + esc(r.text) + '</p></div></li>').join('') + '</ol></div></section>' : '';
@@ -152,12 +156,13 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
 .foot{background:var(--dark);color:rgba(255,255,255,.7);padding:38px 0 46px;border-top:1px solid rgba(255,255,255,.1)}
 .foot-grid{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:center;justify-content:space-between}.foot .brand{color:#fff}.foot nav{display:flex;gap:26px}.foot a{text-decoration:none;font-size:13px}.foot small{font-size:12px;letter-spacing:.06em}
 .foot .photo-credit{flex-basis:100%;opacity:.55;font-size:11px}.foot .photo-credit a{font-size:11px;text-decoration:underline}
+.gallery{padding:clamp(70px,10vw,130px) 0;background:var(--surface)}.gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.gallery-grid figure{margin:0;overflow:hidden;background:var(--dark);aspect-ratio:4/3}.gallery-grid img{width:100%;height:100%;object-fit:cover;transition:transform .5s}.gallery-grid figure:hover img{transform:scale(1.035)}
 .skip{position:fixed;top:-100px;inset-inline-start:16px;z-index:60;background:#fff;color:#111;padding:12px 18px;border-radius:10px;font-weight:700;text-decoration:none}.skip:focus{top:12px}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--accent),white 20%);outline-offset:3px;border-radius:4px}main:focus{outline:none}
 .a11y{flex-basis:100%;font-size:13px;color:rgba(255,255,255,.7)}.a11y summary{cursor:pointer;text-decoration:underline;width:max-content}.a11y p{max-width:760px;margin:10px 0 0;line-height:1.8}
 .sticky{display:none}.wa{position:fixed;inset-block-end:24px;inset-inline-start:24px;z-index:45;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#1faa59;color:#fff;box-shadow:0 18px 36px -12px rgba(0,0,0,.45)}
 @supports (animation-timeline:view()){.about-grid>*,.card,.why-list li,.steps li,.qa details,.head,.cta-photo .wrap{animation:rise both linear;animation-timeline:view();animation-range:entry 0% cover 28%}@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}}
-@media (max-width:900px){.links{display:none}.about-grid,.why-grid,.faq-grid,.contact-grid{grid-template-columns:1fr}.cards,.steps{grid-template-columns:1fr}.steps:before{display:none}
+@media (max-width:900px){.links{display:none}.about-grid,.why-grid,.faq-grid,.contact-grid{grid-template-columns:1fr}.cards,.steps{grid-template-columns:1fr}.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.steps:before{display:none}
 .hero{padding-top:120px}.hero-badges{margin-top:40px;gap:10px 26px}.about-photo:after{inset:16px -12px -12px 16px}html[dir=rtl] .about-photo:after{inset:16px 16px -12px -12px}.hl{grid-template-columns:1fr}.why-list li{grid-template-columns:64px 1fr}.num{font-size:42px}}
 @media (max-width:700px){.nav .btn-sm{display:none}.sticky{display:flex;position:fixed;inset-inline:14px;inset-block-end:14px;z-index:44;min-height:54px;align-items:center;justify-content:center;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font:600 15px var(--body);letter-spacing:.06em;box-shadow:0 18px 34px -12px rgba(0,0,0,.5)}.wa{inset-block-end:82px}body{padding-bottom:84px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
@@ -169,7 +174,7 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
       + '<meta name="generator" content="NovaBuild AI · Luxe">'
       + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="' + fonts + '" rel="stylesheet">'
       + (img.hero ? '<link rel="preload" as="image" href="' + esc(img.hero) + '">' : '')
-      + '\n<style>' + css + '</style>\n</head>\n<body>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + marquee + about + servicesHtml + whyHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
+      + '\n<style>' + css + '</style>\n</head>\n<body>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + marquee + about + servicesHtml + galleryHtml + whyHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
   }
 
   window.NovaBuildLuxe = { build };

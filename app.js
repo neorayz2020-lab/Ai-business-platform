@@ -294,7 +294,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         contactHeading: text(ai?.contactHeading, contactHeading || t('בואו נדבר על הצעד הבא','Let’s discuss your next step')), contactText: text(ai?.contactText, contactCopy || brief),
         ctaTitle: text(ai?.ctaTitle, t('מוכנים לצעד הבא?','Ready for the next step?')), ctaText: text(ai?.ctaText, ''),
         credits: ai && ai.imageCredits && typeof ai.imageCredits === 'object' ? Object.values(ai.imageCredits) : [],
-        images: { hero: heroImg || safe(aiImages.hero), about: safe(document.getElementById('siteImageAbout')?.value) || safe(aiImages.about), ambience: safe(document.getElementById('siteImageAmbience')?.value) || safe(aiImages.ambience) }
+        images: { hero: heroImg || safe(aiImages.hero), about: safe(document.getElementById('siteImageAbout')?.value) || safe(aiImages.about), ambience: safe(document.getElementById('siteImageAmbience')?.value) || safe(aiImages.ambience), gallery: (() => { let own = []; try { own = JSON.parse(document.getElementById('siteGallery')?.value || '[]').map(safe).filter(Boolean); } catch (_) {} const aiGallery = Array.isArray(aiImages.gallery) ? aiImages.gallery.map(safe).filter(Boolean) : []; return [...own, ...aiGallery].slice(0, 8); })() }
       });
     } catch (error) { console.warn('Luxe renderer failed; using the classic template.', error); }
   }
@@ -335,7 +335,7 @@ function generateWebsite(silent = false) {
   if (!silent) output.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
-const liveEditIds = ['siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteName','siteType','siteBrief','siteContact','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
+const liveEditIds = ['siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteGallery','siteName','siteType','siteBrief','siteContact','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
 let previewEditTimer = null;
 liveEditIds.forEach(id => {
   const field = $('#' + id);
@@ -345,6 +345,7 @@ liveEditIds.forEach(id => {
     previewEditTimer = setTimeout(() => {
       previewEditTimer = null;
       generateWebsite(true);
+      if (window.NovaBuildAuth?.getCurrentUser?.()) autoSaveProject(900);
     }, 260);
   });
   field.addEventListener('change', () => {
@@ -361,6 +362,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
   const brief = $('#siteBrief').value.trim();
   if (!brief && !$('#siteName').value.trim()) { status.textContent = 'כתבו כמה מילים על העסק (שם או תחום) ולחצו שוב.'; $('#siteBrief').focus(); return; }
   button.disabled = true;
+  startNewProject(); // A new AI build should never overwrite the saved project that was open.
   status.textContent = 'ה-AI כותב ומעצב את האתר שלך…';
   try {
     const website = await generateWebsiteCopyWithAI({
@@ -395,11 +397,19 @@ $('#makeAIWebsite').addEventListener('click', async () => {
 // site immediately; when the photos arrive the preview re-renders with them. Failure keeps the site without photos.
 // Every AI-built site is saved to the signed-in user's account automatically (new project the first time,
 // then updates of the same project), so nothing is lost on refresh. The manual "save" button still works.
-function autoSaveProject() {
-  if (!generatedSiteHtml || !window.NovaBuildAuth?.getCurrentUser?.()) return;
-  const button = document.getElementById('saveWebsiteProject');
-  if (button && !button.disabled) button.click();
+let autoSaveTimer = null;
+function autoSaveProject(delay = 600) {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => {
+    autoSaveTimer = null;
+    if (!generatedSiteHtml || !window.NovaBuildAuth?.getCurrentUser?.()) return;
+    const button = document.getElementById('saveWebsiteProject');
+    if (!button) return;
+    if (button.disabled) { autoSaveProject(600); return; }
+    button.click();
+  }, Math.max(0, Number(delay) || 0));
 }
+function startNewProject() { currentProjectId = ''; currentPublishedSlug = ''; }
 let siteImagesRun = 0;
 async function addSiteImages(website, status) {
   const run = ++siteImagesRun;
@@ -448,7 +458,10 @@ async function addSiteImages(website, status) {
   autoSaveProject();
   status.textContent = count < 3 ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות. בדקו וערכו לפני פרסום.';
 }
-$('#makeBrief').addEventListener('click', generateWebsite);
+$('#makeBrief').addEventListener('click', () => {
+  if (!($('#siteBrief').value.trim() || $('#siteName').value.trim())) { generateWebsite(); return; }
+  startNewProject(); generateWebsite(); autoSaveProject(600);
+});
 $('#saveWebsiteProject').addEventListener('click', async () => {
   const button = $('#saveWebsiteProject');
   const status = $('#saveWebsiteStatus');
@@ -481,7 +494,7 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
         contactText: $('#contactText').value.trim(),
         design: generatedSiteDesign || null,
         publishedSlug: currentPublishedSlug || '',
-        images: { hero: $('#siteImage')?.value.trim() || '', about: $('#siteImageAbout')?.value.trim() || '', ambience: $('#siteImageAmbience')?.value.trim() || '' }
+        images: { hero: $('#siteImage')?.value.trim() || '', about: $('#siteImageAbout')?.value.trim() || '', ambience: $('#siteImageAmbience')?.value.trim() || '', gallery: (() => { try { return JSON.parse($('#siteGallery')?.value || '[]'); } catch (_) { return []; } })() }
       },
       html: generatedSiteHtml
     });
@@ -499,6 +512,12 @@ let currentProjectId = '';
 let currentPublishedSlug = '';
 window.NovaBuildSite = {
   getHtml: () => generatedSiteHtml,
+  generateAiImages: status => {
+    if (!generatedSiteHtml) { status.textContent = 'קודם בונים את האתר, ואז מוסיפים תמונות AI.'; return; }
+    if (!generatedSiteDesign) generatedSiteDesign = {};
+    status.textContent = 'ה-AI יוצר תמונות לאתר…';
+    return addSiteImages(generatedSiteDesign, status);
+  },
   // The live address (/s/<slug>) of this project, so "publish" after an edit updates the same site.
   getPublishedSlug: () => currentPublishedSlug,
   setPublishedSlug(slug) {
@@ -522,7 +541,9 @@ window.NovaBuildSite = {
     generatedSiteDesign = st.design && typeof st.design === 'object' ? st.design : null;
     currentPublishedSlug = typeof st.publishedSlug === 'string' ? st.publishedSlug : '';
     set('siteImageAbout', st.images?.about || ''); set('siteImageAmbience', st.images?.ambience || ''); set('siteImage', st.images?.hero || '');
+    set('siteGallery', JSON.stringify(Array.isArray(st.images?.gallery) ? st.images.gallery : []));
     currentProjectId = project.id || '';
+    window.dispatchEvent(new Event('novabuild:project-loaded'));
     $('#sitePreview').srcdoc = generatedSiteHtml;
     $('#previewStatus').textContent = 'נפתח מהאתרים השמורים · ' + (project.name || '');
     $('#downloadSite').disabled = false;
