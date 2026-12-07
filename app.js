@@ -404,21 +404,49 @@ let siteImagesRun = 0;
 async function addSiteImages(website, status) {
   const run = ++siteImagesRun;
   if (!window.NovaBuildAuth?.generateSiteImages) { status.textContent = 'האתר מוכן. בדקו וערכו לפני פרסום.'; return; }
+  const name = $('#siteName').value.trim(), brief = $('#siteBrief').value.trim() || name;
+  let result = { images: {}, credits: {}, stock: [] };
   try {
-    const result = await window.NovaBuildAuth.generateSiteImages({
-      businessName: $('#siteName').value.trim(), brief: $('#siteBrief').value.trim() || $('#siteName').value.trim(),
-      palette: website?.palette || '', prompts: website?.imagePrompts || {}, keywords: website?.imageKeywords || ''
+    result = await window.NovaBuildAuth.generateSiteImages({
+      businessName: name, brief, palette: website?.palette || '', prompts: website?.imagePrompts || {}, keywords: website?.imageKeywords || '', mode: 'ai-only'
     });
-    if (run !== siteImagesRun || generatedSiteDesign !== website) return; // a newer site was generated meanwhile
-    website.images = result.images;
-    website.imageCredits = result.credits && typeof result.credits === 'object' ? result.credits : {};
-    generateWebsite(true);
-    autoSaveProject();
-    status.textContent = result.partial ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : (Array.isArray(result.stock) && result.stock.length) ? 'האתר מוכן עם תמונות אמיתיות מתאימות לעסק (מאגר תמונות חופשי). בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות מקוריות. בדקו וערכו לפני פרסום.';
-  } catch (error) {
-    if (run !== siteImagesRun) return;
-    status.textContent = 'האתר מוכן, אבל התמונות לא נוצרו: ' + (error?.message || 'שגיאה לא ידועה') + ' אפשר להדביק קישור לתמונה משלך בהגדרות.';
+  } catch (error) { console.warn('Supabase site images failed; trying Cloudflare Workers AI', error); }
+  if (run !== siteImagesRun || generatedSiteDesign !== website) return; // a newer site was generated meanwhile
+  // Any photo still missing is made by Cloudflare Workers AI through the app's own Worker, then stored in the user's media.
+  const images = Object.assign({}, result.images || {});
+  const roles = {
+    hero: 'Wide cinematic opening photograph for the website, calm darker area on one side for a headline',
+    about: 'Vertical, intimate detail photograph for the about section',
+    ambience: 'Calm atmospheric wide photograph behind a closing call to action, soft even areas'
+  };
+  const missing = Object.keys(roles).filter(k => !images[k]);
+  if (missing.length && window.NovaBuildAuth.imageViaWorker) {
+    status.textContent = 'מצלמים לאתר תמונות מקוריות (עוד רגע)…';
+    const made = await Promise.allSettled(missing.map(async key => {
+      const brief2 = (website?.imagePrompts || {})[key] || ('A real scene from the world of this business: ' + (website?.imageKeywords || brief));
+      const prompt = 'Photorealistic, editorial, magazine-quality photograph. ' + roles[key] + '. ' + brief2 + ' Business: ' + (website?.imageKeywords || '') + '.';
+      const img = await window.NovaBuildAuth.imageViaWorker(prompt);
+      return [key, await window.NovaBuildAuth.saveImageToMedia(img.imageBase64, img.mimeType, key)];
+    }));
+    made.forEach(r => { if (r.status === 'fulfilled') images[r.value[0]] = r.value[1]; else console.warn('Worker image failed', r.reason); });
   }
+  // Last resort: real, freely licensed stock photos for whatever is still missing.
+  const stillMissing = Object.keys(roles).filter(k => !images[k]);
+  let credits = result.credits && typeof result.credits === 'object' ? result.credits : {};
+  if (stillMissing.length) {
+    try {
+      const stock = await window.NovaBuildAuth.generateSiteImages({ businessName: name, brief, prompts: website?.imagePrompts || {}, keywords: website?.imageKeywords || '', mode: 'stock-only', slots: stillMissing });
+      Object.assign(images, stock.images || {}); credits = Object.assign({}, credits, stock.credits || {});
+    } catch (error) { console.warn('Stock photos failed', error); }
+  }
+  if (run !== siteImagesRun || generatedSiteDesign !== website) return;
+  const count = Object.keys(images).length;
+  if (!count) { status.textContent = 'האתר מוכן, אבל התמונות לא נוצרו כרגע. נסו שוב בעוד דקה, או הדביקו קישור לתמונה משלכם בהגדרות.'; return; }
+  website.images = images;
+  website.imageCredits = credits;
+  generateWebsite(true);
+  autoSaveProject();
+  status.textContent = count < 3 ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות. בדקו וערכו לפני פרסום.';
 }
 $('#makeBrief').addEventListener('click', generateWebsite);
 $('#saveWebsiteProject').addEventListener('click', async () => {

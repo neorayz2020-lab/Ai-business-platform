@@ -202,6 +202,28 @@
     empty.classList.add('hidden');
     downloadButton.disabled = false;
   }
+  const LOGO_DIRECTIONS = [
+    'a bold abstract geometric symbol built from two or three simple interlocking shapes',
+    'an elegant monoline emblem drawn with one continuous thin line, luxury fashion-house feel',
+    'a clever negative-space symbol that hints at what the business does',
+    'a refined circular badge or seal mark with a single central pictogram'
+  ];
+  async function tryWorkerImages(mode, businessName, description) {
+    if (!window.NovaBuildAuth?.imageViaWorker) return false;
+    setStatus(mode === 'logo' ? 'מנסים מנוע AI נוסף ליצירת 4 לוגואים…' : 'מנסים מנוע AI נוסף ליצירת התמונה…');
+    const style = value('creativeStyle') || 'premium', palette = value('creativePalette') || 'black and gold';
+    const base = 'Business: ' + businessName + ' — ' + description + '. Style: ' + style + '. Colour palette: ' + palette + '.';
+    const prompts = mode === 'logo'
+      ? LOGO_DIRECTIONS.map(d => 'Professional vector-style brand logo mark: ' + d + '. Perfectly centered on a plain solid light background, flat colours, crisp clean edges, simple memorable silhouette, award-winning brand identity design. No letters, no words, no mockup. ' + base)
+      : ['Premium social media advertising photograph that clearly shows this business\'s real product or service, calm uncluttered lower third for a headline, no text in the image. ' + base];
+    const done = await Promise.allSettled(prompts.map(p => window.NovaBuildAuth.imageViaWorker(p).then(r => imageFromBase64(r).then(img => ({ img, mime: r.mimeType || 'image/jpeg' })))));
+    const ok = done.filter(r => r.status === 'fulfilled').map(r => r.value);
+    if (!ok.length) return false;
+    variants = ok; chosen = 0; sourceImage = ok[0].img; lastMime = ok[0].mime;
+    paintVariants(); renderComposition();
+    setStatus(ok.length > 1 ? 'מוכן! נוצרו ' + ok.length + ' הצעות. לחץ על הצעה כדי לבחור אותה, או צור שוב לקבלת הצעות חדשות.' : 'העיצוב מוכן. אפשר לערוך את הטקסט ולהוריד קובץ PNG.');
+    return true;
+  }
   function imageFromBase64(data) {
     return new Promise((resolve,reject) => {
       const img = new Image();
@@ -224,7 +246,7 @@
     setStatus(mode === 'logo' ? 'יוצרים 4 הצעות לוגו שונות. זה עשוי לקחת כחצי דקה.' : 'יוצרים תמונה ייחודית. זה עשוי לקחת כחצי דקה.');
     try {
       const result = await window.NovaBuildAuth.generateCreativeWithAI({
-        mode, businessName, description, variants: mode === 'logo' ? 4 : 1,
+        mode, businessName, description, variants: mode === 'logo' ? 4 : 1, allowStock: false,
         style: value('creativeStyle'),
         palette: value('creativePalette'),
         format: mode === 'logo' ? '1:1' : value('creativeFormat'),
@@ -243,6 +265,17 @@
         ? 'מוכן! נוצרו ' + variants.length + ' הצעות. לחץ על הצעה כדי לבחור אותה, או צור שוב לקבלת הצעות חדשות.'
         : 'העיצוב מוכן. אפשר לערוך את הטקסט ולהוריד קובץ PNG.');
     } catch (error) {
+      // Second AI engine: Cloudflare Workers AI through the app's own Worker. Only if that fails too, the designs below are drawn in code.
+      if (await tryWorkerImages(mode, businessName, description)) return;
+      // Posts: a real stock photo background is better than none.
+      if (mode === 'post') {
+        try {
+          const stock = await window.NovaBuildAuth.generateCreativeWithAI({ mode, businessName, description, style: value('creativeStyle'), palette: value('creativePalette'), format: value('creativeFormat'), headline: value('creativeHeadline'), subline: value('creativeSubline'), callToAction: value('creativeCta') });
+          sourceImage = await imageFromBase64(stock); lastMime = stock.mimeType || 'image/jpeg'; variants = []; paintVariants(); renderComposition();
+          setStatus('העיצוב מוכן עם תמונת רקע אמיתית ממאגר תמונות חופשי. אפשר לערוך את הטקסט ולהוריד PNG.');
+          return;
+        } catch (_) { /* fall through to the typographic design */ }
+      }
       const msg = error?.message || '';
       if (/מכסת|quota|rate|עמוס|לא זמין|לא מחובר|מנוע|AI_|IMAGE_|התחבר למנוע/i.test(msg) || (modeInput.value === 'logo' && !/להתחבר לחשבון|חשבון חינמי/.test(msg))) {
         // Image AI unavailable (e.g. Google free-tier image quota is 0): still deliver a designed result without an AI picture.
