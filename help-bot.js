@@ -130,10 +130,45 @@
       : 'היי, אני העוזר החכם של NovaBuild. אפשר לדבר איתי בחופשיות — לשאול שאלות, לבנות אתר, לשפר את התוכן או להבין איך להביא לקוחות. אני אסביר הכול צעד־צעד ובשפה פשוטה. במה נתחיל?');
   }
 
+  // ---- Saved conversations (table assistant_conversations, RLS: owner only). Signed-out chats stay in memory.
+  let conversationId = null;
+  let restored = false;
+  const db = () => { const c = window.NovaBuildAuth?.getClient?.(); return c && window.NovaBuildAuth?.getCurrentUser?.() ? c : null; };
+  async function restoreLatest() {
+    if (restored || history.length) return;
+    const client = db(); if (!client) return;
+    restored = true;
+    try {
+      const { data } = await client.from('assistant_conversations').select('id,messages').order('updated_at', { ascending: false }).limit(1);
+      const row = data?.[0];
+      if (!row || !Array.isArray(row.messages) || !row.messages.length || history.length) return;
+      conversationId = row.id;
+      history = row.messages.filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string');
+      history.forEach(m => addMessage(m.content, m.role));
+      quick.hidden = true;
+    } catch (error) { console.warn('Could not load saved chat', error); }
+  }
+  async function saveConversation() {
+    const client = db(); if (!client || !history.length) return;
+    const messages = history.slice(-60);
+    const title = (history.find(m => m.role === 'user')?.content || '').slice(0, 120);
+    try {
+      if (conversationId) {
+        const { error } = await client.from('assistant_conversations').update({ messages, title, updated_at: new Date().toISOString() }).eq('id', conversationId);
+        if (error) throw error;
+      } else {
+        const { data, error } = await client.from('assistant_conversations').insert({ messages, title }).select('id').single();
+        if (error) throw error;
+        conversationId = data.id;
+      }
+    } catch (error) { console.warn('Could not save chat', error); }
+  }
+
   function open({ focus = true } = {}) {
     panel.hidden = false;
     launcher.setAttribute('aria-expanded', 'true');
     welcome();
+    restoreLatest();
     if (focus) input.focus();
   }
   function close() {
@@ -230,6 +265,7 @@
       typing.remove();
       addMessage(data.reply, 'assistant');
       history.push({role: 'assistant', content: data.reply});
+      saveConversation();
       applyAction(data);
     } catch (error) {
       typing.remove();
@@ -257,6 +293,7 @@
   panel.querySelector('#nb-help-close').addEventListener('click', close);
   panel.querySelector('#nb-help-new').addEventListener('click', () => {
     history = [];
+    conversationId = null; // the previous chat stays saved; the next message starts a new one
     greeted = false;
     messagesEl.replaceChildren();
     quick.hidden = false;

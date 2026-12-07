@@ -169,7 +169,26 @@ async function dailyQuota(req: Request, kind: "text" | "research" | "site" | "im
   return null;
 }
 
+// ---- Quota is only spent on success: a failed generation gives the allowance back (public.refund_ai_quota,
+// migration 20261207_quota_refund_and_chat.sql; callable only with the service-role key, never from the browser).
+type Charge = { user: string; kind: string; cost: number };
+function refundQuota(c: Charge, cost = c.cost) {
+  const url = Deno.env.get("SUPABASE_URL") || "", key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!url || !key || !c.user || !c.kind || cost <= 0) return;
+  const p = fetch(url + "/rest/v1/rpc/refund_ai_quota", {
+    method: "POST", headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_user_id: c.user, p_kind: c.kind, p_cost: cost }), signal: AbortSignal.timeout(5000),
+  }).then((r) => { if (!r.ok) console.warn("quota refund failed", r.status); return r.body?.cancel(); }).catch(() => {});
+  try { (globalThis as any).EdgeRuntime?.waitUntil?.(p); } catch (_) { /* fire and forget */ }
+}
+
 Deno.serve(async (req: Request) => {
+  const charge: Charge = { user: "", kind: "", cost: 0 };
+  const res = await handle(req, charge);
+  if (charge.kind && (res.status >= 500 || res.status === 429)) refundQuota(charge);
+  return res;
+});
+async function handle(req: Request, charge: Charge): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405);
 
@@ -178,6 +197,7 @@ Deno.serve(async (req: Request) => {
   const clientKey = userId;
   if (limited(clientKey)) return json({ error: "נשלחו יותר מדי בקשות לבונה האתרים. נסה שוב בעוד כמה דקות.", code: "RATE_LIMITED" }, 429, { "Retry-After": "120" });
   { const quotaHit = await dailyQuota(req, "site"); if (quotaHit) return quotaHit; }
+  Object.assign(charge, { user: userId, kind: "site", cost: 1 });
 
   const apiKey = Deno.env.get("gemini_api_key");
   const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
@@ -375,4 +395,4 @@ Deno.serve(async (req: Request) => {
     console.error("Premium website generation failed", error);
     return json({ error: "לא ניתן ליצור את האתר כרגע. נסה שוב בעוד כמה דקות.", code: "AI_CONNECTION_ERROR" }, 502);
   }
-});
+}

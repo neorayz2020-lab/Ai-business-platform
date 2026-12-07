@@ -383,6 +383,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
     $('#contactText').value = website.contactText || '';
     generateWebsite(true);
     status.textContent = 'האתר מוכן. עכשיו מצלמים לו תמונות מקוריות (בערך דקה)…';
+    autoSaveProject();
     addSiteImages(website, status);
   } catch (error) {
     status.textContent = error?.message || 'AI generation failed. Please try again.';
@@ -391,6 +392,13 @@ $('#makeAIWebsite').addEventListener('click', async () => {
 
 // Original photographs for the AI website (hero / about / ambience). Runs after the copy so the owner sees the
 // site immediately; when the photos arrive the preview re-renders with them. Failure keeps the site without photos.
+// Every AI-built site is saved to the signed-in user's account automatically (new project the first time,
+// then updates of the same project), so nothing is lost on refresh. The manual "save" button still works.
+function autoSaveProject() {
+  if (!generatedSiteHtml || !window.NovaBuildAuth?.getCurrentUser?.()) return;
+  const button = document.getElementById('saveWebsiteProject');
+  if (button && !button.disabled) button.click();
+}
 let siteImagesRun = 0;
 async function addSiteImages(website, status) {
   const run = ++siteImagesRun;
@@ -403,6 +411,7 @@ async function addSiteImages(website, status) {
     if (run !== siteImagesRun || generatedSiteDesign !== website) return; // a newer site was generated meanwhile
     website.images = result.images;
     generateWebsite(true);
+    autoSaveProject();
     status.textContent = result.partial ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות מקוריות. בדקו וערכו לפני פרסום.';
   } catch (error) {
     if (run !== siteImagesRun) return;
@@ -465,7 +474,7 @@ window.NovaBuildSite = {
   setPublishedSlug(slug) {
     currentPublishedSlug = String(slug || '');
     // Remember it in the saved project too (quietly; only if the project was saved before).
-    if (currentProjectId && window.NovaBuildAuth?.getCurrentUser?.()) $('#saveWebsiteProject')?.click();
+    autoSaveProject();
   },
   getName: () => $('#siteName').value.trim(),
   getProjectId: () => currentProjectId,

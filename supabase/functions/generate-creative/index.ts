@@ -77,7 +77,26 @@ async function dailyQuota(req: Request, kind: "text" | "research" | "site" | "im
   return null;
 }
 
+// ---- Quota is only spent on success: a failed generation gives the allowance back (public.refund_ai_quota,
+// migration 20261207_quota_refund_and_chat.sql; callable only with the service-role key, never from the browser).
+type Charge = { user: string; kind: string; cost: number };
+function refundQuota(c: Charge, cost = c.cost) {
+  const url = Deno.env.get("SUPABASE_URL") || "", key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!url || !key || !c.user || !c.kind || cost <= 0) return;
+  const p = fetch(url + "/rest/v1/rpc/refund_ai_quota", {
+    method: "POST", headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_user_id: c.user, p_kind: c.kind, p_cost: cost }), signal: AbortSignal.timeout(5000),
+  }).then((r) => { if (!r.ok) console.warn("quota refund failed", r.status); return r.body?.cancel(); }).catch(() => {});
+  try { (globalThis as any).EdgeRuntime?.waitUntil?.(p); } catch (_) { /* fire and forget */ }
+}
+
 Deno.serve(async (req: Request) => {
+  const charge: Charge = { user: "", kind: "", cost: 0 };
+  const res = await handle(req, charge);
+  if (charge.kind && (res.status >= 500 || res.status === 429)) refundQuota(charge);
+  return res;
+});
+async function handle(req: Request, charge: Charge): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405);
 
@@ -103,6 +122,7 @@ Deno.serve(async (req: Request) => {
   if (!mode || !businessName || !description) return json({ error: "צריך לבחור סוג עיצוב ולהוסיף שם ותיאור עסק.", code: "MISSING_FIELDS" }, 400);
   if (mode === "post" && !headline) return json({ error: "הוסף כותרת לפוסט לפני יצירת התמונה.", code: "MISSING_HEADLINE" }, 400);
   { const quotaHit = await dailyQuota(req, "image", variants); if (quotaHit) return quotaHit; }
+  Object.assign(charge, { user: userId, kind: "image", cost: variants });
 
   const styleGuide: Record<string,string> = {
     premium: "premium, polished, art-directed, elegant lighting, refined materials, confident negative space",
@@ -138,12 +158,14 @@ Deno.serve(async (req: Request) => {
   if (!images.length) {
     const statuses = results.map((r) => (r as PromiseRejectedResult).reason?.status || 0);
     console.warn("Creative image generation failed", results.map((r) => String((r as PromiseRejectedResult).reason?.message || "").slice(0, 300)));
+    if (results.some((r) => (r as PromiseRejectedResult).reason?.code === "IMAGE_BACKUP_NOT_CONFIGURED")) return json({ error: "מנוע התמונות לא מחובר בשרת: חסרים CF_ACCOUNT_ID ו-CF_AI_TOKEN ב-Supabase (והמכסה של Gemini לתמונות אזלה).", code: "IMAGE_BACKUP_NOT_CONFIGURED" }, 503);
     if (statuses.includes(429)) return json({ error: "מכסת יצירת התמונות מלאה כרגע. נסה שוב בעוד כמה דקות.", code: "AI_RATE_LIMIT" }, 429, { "Retry-After": "60" });
     return json({ error: "מנוע יצירת התמונות אינו זמין כרגע. נסה שוב בעוד דקה.", code: "AI_PROVIDER_UNAVAILABLE" }, 503);
   }
+  if (images.length < variants) refundQuota(charge, variants - images.length);
   const first = images[0];
   return json({ imageBase64: first.imageBase64, mimeType: first.mimeType, images, mode, format: mode === "logo" ? "1:1" : format, provider: first.provider });
-});
+}
 
 // ---------------- Image providers ----------------
 // Gemini (if billing is enabled on the key) first; Cloudflare Workers AI FLUX as the always-available backup.
@@ -166,7 +188,7 @@ async function makeImage(prompt: string, ratio: string, geminiKey: string): Prom
     }
   }
   if (hasCloudflareImages()) return await cloudflareImage(prompt);
-  throw lastError || Object.assign(new Error("no image provider"), { status: 503 });
+  throw Object.assign(new Error("image backup not configured; gemini: " + String(lastError?.message || "no key").slice(0, 120)), { status: 503, code: "IMAGE_BACKUP_NOT_CONFIGURED" });
 }
 
 async function geminiImage(prompt: string, ratio: string, apiKey: string): Promise<GeneratedImage> {
