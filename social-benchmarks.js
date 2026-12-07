@@ -44,7 +44,7 @@
   wrap.append(note);
   const source = document.createElement('a');
   source.className='benchmark-source'; source.href='https://vistasocial.com/research/social-media-benchmarks/';
-  source.target='_blank'; source.rel='noopener noreferrer'; source.textContent='מקור: Vista Social Research — Social Media Benchmarks ↗';
+  source.target='_blank'; source.rel='noopener noreferrer'; source.textContent='מקור: '; const srcName=document.createElement('bdi'); srcName.dir='ltr'; srcName.textContent='Vista Social — Social Media Benchmarks ↗'; source.append(srcName);
   wrap.append(source);
 
   function draw() {
