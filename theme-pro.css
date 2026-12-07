@@ -221,3 +221,22 @@ html body .agent-task-content strong{color:#f4f6fa!important}
 html body .agent-task-content p{color:#cfd5e1!important}
 html body .agent-safety{background:rgba(212,175,106,.08)!important;border:1px solid rgba(212,175,106,.25)!important;color:#e9dcc0!important}
 html body .agent-safety *{color:#e9dcc0!important}
+
+/* ---------- Assistant chat panel: same dark language as the app ---------- */
+html body #nb-help-panel{background:#0f131a!important;border:1px solid var(--pro-line-strong)!important;box-shadow:0 24px 70px rgba(0,0,0,.6)!important}
+html body #nb-help-panel .nb-help-head{background:linear-gradient(160deg,#171c26,#11151d)!important;border-bottom:1px solid var(--pro-line)!important}
+html body #nb-help-messages{background:#0b0e14!important}
+html body #nb-help-panel .nb-help-message{background:var(--pro-raised)!important;color:var(--pro-text)!important;border:1px solid var(--pro-line)!important}
+html body #nb-help-panel .nb-help-message.user{background:linear-gradient(180deg,#2a2416,#211c12)!important;border-color:rgba(212,175,106,.35)!important;color:#f3e6c8!important}
+html body #nb-help-panel .nb-help-message.error{background:rgba(240,113,120,.1)!important;border-color:rgba(240,113,120,.35)!important;color:#ffc9cc!important}
+html body #nb-help-panel .nb-help-form,html body #nb-help-panel form{background:#11151d!important;border-top:1px solid var(--pro-line)!important}
+html body #nb-help-input{background:#0b0e14!important;color:var(--pro-text)!important;border:1px solid var(--pro-line-strong)!important;box-shadow:none!important}
+html body #nb-help-input:focus{border-color:var(--pro-gold)!important}
+html body #nb-help-panel .nb-help-note{color:var(--pro-faint)!important}
+html body #nb-help-quick button{background:var(--pro-raised)!important;color:#cfd5e1!important;border:1px solid var(--pro-line)!important}
+html body #nb-help-menu{background:#11151d!important;border:1px solid var(--pro-line)!important}
+html body #nb-help-menu button{color:var(--pro-text)!important}
+html body #nb-help-panel :is(#nb-help-close,#nb-help-new,#nb-help-menu-btn){background:var(--pro-raised)!important;color:var(--pro-text)!important;border:1px solid var(--pro-line)!important}
+html body #nb-help-panel .nb-help-note,html body #nb-help-panel .nb-help-note *{background:#11151d!important;color:var(--pro-faint)!important}
+html body #nb-help-panel > :last-child{background:#11151d!important}
+html body #nb-help-input:focus-visible{outline:none!important}
