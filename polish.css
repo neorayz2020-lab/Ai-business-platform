@@ -413,6 +413,40 @@ body.gate-open{overflow:hidden!important}
 .admin-kpi{display:grid;gap:6px}.admin-kpi strong{font-size:28px}
 #view-admin td{max-width:340px;overflow-wrap:anywhere;font-size:13px}
 
+/* Builder: real photos of the business */
+.photo-panel{margin:14px 0;padding:12px 14px;border:1px solid rgba(124,92,255,.25);border-radius:16px;background:rgba(124,92,255,.04)}
+.photo-panel[open]{display:grid;gap:12px}.photo-panel summary{cursor:pointer;font-weight:700}
+.photo-panel h3{margin:0}.photo-slot{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center}
+.photo-slot>div:last-child{display:grid;gap:4px}.photo-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.photo-thumb{width:76px;height:76px;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.22);font-size:24px}
+.photo-thumb img,.photo-gallery img{width:100%;height:100%;object-fit:cover}
+.photo-gallery-head{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+.photo-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.photo-gallery figure{position:relative;margin:0;aspect-ratio:1;border-radius:12px;overflow:hidden}
+.photo-remove{position:absolute;top:4px;inset-inline-end:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+input.visually-hidden,.visually-hidden{width:1px!important;position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* "My websites": prominent cards at the top of the website builder */
+.my-projects{border:1px solid rgba(201,164,92,.35)!important;background:linear-gradient(160deg,rgba(201,164,92,.08),rgba(124,92,255,.05))!important}
+.mp-head h2{margin:0 0 4px;font-size:clamp(20px,2.4vw,26px)}.mp-head p{margin:0 0 14px}
+.mp-grid{list-style:none;margin:0;padding:0 0 6px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,280px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.mp-card{scroll-snap-align:start;display:grid;grid-template-rows:auto 1fr;border-radius:18px;overflow:hidden;background:var(--panel,#fff);border:1px solid rgba(0,0,0,.08);box-shadow:0 14px 30px -22px rgba(20,38,74,.45);transition:transform .25s,box-shadow .25s}
+.mp-card:hover{transform:translateY(-3px);box-shadow:0 22px 40px -24px rgba(20,38,74,.55)}
+.mp-card.mp-current{outline:2px solid rgba(124,92,255,.55)}
+.mp-card.mp-new{outline:2px solid #c9a45c;animation:mpGlow 1.6s ease-in-out 3}
+@keyframes mpGlow{50%{box-shadow:0 0 0 6px rgba(201,164,92,.28),0 22px 40px -24px rgba(20,38,74,.55)}}
+.mp-thumb{position:relative;display:block;width:100%;aspect-ratio:16/10;padding:0;border:0;cursor:pointer;background:radial-gradient(120% 120% at 30% 20%,#22396b,#14264a 60%,#0a1530);overflow:hidden}
+.mp-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.mp-mono{display:grid;place-items:center;height:100%;font:400 54px/1 Georgia,serif;color:#e2c27c}
+.mp-badge{position:absolute;top:10px;inset-inline-start:10px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(0,0,0,.6);color:#fff;backdrop-filter:blur(6px)}
+.mp-badge.live{color:#7dffb0}.mp-badge.new{inset-inline-start:auto;inset-inline-end:10px;background:#c9a45c;color:#14264a}
+.mp-body{display:grid;gap:6px;padding:12px 14px 14px;align-content:start}
+.mp-body strong{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-card .mp-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.mp-card .mp-open,.mp-card .mp-view{padding:8px 14px;font-size:13px;text-decoration:none;border-radius:10px}
+.mp-card .mp-delete{margin-inline-start:auto;background:none;border:0;color:#d64545;font-size:12px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.mp-card,.mp-card.mp-new{animation:none;transition:none}}
+
 /* Dec 2026 home polish: contrast, premium icons, site mockups */
 .sx-bot-dark .text-action{color:#8a6f2f!important}
 .sx-cta .secondary{color:#6b5320!important;border-color:rgba(160,125,55,.75)!important;background:#fff!important}
