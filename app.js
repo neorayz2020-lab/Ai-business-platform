@@ -458,7 +458,10 @@ async function addSiteImages(website, status) {
   autoSaveProject();
   status.textContent = count < 3 ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות. בדקו וערכו לפני פרסום.';
 }
-$('#makeBrief').addEventListener('click', () => { startNewProject(); generateWebsite(); autoSaveProject(600); });
+$('#makeBrief').addEventListener('click', () => {
+  if (!($('#siteBrief').value.trim() || $('#siteName').value.trim())) { generateWebsite(); return; }
+  startNewProject(); generateWebsite(); autoSaveProject(600);
+});
 $('#saveWebsiteProject').addEventListener('click', async () => {
   const button = $('#saveWebsiteProject');
   const status = $('#saveWebsiteStatus');
