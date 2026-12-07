@@ -240,3 +240,9 @@ html body #nb-help-panel :is(#nb-help-close,#nb-help-new,#nb-help-menu-btn){back
 html body #nb-help-panel .nb-help-note,html body #nb-help-panel .nb-help-note *{background:#11151d!important;color:var(--pro-faint)!important}
 html body #nb-help-panel > :last-child{background:#11151d!important}
 html body #nb-help-input:focus-visible{outline:none!important}
+
+/* ---------- Admin screen in the app colours ---------- */
+html body .admin-tab{border-color:var(--pro-line-strong)!important;color:var(--pro-text)!important}
+html body .admin-tab.active{background:linear-gradient(180deg,#dcb978,#c49a52)!important;border-color:#e2c285!important;color:#16120a!important}
+html body :is(.admin-kpi:hover,.admin-kpi:focus-visible,.admin-flash){border-color:var(--pro-gold)!important}
+html body .admin-meter .track i,html body .k-text{background:var(--pro-gold)!important}

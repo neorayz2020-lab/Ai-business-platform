@@ -51,6 +51,9 @@
     return block ? 'המשתמש נחסם.' : 'החסימה הוסרה.';
   }
 
+  // The system check panel (system-check.js) lives in the admin screen only.
+  const sysPanel = document.getElementById('systemCheckPanel');
+  sysPanel?.remove();
   function ensureView() {
     if (view) return;
     view = el('section', { class: 'view', id: 'view-admin' });
@@ -72,13 +75,19 @@
   }
 
   function render() {
-    const TABS = [['overview', 'סקירה'], ['users', 'משתמשים'], ['sites', 'אתרים ובוטים'], ['ai', 'שימוש ב-AI'], ['money', 'מנויים ולידים'], ['log', 'יומן ושגיאות']];
+    const TABS = [['overview', 'סקירה'], ['users', 'משתמשים'], ['sites', 'אתרים ובוטים'], ['ai', 'שימוש ב-AI'], ['money', 'מנויים ולידים'], ['log', 'יומן ושגיאות'], ['system', 'בדיקת מערכת']];
     const tabs = el('div', { class: 'admin-tabs', role: 'tablist' }, TABS.map(([k, label]) =>
       el('button', { type: 'button', role: 'tab', class: 'admin-tab' + (tab === k ? ' active' : ''), 'aria-selected': String(tab === k), text: label, onclick: () => { tab = k; render(); } })));
     const note = flash ? el('div', { class: 'panel admin-flash', role: 'status', text: flash }) : null;
     flash = '';
-    const body = { overview, users, sites, ai, money, log }[tab]();
+    const body = { overview, users, sites, ai, money, log, system }[tab]();
     view.replaceChildren(...[heading('עודכן ' + when(data.generated_at) + ' · רק מנהלים רואים את הדף הזה.'), tabs, note, body].filter(Boolean));
+  }
+
+  function system() {
+    if (!sysPanel) return el('div', { class: 'panel', text: 'בדיקת המערכת לא נטענה.' });
+    sysPanel.hidden = false; sysPanel.classList.remove('hidden');
+    return sysPanel;
   }
 
   function overview() {
@@ -90,7 +99,7 @@
         kpi('משתמשים', T.users, 'users'), kpi('חדשים השבוע', T.users_7d, 'users'), kpi('חסומים', T.blocked, 'users'),
         kpi('אתרים באוויר', T.published_sites, 'sites'), kpi('בוטים', T.agents, 'sites'), kpi('בוטים פעילים עכשיו', T.agents_active, 'sites'),
         kpi('בקשות AI היום', T.ai_today, 'ai'), kpi('מנויים פעילים', T.subscriptions_active, 'money'),
-        kpi('לידים', T.leads, 'money'), kpi('לידים השבוע', T.leads_7d, 'money'), kpi('שגיאות ב-24 שעות', T.errors_24h, 'log')),
+        kpi('לידים', T.leads, 'money'), kpi('לידים השבוע', T.leads_7d, 'money'), kpi('שגיאות ב-24 שעות', T.errors_24h, 'log'), kpi('בדיקת מערכת', '▶', 'system')),
       el('div', { class: 'panel' }, el('h3', { text: 'שימוש ב-AI ב-30 הימים האחרונים' }), usageChart()));
   }
 
