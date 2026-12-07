@@ -4,21 +4,7 @@
 (() => {
   const root = document.getElementById('systemCheck');
   if (!root) return;
-  // Owner/admin only: the panel stays hidden unless public.is_app_admin() says this signed-in user is an admin.
-  const panel = document.getElementById('systemCheckPanel');
-  let adminFor = null;
-  async function gate() {
-    const a = window.NovaBuildAuth, u = a?.getCurrentUser?.(), c = a?.getClient?.();
-    if (!u || !c) { adminFor = null; if (panel) { panel.hidden = true; panel.classList.add('hidden'); } return; }
-    if (adminFor === u.id) return;
-    let ok = false;
-    try { const { data, error } = await c.rpc('is_app_admin'); ok = !error && data === true; } catch (_) { ok = false; }
-    adminFor = u.id;
-    if (panel) { panel.hidden = !ok; panel.classList.toggle('hidden', !ok); }
-  }
-  window.addEventListener('novabuild:subscription', gate);
-  window.addEventListener('novabuild:business-profile', gate);
-  setTimeout(gate, 1500); setTimeout(gate, 5000);
+  // Owner/admin only: the panel is shown inside the admin screen (admin.js, tab "בדיקת מערכת"), never on the account page.
   const lang = () => window.NovaBuildI18n?.getLanguage?.() || 'he';
   const t = (he, en) => (lang() === 'en' ? en : he);
   const cfg = () => window.NOVABUILD_CONFIG || {};
