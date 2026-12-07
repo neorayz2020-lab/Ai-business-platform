@@ -123,7 +123,9 @@ html body .sx-hero textarea,html body .sx-hub textarea{background:#0e1218!import
 
 /* ---------- Mobile (iPhone) ---------- */
 @media(max-width:680px){
-  html body .topbar{background:rgba(11,14,20,.94)!important;padding-top:env(safe-area-inset-top)!important;height:auto!important;min-height:58px}
+  /* The app now starts below the phone's status bar (opaque status bar), so the top bar stays compact. */
+  html body .topbar{background:rgba(11,14,20,.96)!important;height:56px!important;min-height:0;padding:0 12px!important}
+  html body .topbar :is(.secondary,.mobile-menu){min-height:40px!important;height:40px;padding:0 12px!important}
   html body .content{padding:16px 14px calc(96px + env(safe-area-inset-bottom))!important}
   html body .panel{padding:16px!important;border-radius:12px!important}
   html body :is(input,select,textarea){font-size:16px!important} /* stops iOS from zooming into fields */
@@ -135,7 +137,7 @@ html body .sx-hero textarea,html body .sx-hub textarea{background:#0e1218!import
   html body table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
 }
 @media(max-width:1050px){
-  html body .sidebar{padding-top:calc(18px + env(safe-area-inset-top))!important;padding-bottom:env(safe-area-inset-bottom)!important}
+  html body .sidebar{padding-top:18px!important}
 }
 
 /* ---------- Sign-in screen: same graphite + gold language as the app ---------- */
