@@ -222,6 +222,15 @@
     }
   }
 
+  // Signed-in users send their session token, so the server can fall back to Cloudflare Workers AI when Gemini is busy.
+  async function authHeader() {
+    try {
+      const c = window.NovaBuildAuth?.getClient?.();
+      if (!c || !window.NovaBuildAuth?.getCurrentUser?.()) return {};
+      const { data } = await c.auth.getSession();
+      return data?.session?.access_token ? { Authorization: 'Bearer ' + data.session.access_token } : {};
+    } catch (_) { return {}; }
+  }
   async function sendMessage(raw) {
     const content = String(raw || '').trim();
     if (!content || busy) return;
@@ -243,10 +252,10 @@
       try { businessProfile = await window.NovaBuildAuth?.getBusinessProfile?.(); } catch (_) {}
       const response = await fetch(config.supabaseUrl.replace(/\/$/, '') + '/functions/v1/ai-assistant', {
         method: 'POST',
-        headers: {
+        headers: Object.assign({
           'Content-Type': 'application/json',
           'apikey': config.supabaseAnonKey
-        },
+        }, await authHeader()),
         signal: controller.signal,
         body: JSON.stringify({
           language: currentLanguage,
