@@ -35,16 +35,29 @@
   };
 
   const gate = el('div', { class: 'welcome-gate', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gateTitle' });
+  let closeTimer = null;
   function openGate() {
-    if (!gate.hidden) return;
+    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+    if (!gate.hidden && !gate.classList.contains('closing')) return;
     gate.hidden = false;
     gate.classList.remove('closing');
     document.body.classList.add('gate-open');
   }
   function close(goTo) {
-    if (gate.hidden) return;
+    if (gate.hidden || gate.classList.contains('closing')) return;
     gate.classList.add('closing');
-    setTimeout(() => { gate.classList.remove('closing'); gate.hidden = true; }, 280);
+    closeTimer = setTimeout(() => {
+      closeTimer = null;
+      gate.classList.remove('closing');
+      // Re-check auth after the animation so a fast sign-out cannot leave the gate hidden.
+      if (window.NovaBuildAuth?.getCurrentUser?.()) {
+        gate.hidden = true;
+        document.body.classList.remove('gate-open');
+      } else {
+        gate.hidden = false;
+        document.body.classList.add('gate-open');
+      }
+    }, 280);
     document.body.classList.remove('gate-open');
     if (goTo) document.querySelector('.nav-item[data-view="' + goTo + '"]')?.click();
   }
