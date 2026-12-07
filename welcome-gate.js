@@ -1,8 +1,9 @@
 /* NovaBuild AI: mandatory sign-in entry screen for visitors without an existing session.
    Uses the shared Supabase auth flow; no guest bypass. */
 (() => {
-  const hasStoredSession = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (_) { return false; } };
-  if (hasStoredSession() || !document.getElementById('accountEmail')) return;
+  // A stored token is not proof that the session is valid: it can be expired or revoked.
+  // Always let Supabase confirm the session and keep the sign-in gate available after sign-out.
+  if (!document.getElementById('accountEmail')) return;
 
   const el = (tag, props = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -34,9 +35,16 @@
   };
 
   const gate = el('div', { class: 'welcome-gate', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gateTitle' });
+  function openGate() {
+    if (!gate.hidden) return;
+    gate.hidden = false;
+    gate.classList.remove('closing');
+    document.body.classList.add('gate-open');
+  }
   function close(goTo) {
+    if (gate.hidden) return;
     gate.classList.add('closing');
-    setTimeout(() => gate.remove(), 280);
+    setTimeout(() => { gate.classList.remove('closing'); gate.hidden = true; }, 280);
     document.body.classList.remove('gate-open');
     if (goTo) document.querySelector('.nav-item[data-view="' + goTo + '"]')?.click();
   }
@@ -88,8 +96,14 @@
   // Mirror results from the shared sign-in code and close once signed in.
   const mo = new MutationObserver(() => { const [t, k] = translate(accountMessage()?.textContent); if (t && !/^Checking backend/i.test(t)) say(t, k); });
   accountMessage() && mo.observe(accountMessage(), { childList: true, characterData: true, subtree: true });
+  // Keep monitoring for both directions: valid sign-in hides the gate; sign-out brings it back.
+  window.addEventListener('novabuild:auth-state', event => {
+    if (event.detail?.signedIn) close('overview');
+    else openGate();
+  });
   const poll = setInterval(() => {
     if (!document.body.contains(gate)) { clearInterval(poll); mo.disconnect(); return; }
-    if (window.NovaBuildAuth?.getCurrentUser?.()) { clearInterval(poll); mo.disconnect(); close('overview'); }
+    if (window.NovaBuildAuth?.getCurrentUser?.()) close('overview');
+    else openGate();
   }, 400);
 })();
