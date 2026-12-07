@@ -309,6 +309,29 @@
       }
       if (!data || !data.images || typeof data.images !== 'object') throw new Error('לא התקבלו תמונות לאתר.');
       return data;
+    },
+    // AI image from Cloudflare Workers AI, served by the app's own Worker (/api/ai-image). Used when the Supabase
+    // image functions could not make a picture. Returns { imageBase64, mimeType }.
+    async imageViaWorker(prompt) {
+      if (!client || !currentUser) throw new Error('צריך להתחבר לחשבון.');
+      const { data } = await client.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) throw new Error('צריך להתחבר לחשבון.');
+      const r = await fetch('/api/ai-image', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ prompt: String(prompt || '') }) });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok || !body.imageBase64) throw new Error(body.error || 'מנוע התמונות לא זמין כרגע.');
+      return body;
+    },
+    // Saves a base64 image in the user's own media folder and returns its public URL (used for website photos).
+    async saveImageToMedia(base64, mimeType, name) {
+      if (!client || !currentUser) throw new Error('צריך להתחבר לחשבון.');
+      const bin = atob(base64); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
+      const path = currentUser.id + '/site-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '-' + String(name || 'img').replace(/[^a-z0-9-]/gi, '') + '.' + ext;
+      const { error } = await client.storage.from('media').upload(path, new Blob([bytes], { type: mimeType || 'image/jpeg' }), { contentType: mimeType || 'image/jpeg', upsert: false, cacheControl: '31536000' });
+      if (error) throw new Error(error.message || 'שמירת התמונה נכשלה.');
+      return client.storage.from('media').getPublicUrl(path).data.publicUrl;
     }
   };
   if (window.supabase?.createClient && config.supabaseUrl && config.supabaseAnonKey &&

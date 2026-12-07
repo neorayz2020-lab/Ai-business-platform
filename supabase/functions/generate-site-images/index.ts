@@ -264,11 +264,18 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   if (!businessName && !brief) return json({ error: "חסר תיאור העסק ליצירת התמונות.", code: "MISSING_BRIEF" }, 400);
   const context = [businessName && "Name: " + businessName, brief && "What it does: " + brief, palette && "Website palette: " + palette].filter(Boolean).join(". ");
 
-  const quotaHit = await dailyQuota(req, "image", SLOTS.length);
-  if (quotaHit) return quotaHit;
-  Object.assign(charge, { user: userId, kind: "image", cost: SLOTS.length });
+  // mode "ai" (default): AI photos, then stock for the rest. "ai-only": no stock (the app then tries Cloudflare Workers AI).
+  // "stock-only": just stock photos, for the slots listed in `slots` (free, no quota).
+  const mode = input.mode === "ai-only" ? "ai-only" : input.mode === "stock-only" ? "stock-only" : "ai";
+  const wanted = Array.isArray(input.slots) ? SLOTS.filter((sl) => (input.slots as unknown[]).includes(sl.key)) : [...SLOTS];
+  const aiSlots = mode === "stock-only" ? [] : wanted;
+  if (aiSlots.length) {
+    const quotaHit = await dailyQuota(req, "image", aiSlots.length);
+    if (quotaHit) return quotaHit;
+    Object.assign(charge, { user: userId, kind: "image", cost: aiSlots.length });
+  }
 
-  const results = await Promise.allSettled(SLOTS.map(async (slot) => {
+  const results = await Promise.allSettled(aiSlots.map(async (slot) => {
     const direction = bounded(prompts[slot.key], 420) || ("An authentic scene from the world of this business: " + (brief || businessName));
     const { bytes, mime } = await generateOne(apiKey, slot, direction, context);
     return [slot.key, await upload(req, userId, slot.key, bytes, mime)] as const;
@@ -282,8 +289,9 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   }
   // Any slot the AI could not fill gets a real stock photo, so a website is never left without pictures.
   const credits: Record<string, Credit> = {};
-  const missing = SLOTS.filter((slot) => !images[slot.key]);
-  if (missing.length) {
+  const missing = wanted.filter((slot) => !images[slot.key]);
+  const aiMade = aiSlots.length - aiSlots.filter((slot) => !images[slot.key]).length;
+  if (missing.length && mode !== "ai-only") {
     const words = bounded(input.keywords, 60).replace(/[^A-Za-z ,-]/g, " ").trim() || keywordsFrom(bounded(prompts.hero, 420)) || keywordsFrom(brief) || "small business";
     let photos: Awaited<ReturnType<typeof stockPhotos>> = await stockPhotos(words, missing.length).catch(() => []);
     if (photos.length < missing.length && words.includes(" ")) photos = photos.concat(await stockPhotos(words.split(" ").slice(0, 2).join(" "), missing.length - photos.length).catch(() => []));
@@ -296,13 +304,12 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
       } catch (error) { console.warn("stock upload failed", slot.key, String((error as Error)?.message || error).slice(0, 200)); }
     }
   }
-  const aiMade = SLOTS.length - missing.length;
-  if (aiMade < SLOTS.length) refundQuota(charge, SLOTS.length - aiMade);
+  if (aiMade < aiSlots.length) refundQuota(charge, aiSlots.length - aiMade);
   charge.kind = ""; // refunds handled above
   if (!Object.keys(images).length) {
     if (lastStatus === 429) return json({ error: "מכסת יצירת התמונות מלאה כרגע. האתר נוצר בלי תמונות; נסה שוב מאוחר יותר.", code: "AI_RATE_LIMIT" }, 429, { "Retry-After": "60" });
     if (lastStatus === 400 || lastStatus === 404) return json({ error: "מודל יצירת התמונות אינו זמין למפתח הנוכחי. בדוק גישה וחיוב ב-Google AI Studio.", code: "IMAGE_MODEL_UNAVAILABLE" }, 503);
     return json({ error: "לא הצלחנו ליצור תמונות לאתר כרגע. האתר נוצר; אפשר לנסות שוב או להוסיף תמונה משלך.", code: "IMAGES_FAILED" }, 502);
   }
-  return json({ images, credits, stock: missing.map((m) => m.key).filter((k) => images[k]), partial: Object.keys(images).length < SLOTS.length });
+  return json({ images, credits, stock: missing.map((m) => m.key).filter((k) => images[k]), partial: Object.keys(images).length < wanted.length });
 }
