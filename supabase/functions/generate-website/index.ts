@@ -79,11 +79,14 @@ const CLAUDE_BACKUP_MODEL = "claude-haiku-5-5";
 const hasCloudflareAi = () => Boolean(Deno.env.get("CF_ACCOUNT_ID") && Deno.env.get("CF_AI_TOKEN"));
 const hasClaudeKey = () => Boolean(Deno.env.get("ANTHROPIC_API_KEY"));
 const hasBackupAi = () => hasCloudflareAi() || hasClaudeKey();
-const isBackupModel = (model: string) => model === CF_BACKUP_MODEL || model === CLAUDE_BACKUP_MODEL;
+const WORKER_BACKUP_MODEL = "nb-worker";
+const isBackupModel = (model: string) => model === WORKER_BACKUP_MODEL || model === CF_BACKUP_MODEL || model === CLAUDE_BACKUP_MODEL;
 const withBackup = (geminiModels: string[], geminiKey: string | undefined | null) => [
   ...(geminiKey ? geminiModels : []),
   ...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []),
   ...(hasClaudeKey() ? [CLAUDE_BACKUP_MODEL] : []),
+  // Last backup, needs no key: Cloudflare Workers AI through the app's own Worker (signed-in user's token passed through).
+  WORKER_BACKUP_MODEL,
 ];
 async function modelFetch(url: string, init: RequestInit): Promise<Response> {
   const model = isBackupModel(decodeURIComponent((url.split("/models/")[1] || "").split(":")[0])) ? decodeURIComponent(url.split("/models/")[1].split(":")[0]) : "";
@@ -102,7 +105,16 @@ async function modelFetch(url: string, init: RequestInit): Promise<Response> {
   const temperature = typeof cfg.temperature === "number" ? Math.min(cfg.temperature, 1) : 0.5;
   let response: Response;
   let text = "";
-  if (model === CF_BACKUP_MODEL) {
+  if (model === WORKER_BACKUP_MODEL) {
+    const auth = new Headers(init.headers || {}).get("x-nb-user-auth") || "";
+    if (!auth.startsWith("Bearer ")) return new Response(JSON.stringify({ error: { message: "no user token for worker backup" } }), { status: 503 });
+    response = await fetch("https://ai-business-platform.neorayz2020.workers.dev/api/ai-text", {
+      method: "POST", headers: { Authorization: auth, "Content-Type": "application/json" }, signal: init.signal,
+      body: JSON.stringify({ system, messages, max_tokens: maxTokens, temperature }),
+    });
+    if (!response.ok) return new Response(await response.text(), { status: response.status === 429 ? 429 : 503, headers: { "Content-Type": "application/json" } });
+    text = String((await response.json())?.text || "").trim();
+  } else if (model === CF_BACKUP_MODEL) {
     response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(Deno.env.get("CF_ACCOUNT_ID") || "") + "/ai/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: "Bearer " + (Deno.env.get("CF_AI_TOKEN") || ""), "Content-Type": "application/json" },
@@ -126,7 +138,7 @@ async function modelFetch(url: string, init: RequestInit): Promise<Response> {
   if (wantsJson) { const s = text.indexOf("{"), e = text.lastIndexOf("}"); if (s >= 0 && e > s) text = text.slice(s, e + 1); }
   // An empty answer is reported as a provider error so the caller moves on instead of failing the whole request.
   if (!text) return new Response(JSON.stringify({ error: { message: "Empty answer from " + model } }), { status: 502, headers: { "Content-Type": "application/json" } });
-  logAiProvider(model === CF_BACKUP_MODEL ? "cloudflare" : "claude");
+  logAiProvider(model === CF_BACKUP_MODEL || model === WORKER_BACKUP_MODEL ? "cloudflare" : "claude");
   return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
 }
 
@@ -356,7 +368,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
       try {
         response = await modelFetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey || "" },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey || "", "x-nb-user-auth": req.headers.get("authorization") || "" },
           signal: AbortSignal.timeout(timeouts[modelName] || 30000),
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: prompt }] }],
