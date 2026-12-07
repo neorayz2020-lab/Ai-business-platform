@@ -155,6 +155,16 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
 
   const results = await Promise.allSettled(Array.from({ length: variants }, (_, i) => makeImage(buildPrompt(i), mode === "logo" ? "1:1" : format, geminiKey)));
   const images = results.filter((r): r is PromiseFulfilledResult<GeneratedImage> => r.status === "fulfilled").map((r) => r.value);
+  // A post never comes back empty: if no AI engine answered, use a real, freely licensed stock photo as the background.
+  if (!images.length && mode === "post") {
+    const words = bounded(input.keywords, 60).replace(/[^A-Za-z ,-]/g, " ").trim() || englishWords(description) || await keywordsViaAI(businessName + ". " + description, geminiKey) || "small business";
+    try {
+      const photo = await stockPhotoBase64(words, format);
+      refundQuota(charge); // stock photos are free
+      charge.kind = "";
+      return json({ imageBase64: photo.base64, mimeType: photo.mime, images: [{ imageBase64: photo.base64, mimeType: photo.mime }], mode, format, provider: "stock", credit: photo.credit });
+    } catch (error) { console.warn("stock photo fallback failed", String((error as Error)?.message || error).slice(0, 200)); }
+  }
   if (!images.length) {
     const statuses = results.map((r) => (r as PromiseRejectedResult).reason?.status || 0);
     console.warn("Creative image generation failed", results.map((r) => String((r as PromiseRejectedResult).reason?.message || "").slice(0, 300)));
@@ -221,4 +231,44 @@ async function cloudflareImage(prompt: string): Promise<GeneratedImage> {
   const image = data?.result?.image;
   if (typeof image !== "string" || !image) throw Object.assign(new Error("cloudflare returned no image"), { status: 502 });
   return { imageBase64: image, mimeType: "image/jpeg", provider: "cloudflare" };
+}
+
+// ---------------- Stock-photo fallback (Openverse, keyless; CC0 / Public Domain / CC BY only) ----------------
+function englishWords(text: string) {
+  return String(text || "").toLowerCase().replace(/[^a-z\s]/g, " ").split(/\s+/).filter((w) => w.length > 2).slice(0, 3).join(" ");
+}
+async function stockPhotoBase64(query: string, ratio: string) {
+  const params = new URLSearchParams({ q: query, license: "cc0,pdm,by", page_size: "20", mature: "false", aspect_ratio: ratio === "16:9" ? "wide" : ratio === "1:1" ? "square" : "tall", size: "large", extension: "jpg" });
+  const r = await fetch("https://api.openverse.org/v1/images/?" + params, { headers: { "User-Agent": "NovaBuildAI/1.0 (design studio)" }, signal: AbortSignal.timeout(12000) });
+  if (!r.ok) throw new Error("openverse " + r.status);
+  const data = await r.json();
+  for (const item of (data?.results || [])) {
+    const url = String(item?.url || "");
+    if (!/^https:\/\//.test(url)) continue;
+    try {
+      const img = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(15000) });
+      const mime = (img.headers.get("content-type") || "").split(";")[0];
+      if (!img.ok || !/^image\/(jpeg|png|webp)$/.test(mime)) continue;
+      const bytes = new Uint8Array(await img.arrayBuffer());
+      if (bytes.length < 30000 || bytes.length > 6_000_000) continue;
+      let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const code = String(item.license || "").toLowerCase();
+      return { base64: btoa(bin), mime, credit: code === "by" ? { creator: String(item.creator || "").slice(0, 80), license: "CC BY" + (item.license_version ? " " + item.license_version : ""), source: String(item.foreign_landing_url || url).slice(0, 300) } : null };
+    } catch (_) { /* next */ }
+  }
+  throw new Error("no stock photo for " + query);
+}
+
+// Hebrew (or any language) description -> 2-3 English photo-search words, with a small text model.
+async function keywordsViaAI(text: string, geminiKey: string): Promise<string> {
+  if (!geminiKey) return "";
+  try {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey }, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Give 2-3 plain English words for a stock-photo search that shows this business. Reply with the words only.\n\n" + text.slice(0, 400) }] }], generationConfig: { maxOutputTokens: 20, temperature: 0 } }),
+    });
+    if (!r.ok) return "";
+    const data = await r.json();
+    return String(data?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/[^A-Za-z ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 50);
+  } catch (_) { return ""; }
 }

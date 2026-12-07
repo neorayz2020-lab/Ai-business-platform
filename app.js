@@ -293,6 +293,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         aboutTitle: text(ai?.aboutTitle, t('גישה מקצועית, יחס אישי','Professional standards. Personal service.')), aboutText: text(ai?.aboutText, brief),
         contactHeading: text(ai?.contactHeading, contactHeading || t('בואו נדבר על הצעד הבא','Let’s discuss your next step')), contactText: text(ai?.contactText, contactCopy || brief),
         ctaTitle: text(ai?.ctaTitle, t('מוכנים לצעד הבא?','Ready for the next step?')), ctaText: text(ai?.ctaText, ''),
+        credits: ai && ai.imageCredits && typeof ai.imageCredits === 'object' ? Object.values(ai.imageCredits) : [],
         images: { hero: heroImg || safe(aiImages.hero), about: safe(document.getElementById('siteImageAbout')?.value) || safe(aiImages.about), ambience: safe(document.getElementById('siteImageAmbience')?.value) || safe(aiImages.ambience) }
       });
     } catch (error) { console.warn('Luxe renderer failed; using the classic template.', error); }
@@ -406,13 +407,14 @@ async function addSiteImages(website, status) {
   try {
     const result = await window.NovaBuildAuth.generateSiteImages({
       businessName: $('#siteName').value.trim(), brief: $('#siteBrief').value.trim() || $('#siteName').value.trim(),
-      palette: website?.palette || '', prompts: website?.imagePrompts || {}
+      palette: website?.palette || '', prompts: website?.imagePrompts || {}, keywords: website?.imageKeywords || ''
     });
     if (run !== siteImagesRun || generatedSiteDesign !== website) return; // a newer site was generated meanwhile
     website.images = result.images;
+    website.imageCredits = result.credits && typeof result.credits === 'object' ? result.credits : {};
     generateWebsite(true);
     autoSaveProject();
-    status.textContent = result.partial ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות מקוריות. בדקו וערכו לפני פרסום.';
+    status.textContent = result.partial ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : (Array.isArray(result.stock) && result.stock.length) ? 'האתר מוכן עם תמונות אמיתיות מתאימות לעסק (מאגר תמונות חופשי). בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות מקוריות. בדקו וערכו לפני פרסום.';
   } catch (error) {
     if (run !== siteImagesRun) return;
     status.textContent = 'האתר מוכן, אבל התמונות לא נוצרו: ' + (error?.message || 'שגיאה לא ידועה') + ' אפשר להדביק קישור לתמונה משלך בהגדרות.';
