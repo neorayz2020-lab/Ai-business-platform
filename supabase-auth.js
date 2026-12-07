@@ -22,6 +22,7 @@
   function setStatus(text) { status.textContent = text; }
   function setBusy(busy) { [signIn, signUp, signOut].forEach(button => { if (button) button.disabled = busy; }); }
   function refreshControls() {
+    window.dispatchEvent(new CustomEvent('novabuild:auth-state', { detail: { signedIn: Boolean(currentUser) } }));
     const configured = Boolean(client);
     document.getElementById('authConfigWarning').classList.toggle('hidden', configured);
     document.getElementById('authForms').classList.toggle('hidden', !configured || Boolean(currentUser) || passwordRecoveryMode);
