@@ -108,7 +108,7 @@ function novaBuildSitePhotos() {
 
   const panel = el('details', { class: 'photo-panel' },
     el('summary', { text: '📸 תמונות לאתר: AI ותמונות שלכם' }),
-    el('p', { class: 'muted', text: 'כל אתר מקבל אוטומטית 6 תמונות שה-AI יוצר בהתאמה לעסק. אפשר גם להעלות תמונות אמיתיות מהטלפון — הן מחליפות את תמונות ה-AI באותו מקום, ובגלריה מופיעות ראשונות. השתמשו רק בתמונות שלכם או כאלה שיש לכם רשות לפרסם.' }),
+    el('p', { class: 'muted', text: 'אפשר ליצור תמונות AI לאזורים הראשיים של האתר ולהעלות תמונות אמיתיות מהטלפון — הן מחליפות את תמונות ה-AI באותו מקום, ובגלריה מופיעות ראשונות. השתמשו רק בתמונות שלכם או כאלה שיש לכם רשות לפרסם.' }),
     el('div', { class: 'photo-ai' }, aiBtn, aiStatus),
     slots.map(slotCard),
     el('div', { class: 'photo-gallery-head' }, el('strong', { text: 'גלריית עבודות (עד ' + MAX_GALLERY + ')' }), addBtn),
