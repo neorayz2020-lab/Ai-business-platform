@@ -62,6 +62,8 @@ function cleanExtras(website: any) {
   // Photo briefs for the generate-site-images function (English, no text/logos in the image).
   const ip = website.imagePrompts && typeof website.imagePrompts === "object" ? website.imagePrompts : {};
   website.imagePrompts = { hero: str(ip.hero, 420), about: str(ip.about, 420), ambience: str(ip.ambience, 420) };
+  // 2-4 plain English words for a stock-photo search, used only when AI photos are unavailable.
+  website.imageKeywords = str(website.imageKeywords, 60).replace(/[^A-Za-z ,-]/g, " ").replace(/\s+/g, " ").trim();
 }
 
 // ---- Backup AI providers ------------------------------------------------------------------------------
@@ -242,6 +244,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     "Also return eyebrow, headline, subheadline, buttonText, servicesTitle, exactly three sections (service/value cards), benefitsTitle, exactly three benefits, processTitle, exactly three processSteps, faqTitle and exactly four relevant FAQs (question and answer), aboutTitle, aboutText, contactHeading, contactText, visualLabel and visualNote.",
     "ALSO return these extra fields for a richer site: highlights (exactly 4 items {title,text}: short value statements such as what makes the offer easy, fast, safe or personal; titles 2-4 words, text one sentence; NO numbers, percentages, years or counts unless the client supplied them), reasons (exactly 3 items {title,text}: persuasive 'why choose us' rows, each text 2 sentences about a concrete customer benefit), badges (exactly 3 very short phrases, 1-3 words each, e.g. a core promise), ctaTitle (a bold closing call to action headline, max 8 words) and ctaText (one supporting sentence).",
     "SALES AND LUXURY: write like a luxury brand agency that is obsessed with conversions. The headline promises the customer's outcome; the subheadline removes the main hesitation; every service card ends with a concrete benefit; the reasons answer 'why this business and not another'; the closing CTA invites ONE specific next step (call, WhatsApp, book or ask for a quote). Use elegant, sensory, confident wording instead of generic marketing words, short sentences, and a calm premium rhythm. For consumer and personal services (beauty, wellness, food, events, design, real estate, law, finance) prefer the luxury or editorial designStyle with the midnight or atelier palette, unless a specific style was requested.",
+    "PHOTO SEARCH: also return imageKeywords: 2-4 plain English words naming what a photo of this business shows (e.g. \"barber shop haircut\", \"bakery fresh bread\", \"law office\"). No brand names.",
     "PHOTOGRAPHY: also return imagePrompts {hero, about, ambience}: three ENGLISH art-direction briefs (40-70 words each) for original, photorealistic, magazine-quality photographs that will be generated for this website. hero = a wide cinematic scene that shows the business's real world (its space, craft, product or the result the customer gets); about = a closer, warmer detail shot of the work, materials or hands at work; ambience = a calm atmospheric wide shot that suits a closing call-to-action band. Describe subject, setting, light, lens and mood, matching the palette you chose. Never ask for text, letters, logos, signage, watermarks, brand names or recognisable real people; people may appear only from behind, out of focus or as hands.",
     "If the brief contains a phone number, WhatsApp, email or address, make buttonText and the contact copy invite that exact channel (for example 'Book on WhatsApp'), and never invent contact details that were not supplied.",
     "QUALITY BAR: write like a top-tier agency. The headline must state the customer outcome in plain words (not the business name, not a slogan cliche). Use specific verbs and concrete nouns. Each service card names a clear offer plus the benefit. Remove filler such as 'professional', 'quality', 'unique' unless backed by a concrete detail. Make the first CTA and the final CTA match the conversion goal.",
@@ -288,7 +291,8 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
       badges: { type: "ARRAY", minItems: 3, maxItems: 3, items: { type: "STRING" } },
       ctaTitle: { type: "STRING" },
       ctaText: { type: "STRING" },
-      imagePrompts: { type: "OBJECT", properties: { hero: { type: "STRING" }, about: { type: "STRING" }, ambience: { type: "STRING" } }, required: ["hero","about","ambience"] }
+      imagePrompts: { type: "OBJECT", properties: { hero: { type: "STRING" }, about: { type: "STRING" }, ambience: { type: "STRING" } }, required: ["hero","about","ambience"] },
+      imageKeywords: { type: "STRING" }
     },
     required: ["designStyle","palette","layout","eyebrow","headline","subheadline","buttonText","servicesTitle","sections","benefitsTitle","benefits","processTitle","processSteps","faqTitle","faqs","aboutTitle","aboutText","contactHeading","contactText","visualLabel","visualNote"]
   };

@@ -152,6 +152,37 @@ async function geminiOne(apiKey: string, slot: typeof SLOTS[number], prompt: str
   return { bytes: decodeBase64(img.data), mime };
 }
 
+// ---- Last resort: real stock photos (Openverse, keyless) when no AI image engine can answer -------------
+// Only licences that allow commercial use without share-alike: CC0, Public Domain Mark, CC BY (credit shown on the site).
+// The photo is downloaded and stored in the user's own media folder so the site never depends on a third-party host.
+type Credit = { creator: string; license: string; source: string };
+const STOP = new Set("a an the of and or for with in on at to from by its their his her this that these those is are be scene shot photo photograph image wide close closer calm warm cinematic detail details soft light lighting natural atmospheric shows showing real world space customer result hands work working".split(" "));
+function keywordsFrom(text: string) {
+  return String(text || "").toLowerCase().replace(/[^a-z\s-]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).slice(0, 4).join(" ");
+}
+async function stockPhoto(query: string, ratio: string, skip: Set<string>) {
+  const params = new URLSearchParams({ q: query, license: "cc0,pdm,by", page_size: "20", mature: "false", aspect_ratio: ratio === "4:5" ? "tall" : "wide", size: "large", extension: "jpg" });
+  const r = await fetch("https://api.openverse.org/v1/images/?" + params, { headers: { "User-Agent": "NovaBuildAI/1.0 (website builder)" }, signal: AbortSignal.timeout(12000) });
+  if (!r.ok) throw Object.assign(new Error("openverse " + r.status), { status: r.status });
+  const data = await r.json();
+  for (const item of (data?.results || [])) {
+    const url = String(item?.url || "");
+    if (!/^https:\/\//.test(url) || skip.has(url)) continue;
+    try {
+      const img = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(15000) });
+      const mime = (img.headers.get("content-type") || "").split(";")[0];
+      if (!img.ok || !/^image\/(jpeg|png|webp)$/.test(mime)) continue;
+      const bytes = new Uint8Array(await img.arrayBuffer());
+      if (bytes.length < 30000 || bytes.length > 8_000_000) continue; // too small to look good, or too heavy
+      skip.add(url);
+      const code = String(item.license || "").toLowerCase(); // "cc0", "pdm" or "by"
+      const license = code === "by" ? "CC BY" + (item.license_version ? " " + item.license_version : "") : code === "cc0" ? "CC0" : "Public Domain";
+      return { bytes, mime, needsCredit: code === "by", credit: { creator: String(item.creator || "").slice(0, 80), license, source: String(item.foreign_landing_url || item.url || "").slice(0, 300) } as Credit };
+    } catch (_) { /* try the next result */ }
+  }
+  throw Object.assign(new Error("no stock photo for " + query), { status: 404 });
+}
+
 async function upload(req: Request, userId: string, name: string, bytes: Uint8Array, mime: string) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const ext = mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : "png";
@@ -194,7 +225,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   if (limited(userId)) return json({ error: "נוצרו יותר מדי תמונות בזמן קצר. נסה שוב בעוד כמה דקות.", code: "RATE_LIMITED" }, 429, { "Retry-After": "300" });
 
   const apiKey = Deno.env.get("gemini_api_key") || "";
-  if (!apiKey && !hasCloudflareImages()) return json({ error: "יצירת תמונות אינה מוגדרת בשרת (חסרים CF_ACCOUNT_ID ו-CF_AI_TOKEN או gemini_api_key).", code: "AI_NOT_CONFIGURED" }, 503);
+  // No AI image engine configured is not fatal: the stock-photo fallback below still fills the site.
 
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json({ error: "Invalid JSON request.", code: "INVALID_JSON" }, 400); }
@@ -221,12 +252,27 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     if (r.status === "fulfilled") images[r.value[0]] = r.value[1];
     else { lastStatus = (r.reason as any)?.status || 500; console.warn("site image failed", String((r.reason as Error)?.message || r.reason).slice(0, 300)); }
   }
-  if (Object.keys(images).length < SLOTS.length) refundQuota(charge, SLOTS.length - Object.keys(images).length);
+  // Any slot the AI could not fill gets a real stock photo, so a website is never left without pictures.
+  const credits: Record<string, Credit> = {};
+  const missing = SLOTS.filter((slot) => !images[slot.key]);
+  if (missing.length) {
+    const words = bounded(input.keywords, 60).replace(/[^A-Za-z ,-]/g, " ").trim() || keywordsFrom(bounded(prompts.hero, 420)) || keywordsFrom(brief) || "small business";
+    const used = new Set<string>();
+    for (const slot of missing) {
+      try {
+        const photo = await stockPhoto(words, slot.ratio, used).catch(() => stockPhoto(words.split(" ").slice(0, 2).join(" "), slot.ratio, used));
+        images[slot.key] = await upload(req, userId, slot.key + "-stock", photo.bytes, photo.mime);
+        if (photo.needsCredit) credits[slot.key] = photo.credit;
+      } catch (error) { console.warn("stock photo failed", slot.key, String((error as Error)?.message || error).slice(0, 200)); }
+    }
+  }
+  const aiMade = SLOTS.length - missing.length;
+  if (aiMade < SLOTS.length) refundQuota(charge, SLOTS.length - aiMade);
   charge.kind = ""; // refunds handled above
   if (!Object.keys(images).length) {
     if (lastStatus === 429) return json({ error: "מכסת יצירת התמונות מלאה כרגע. האתר נוצר בלי תמונות; נסה שוב מאוחר יותר.", code: "AI_RATE_LIMIT" }, 429, { "Retry-After": "60" });
     if (lastStatus === 400 || lastStatus === 404) return json({ error: "מודל יצירת התמונות אינו זמין למפתח הנוכחי. בדוק גישה וחיוב ב-Google AI Studio.", code: "IMAGE_MODEL_UNAVAILABLE" }, 503);
     return json({ error: "לא הצלחנו ליצור תמונות לאתר כרגע. האתר נוצר; אפשר לנסות שוב או להוסיף תמונה משלך.", code: "IMAGES_FAILED" }, 502);
   }
-  return json({ images, partial: Object.keys(images).length < SLOTS.length });
+  return json({ images, credits, stock: missing.map((m) => m.key).filter((k) => images[k]), partial: Object.keys(images).length < SLOTS.length });
 }

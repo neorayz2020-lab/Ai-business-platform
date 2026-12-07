@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0e14">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png">
@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="NovaBuild">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="description" content="NovaBuild AI — סביבת עבודה חכמה לבניית אתרים, שיווק, קידום בגוגל וניהול העסק במקום אחד.">
   <meta property="og:title" content="NovaBuild AI — בונים את העסק הבא שלך">
   <meta property="og:description" content="מתארים את הרעיון ומתחילים לבנות אתר. כלים לעסק במקום אחד.">
@@ -32,8 +32,21 @@
   <link rel="stylesheet" href="social-benchmarks.css">
   <link rel="stylesheet" href="polish.css">
   <link rel="stylesheet" href="theme-pro.css">
+  <link rel="stylesheet" href="motion.css">
 </head>
 <body>
+  <!-- Opening screen: the NovaBuild mark draws itself, glows, then fades into the sign-in screen (splash.js removes it). -->
+  <div id="nbSplash" class="nb-splash" aria-hidden="true">
+    <div class="nb-splash-inner">
+      <svg class="nb-splash-mark" viewBox="60 60 392 392" width="132" height="132" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="nbSplashGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e7bd"/><stop offset=".5" stop-color="#e2c27c"/><stop offset="1" stop-color="#b8893f"/></linearGradient></defs>
+        <ellipse class="nb-splash-orbit" cx="256" cy="256" rx="178" ry="70" fill="none" stroke="url(#nbSplashGold)" stroke-width="9" stroke-linecap="round" transform="rotate(-28 256 256)" pathLength="100"/>
+        <path class="nb-splash-star" d="M256 92 C268 190 322 244 420 256 C322 268 268 322 256 420 C244 322 190 268 92 256 C190 244 244 190 256 92 Z" fill="url(#nbSplashGold)"/>
+        <path class="nb-splash-spark" d="M372 120 C376 146 390 160 416 164 C390 168 376 182 372 208 C368 182 354 168 328 164 C354 160 368 146 372 120 Z" fill="#f6e7bd"/>
+      </svg>
+      <div class="nb-splash-word" translate="no">NovaBuild <span>AI</span></div>
+    </div>
+  </div>
   <a class="skip-link" href="#content">Skip to main content</a>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
@@ -407,6 +420,7 @@
     </main>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="splash.js"></script>
   <script src="config.js"></script><script src="error-monitor.js"></script>
   <script src="site-luxe.js"></script><script src="site-themes.js"></script>
   <script src="app.js"></script>

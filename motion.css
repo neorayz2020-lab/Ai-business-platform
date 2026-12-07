@@ -1,0 +1,56 @@
+/* ===== NovaBuild motion layer: makes the app feel alive without getting in the way =====
+   Opening splash, page entrances, staggered cards, a soft moving glow and gentle button shine.
+   Everything is switched off for people who ask their device for reduced motion. */
+
+/* ---------- Opening splash ---------- */
+.nb-splash{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:radial-gradient(ellipse 70% 50% at 50% 45%,rgba(212,175,106,.16),transparent 65%),#0b0e14;transition:opacity .55s ease,visibility .55s ease;animation:nbSplashAutoHide 0s linear 2.4s forwards}
+.nb-splash.nb-splash-out{opacity:0;visibility:hidden}
+@keyframes nbSplashAutoHide{to{opacity:0;visibility:hidden;pointer-events:none}}
+.nb-splash-inner{display:grid;justify-items:center;gap:18px}
+.nb-splash-mark{overflow:visible;filter:drop-shadow(0 0 0 rgba(226,194,124,0));animation:nbGlow 1.6s ease .35s both}
+.nb-splash-orbit{stroke-dasharray:100;stroke-dashoffset:100;opacity:.75;animation:nbDraw 1s cubic-bezier(.6,.1,.2,1) .05s forwards}
+.nb-splash-star{transform-origin:256px 256px;transform:scale(.2) rotate(-90deg);opacity:0;animation:nbStar .9s cubic-bezier(.2,1.4,.4,1) .25s forwards}
+.nb-splash-spark{transform-origin:372px 164px;transform:scale(0);opacity:0;animation:nbSpark .7s ease .85s forwards}
+.nb-splash-word{font:800 26px/1 'Heebo','Rubik',system-ui,sans-serif;letter-spacing:-.02em;color:#f4f6fa;opacity:0;transform:translateY(10px);animation:nbWord .6s ease .7s forwards}
+.nb-splash-word span{background:linear-gradient(100deg,#f6e7bd,#c9a45c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+@keyframes nbDraw{to{stroke-dashoffset:0}}
+@keyframes nbStar{to{transform:scale(1) rotate(0);opacity:1}}
+@keyframes nbSpark{0%{transform:scale(0);opacity:0}60%{transform:scale(1.35);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes nbWord{to{opacity:1;transform:none}}
+@keyframes nbGlow{0%{filter:drop-shadow(0 0 0 rgba(226,194,124,0))}55%{filter:drop-shadow(0 0 28px rgba(226,194,124,.55))}100%{filter:drop-shadow(0 0 12px rgba(226,194,124,.25))}}
+
+/* ---------- Page entrances: each screen slides in, its cards follow one after another ---------- */
+html body .view.active{animation:nbViewIn .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes nbViewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+html body .view.active :is(.panel,.tool-card,.sx-bot,.cn-card,.metric,.hd-kpi,.pricing-card){animation:nbCardIn .55s cubic-bezier(.2,.7,.2,1) both}
+html body .view.active :is(.panel,.tool-card,.sx-bot,.cn-card,.metric,.hd-kpi,.pricing-card):nth-child(2){animation-delay:.06s}
+html body .view.active :is(.panel,.tool-card,.sx-bot,.cn-card,.metric,.hd-kpi,.pricing-card):nth-child(3){animation-delay:.12s}
+html body .view.active :is(.panel,.tool-card,.sx-bot,.cn-card,.metric,.hd-kpi,.pricing-card):nth-child(4){animation-delay:.18s}
+html body .view.active :is(.panel,.tool-card,.sx-bot,.cn-card,.metric,.hd-kpi,.pricing-card):nth-child(n+5){animation-delay:.24s}
+@keyframes nbCardIn{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+
+/* Sign-in card rises in after the splash */
+html body .welcome-gate .gate-card{animation:nbCardIn .7s cubic-bezier(.2,.7,.2,1) .15s both}
+
+/* ---------- A slow, living gold glow behind the hero ---------- */
+html body .sx-hero{position:relative;overflow:hidden}
+html body .sx-hero:before{content:"";position:absolute;width:520px;height:520px;inset:-180px -160px auto auto;border-radius:50%;background:radial-gradient(circle,rgba(212,175,106,.16),transparent 65%);animation:nbDrift 14s ease-in-out infinite alternate;pointer-events:none}
+html[dir="rtl"] body .sx-hero:before{inset:-180px auto auto -160px}
+@keyframes nbDrift{to{transform:translate(-90px,70px) scale(1.15)}}
+html body .sx-hero > *{position:relative}
+
+/* ---------- Buttons: a soft shine passes over the main button ---------- */
+html body .primary{position:relative;overflow:hidden;transition:transform .15s ease,box-shadow .2s ease!important}
+html body .primary:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-120%);animation:nbShine 5.5s ease-in-out 2.5s infinite;pointer-events:none}
+@keyframes nbShine{0%,72%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+html body :is(.primary,.secondary,.sx-chip,.nav-item):active{transform:scale(.97)!important}
+
+/* ---------- The assistant button breathes gently so people notice it ---------- */
+html body #nb-help-launcher{animation:nbBreathe 3.2s ease-in-out 3s infinite}
+@keyframes nbBreathe{0%,100%{box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 0 0 rgba(212,175,106,.35)}50%{box-shadow:0 12px 30px rgba(0,0,0,.45),0 0 0 10px rgba(212,175,106,0)}}
+
+/* ---------- Respect "reduce motion" ---------- */
+@media (prefers-reduced-motion: reduce){
+  html body .view.active,html body .view.active *,html body .sx-hero:before,html body .primary:after,html body #nb-help-launcher,html body .welcome-gate .gate-card{animation:none!important}
+  .nb-splash *{animation-duration:.01ms!important;animation-delay:0s!important}
+}

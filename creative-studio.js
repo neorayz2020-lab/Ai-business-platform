@@ -33,7 +33,7 @@
       b.setAttribute('aria-checked', String(i === chosen));
       b.setAttribute('aria-label', 'הצעה ' + (i + 1));
       const img = document.createElement('img');
-      img.src = v.img.src; img.alt = '';
+      img.src = v.img.src || v.img.toDataURL('image/png'); img.alt = '';
       b.append(img);
       b.addEventListener('click', () => { chosen = i; sourceImage = v.img; lastMime = v.mime; paintVariants(); renderComposition(); });
       variantsBox.append(b);
@@ -73,6 +73,42 @@
     c.naturalWidth = w; c.naturalHeight = h;
     return c;
   }
+  // Logo concepts drawn in code: used when no AI image engine can answer, so the owner still gets 4 real choices.
+  const LOGO_PALETTES = {
+    'dark blue and violet': ['#f4f2ff', '#3b2f8f', '#7a6cf0'], 'black and gold': ['#0f0f12', '#d4af6a', '#f3e2b5'],
+    'white and charcoal': ['#ffffff', '#23262d', '#6b7280'], 'emerald and cream': ['#f6f1e4', '#0f5a43', '#3f8f6f'],
+    'warm earth tones': ['#f5ede3', '#8a4b2a', '#c07a4a'], 'vivid colorful': ['#fff8f0', '#e2366b', '#ff9f1c']
+  };
+  function initialsOf(name) {
+    const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+    const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] || 'N').slice(0, 2);
+    return /[a-z]/i.test(letters) ? letters.toUpperCase() : letters;
+  }
+  function logoConcept(i, name, paletteKey) {
+    const [bg, main, accent] = LOGO_PALETTES[paletteKey] || LOGO_PALETTES['black and gold'];
+    const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, S, S);
+    const ini = initialsOf(name), cx = S / 2, cy = S / 2;
+    const letters = (size, color, font = '800 ' + size + 'px "Heebo","Rubik",Arial,sans-serif') => { g.fillStyle = color; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = /[\u0590-\u05ff]/.test(ini) ? 'rtl' : 'ltr'; g.fillText(ini, cx, cy + size * .04); };
+    if (i === 0) { // ring monogram
+      g.strokeStyle = main; g.lineWidth = 26; g.beginPath(); g.arc(cx, cy, 300, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = accent; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, 250, 0, Math.PI * 2); g.stroke();
+      letters(ini.length > 1 ? 230 : 300, main, '700 ' + (ini.length > 1 ? 230 : 300) + 'px Georgia,"Frank Ruhl Libre",serif');
+    } else if (i === 1) { // solid tile
+      const grad = g.createLinearGradient(212, 212, 812, 812); grad.addColorStop(0, accent); grad.addColorStop(1, main);
+      g.fillStyle = grad; roundedRect(g, 212, 212, 600, 600, 140); g.fill();
+      letters(ini.length > 1 ? 250 : 320, bg);
+    } else if (i === 2) { // diamond outline
+      g.save(); g.translate(cx, cy); g.rotate(Math.PI / 4); g.strokeStyle = main; g.lineWidth = 22; roundedRect(g, -250, -250, 500, 500, 40); g.stroke(); g.restore();
+      g.fillStyle = accent; g.beginPath(); g.arc(cx, cy - 395, 22, 0, Math.PI * 2); g.fill();
+      letters(ini.length > 1 ? 200 : 260, main);
+    } else { // spark + orbit, like a premium star mark
+      g.save(); g.translate(cx, cy); g.rotate(-0.5); g.strokeStyle = accent; g.lineWidth = 14; g.globalAlpha = .7; g.beginPath(); g.ellipse(0, 0, 360, 140, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+      g.fillStyle = main; g.beginPath(); g.moveTo(cx, cy - 330); g.bezierCurveTo(cx + 25, cy - 120, cx + 120, cy - 25, cx + 330, cy); g.bezierCurveTo(cx + 120, cy + 25, cx + 25, cy + 120, cx, cy + 330); g.bezierCurveTo(cx - 25, cy + 120, cx - 120, cy + 25, cx - 330, cy); g.bezierCurveTo(cx - 120, cy - 25, cx - 25, cy - 120, cx, cy - 330); g.fill();
+    }
+    c.naturalWidth = S; c.naturalHeight = S; c.isLogoMark = true;
+    return c;
+  }
   function roundedRect(context, x, y, w, h, r) {
     context.beginPath(); context.moveTo(x+r,y); context.arcTo(x+w,y,x+w,y+h,r); context.arcTo(x+w,y+h,x,y+h,r); context.arcTo(x,y+h,x,y,r); context.arcTo(x,y,x+w,y,r); context.closePath();
   }
@@ -109,7 +145,7 @@
     const dims = format === '1:1' ? [1080,1080] : format === '9:16' ? [1080,1920] : format === '16:9' ? [1920,1080] : [1080,1350];
     canvas.width = dims[0]; canvas.height = dims[1];
     const w = canvas.width, h = canvas.height;
-    if (mode === 'logo' && !(sourceImage instanceof HTMLCanvasElement)) { renderLogo(w, h); return; }
+    if (mode === 'logo' && (!(sourceImage instanceof HTMLCanvasElement) || sourceImage.isLogoMark)) { renderLogo(w, h); return; }
     coverImage(sourceImage, canvas.width, canvas.height);
     const palette = value('creativePalette');
     const gradient = ctx.createLinearGradient(0, h * (mode === 'logo' ? .35 : .25), 0, h);
@@ -208,8 +244,14 @@
         : 'העיצוב מוכן. אפשר לערוך את הטקסט ולהוריד קובץ PNG.');
     } catch (error) {
       const msg = error?.message || '';
-      if (/מכסת|quota|rate|עמוס|לא זמין|AI_/i.test(msg)) {
+      if (/מכסת|quota|rate|עמוס|לא זמין|לא מחובר|מנוע|AI_|IMAGE_|התחבר למנוע/i.test(msg) || (modeInput.value === 'logo' && !/להתחבר לחשבון|חשבון חינמי/.test(msg))) {
         // Image AI unavailable (e.g. Google free-tier image quota is 0): still deliver a designed result without an AI picture.
+        if (mode === 'logo') {
+          variants = [0, 1, 2, 3].map(i => ({ img: logoConcept(i, value('creativeBusiness'), value('creativePalette')), mime: 'image/png' }));
+          chosen = 0; sourceImage = variants[0].img; lastMime = 'image/png'; paintVariants(); renderComposition();
+          setStatus('מנוע התמונות של ה-AI לא זמין כרגע, אז עיצבתי 4 לוגואים מקצועיים לפי שם העסק והצבעים שבחרת. לחץ על הצעה כדי לבחור.');
+          return;
+        }
         sourceImage = makeBackdrop(1080, 1350, value('creativePalette') + value('creativeBusiness'));
         lastMime = 'image/png'; variants = []; paintVariants();
         renderComposition();

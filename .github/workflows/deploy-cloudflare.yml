@@ -26,6 +26,7 @@ jobs:
           node --check supabase-auth.js
           node --check agents.js
           node --check i18n-he-en.js
+          node --check splash.js
           node --check i18n.js
           node --check help-bot.js
           node --check friendly-mode.js
@@ -56,7 +57,7 @@ jobs:
       - name: Check deployable files
         run: |
           set -eu
-          for f in index.html styles.css config.js app.js supabase-auth.js agents.js i18n.js i18n-he-en.js theme-pro.css help-bot.js friendly-mode.js creative-studio.js system-check.js social-connect.js builder-simple.js growth-hub.js site-themes.js site-luxe.js error-monitor.js admin.js account-delete.js accessibility.html welcome-gate.js manifest.webmanifest icons/apple-touch-icon.png icons/icon-192.png icons/icon-512.png simple-start.js ad-strategist.js home-dashboard.js publish-site.js help-bot.css i18n.css friendly-mode.css creative-studio.css _headers wrangler.toml .assetsignore; do
+          for f in index.html styles.css config.js app.js supabase-auth.js agents.js i18n.js i18n-he-en.js theme-pro.css motion.css splash.js help-bot.js friendly-mode.js creative-studio.js system-check.js social-connect.js builder-simple.js growth-hub.js site-themes.js site-luxe.js error-monitor.js admin.js account-delete.js accessibility.html welcome-gate.js manifest.webmanifest icons/apple-touch-icon.png icons/icon-192.png icons/icon-512.png simple-start.js ad-strategist.js home-dashboard.js publish-site.js help-bot.css i18n.css friendly-mode.css creative-studio.css _headers wrangler.toml .assetsignore; do
             test -s "$f" || { echo "::error::Missing or empty $f"; exit 1; }
           done
           grep -q 'directory = "."' wrangler.toml

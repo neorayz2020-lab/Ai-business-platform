@@ -82,7 +82,8 @@
         el('button', { type: 'button', class: 'gate-lang-btn', 'data-set-lang': 'en', lang: 'en', translate: 'no', text: 'English' }))),
     ));
   document.body.append(gate); document.body.classList.add('gate-open');
-  setTimeout(() => email.focus(), 100);
+  // Start at the top (logo + headline). Only desktop gets the cursor in the email field; on a phone it would scroll the page down.
+  if (!window.matchMedia?.('(pointer: coarse)').matches) setTimeout(() => email.focus({ preventScroll: true }), 100);
 
   // Mirror results from the shared sign-in code and close once signed in.
   const mo = new MutationObserver(() => { const [t, k] = translate(accountMessage()?.textContent); if (t && !/^Checking backend/i.test(t)) say(t, k); });
