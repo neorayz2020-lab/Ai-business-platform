@@ -47,7 +47,7 @@ If either secret is absent, the workflow deliberately skips deployment and emits
 
 ## Important limitations
 
-This remains a prototype, not a fully autonomous production platform. Official OAuth/API connections for Meta, Google Ads, TikTok, WhatsApp Business, Google Search Console, Apple App Store, and Google Play are not configured. The Ads Autopilot does not adjust budgets, launch campaigns, or access live performance. Billing is not active. The agent command center still has limited planning/scaffolding rather than a persistent autonomous task queue. Saved website drafts do not yet have a full browser library view. Generated creative assets are not yet saved to a persistent media library.
+This remains a prototype, not a fully autonomous production platform. Official OAuth/API connections for Meta, Google Ads, TikTok, WhatsApp Business, Google Search Console, Apple App Store, and Google Play are not configured. The Ads Autopilot does not adjust budgets, launch campaigns, or access live performance. Billing is not active. The agent command center still has limited planning/scaffolding rather than a persistent autonomous task queue. Saved website drafts are listed in “My websites” and can be reopened or deleted; uploaded website photos are stored in the user's media folder. Creative Studio-generated logo/ad assets are not yet automatically saved to a persistent media library.
 
 Before public launch, verify signup/sign-in, reset password, website generation, creative generation, download behavior, mobile layouts, RLS policies, error handling, model quotas, privacy disclosures, and Cloudflare deployment. Production integrations need least-privilege credentials, user consent, audit logs, spend limits, and approval gates for consequential actions.
 
