@@ -345,7 +345,7 @@ liveEditIds.forEach(id => {
     previewEditTimer = setTimeout(() => {
       previewEditTimer = null;
       generateWebsite(true);
-      if (currentProjectId) autoSaveProject(900);
+      if (window.NovaBuildAuth?.getCurrentUser?.()) autoSaveProject(900);
     }, 260);
   });
   field.addEventListener('change', () => {
