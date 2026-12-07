@@ -90,23 +90,23 @@
   async function authenticate(mode) {
     if (!client) return;
     const emailValue = email.value.trim(), passwordValue = password.value;
-    if (!emailValue || passwordValue.length < 8) { setMessage('Enter your email and a password of at least 8 characters.', true); return; }
+    if (!emailValue || passwordValue.length < 8) { setMessage('כתוב כתובת מייל וסיסמה של לפחות 8 תווים.', true); return; }
     setBusy(true);
     try {
       const result = mode === 'signup'
         ? await client.auth.signUp({email: emailValue, password: passwordValue, options: {emailRedirectTo: window.location.origin}})
         : await client.auth.signInWithPassword({email: emailValue, password: passwordValue});
       if (result.error) throw result.error;
-      if (mode === 'signup' && !result.data.session) setMessage('Account request received. Check your email to confirm the account, then sign in.');
-      else { currentUser = result.data.user || result.data.session?.user || null; setMessage(mode === 'signup' ? 'Account created.' : 'Signed in successfully.'); }
+      if (mode === 'signup' && !result.data.session) setMessage('שלחנו לך מייל אישור. אשר אותו (בדוק גם בספאם) ואז התחבר.');
+      else { currentUser = result.data.user || result.data.session?.user || null; setMessage(mode === 'signup' ? 'החשבון נוצר.' : 'התחברת בהצלחה.'); }
       password.value = '';
       await loadSession();
-    } catch (error) { setMessage(error?.message || 'Authentication failed. Check your project settings.', true); }
+    } catch (error) { setMessage(error?.message || 'ההתחברות נכשלה. נסה שוב.', true); }
     finally { setBusy(false); }
   }
   async function saveLatestPlan() {
     if (!client || !currentUser || !latestPlan) return;
-    savePlanButton.disabled = true; savePlanStatus.textContent = 'Saving…';
+    savePlanButton.disabled = true; savePlanStatus.textContent = 'שומר…';
     try {
       const { data: run, error: runError } = await client.from('agent_runs').insert({
         user_id: currentUser.id, goal: document.getElementById('agentGoal').value.trim(),
@@ -123,8 +123,8 @@
       }));
       const { error: taskError } = await client.from('agent_tasks').insert(rows);
       if (taskError) { await client.from('agent_runs').delete().eq('id', run.id); throw taskError; }
-      savePlanStatus.textContent = 'Plan saved to your account.';
-    } catch (error) { savePlanStatus.textContent = 'Could not save plan: ' + (error?.message || 'unknown error'); }
+      savePlanStatus.textContent = 'התוכנית נשמרה בחשבון שלך.';
+    } catch (error) { savePlanStatus.textContent = 'לא הצלחנו לשמור את התוכנית: ' + (error?.message || 'שגיאה לא ידועה'); }
     finally { savePlanButton.disabled = false; }
   }
   if (saveNewPassword) saveNewPassword.addEventListener('click', async () => {
@@ -169,7 +169,7 @@
     setLatestPlan(plan) {
       latestPlan = plan;
       if (savePlanButton) savePlanButton.disabled = !currentUser || !latestPlan;
-      if (savePlanStatus) savePlanStatus.textContent = currentUser ? 'You can save this plan to your account.' : 'Sign in to save plans to your account.';
+      if (savePlanStatus) savePlanStatus.textContent = currentUser ? 'אפשר לשמור את התוכנית בחשבון שלך.' : 'התחבר כדי לשמור תוכניות בחשבון.';
     },
     isConfigured: () => Boolean(client),
     getClient: () => client,
@@ -202,21 +202,21 @@
       if (!currentUser) throw new Error('Sign in to save this website to your account.');
       const record = {
         user_id: currentUser.id,
-        name: String(payload.name || 'Untitled website').trim().slice(0, 120) || 'Untitled website',
+        name: String(payload.name || 'אתר ללא שם').trim().slice(0, 120) || 'אתר ללא שם',
         site_type: String(payload.siteType || 'Business website').slice(0, 60),
         brief: String(payload.brief || '').slice(0, 1800),
         contact_url: String(payload.contactUrl || '').slice(0, 500),
         settings: payload.settings || {},
         html: String(payload.html || '').slice(0, 500000)
       };
-      if (!record.brief || !record.html) throw new Error('Generate a website draft before saving.');
+      if (!record.brief || !record.html) throw new Error('צור קודם טיוטת אתר ואז שמור.');
       // Reopened project: update it instead of creating a duplicate (RLS limits this to the owner's rows).
       const id = typeof payload.id === 'string' && /^[0-9a-f-]{36}$/i.test(payload.id) ? payload.id : '';
       const query = id
         ? client.from('website_projects').update({ ...record, updated_at: new Date().toISOString() }).eq('id', id).select('id').single()
         : client.from('website_projects').insert(record).select('id').single();
       const { data, error } = await query;
-      if (error) throw new Error(error.message || 'Could not save the website.');
+      if (error) throw new Error(error.message || 'לא הצלחנו לשמור את האתר.');
       return data;
     },
     async listWebsiteProjects() {
@@ -345,6 +345,7 @@
     client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
       auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}
     });
+    setMessage(''); // replaces the "Checking backend configuration…" placeholder
     client.auth.onAuthStateChange((event, session) => {
       currentUser = session?.user || null;
       if (event === 'PASSWORD_RECOVERY') passwordRecoveryMode = true;
@@ -353,6 +354,6 @@
       else Promise.all([loadBusinessProfile(), loadSubscription()]).catch(error => setMessage(error.message || 'Could not load account data.', true));
       refreshControls();
     });
-  } else setMessage('Supabase is not configured yet. Follow SUPABASE_SETUP.md to create the project and set the public URL/key.');
+  } else setMessage('שירות החשבונות לא זמין כרגע. נסה לרענן את העמוד.');
   loadSession();
 })();
