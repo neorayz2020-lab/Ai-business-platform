@@ -54,25 +54,28 @@
       <div class="workspace-label">WORKSPACE</div>
       <nav class="nav" aria-label="Main navigation">
         <button class="nav-item active" data-view="overview"><span>◫</span> דף הבית</button>
-        <button class="nav-item" data-view="journey"><span>★</span> My journey</button>
-        <button class="nav-item" data-view="adstrategy"><span>◈</span> אסטרטג פרסום <em>AI</em></button>
-        <button class="nav-item" data-view="builder"><span>✳</span> Website builder <em>AI</em></button>
-        <button class="nav-item" data-view="creative"><span>✦</span> AI Design Studio <em>AI</em></button>
-        <button class="nav-item" data-view="crm"><span>♙</span> Leads & CRM</button>
-        <button class="nav-item" data-view="account"><span>○</span> חשבון והתחברות</button>
-        <button class="nav-item" data-view="connections"><span>⛓</span> חיבור רשתות חברתיות</button>
-        <div class="nav-more"><div class="nav-group-label">כלים נוספים</div>
-          <button class="nav-item" data-view="agents"><span>✦</span> צוות AI <em>AI</em></button>
-          <button class="nav-item" data-view="profile"><span>▤</span> פרופיל העסק</button>
-          <button class="nav-item" data-view="marketing"><span>◉</span> Marketing studio</button>
-          <button class="nav-item" data-view="growth"><span>◎</span> Marketing AI</button>
-          <button class="nav-item" data-view="leadbot"><span>✉</span> Lead & WhatsApp AI</button>
-          <button class="nav-item" data-view="seo"><span>⌕</span> Google & SEO</button>
-          <button class="nav-item" hidden data-pilot-hidden data-view="ads" data-pro-feature="ads"><span>↗</span> Ads Autopilot <em class="soon">PRO</em></button>
-          <button class="nav-item" hidden data-pilot-hidden data-view="store"><span>▣</span> Online store</button>
-          <button class="nav-item" data-view="security"><span>盾</span> Security AI</button>
-          <button class="nav-item" data-view="pricing"><span>₪</span> חבילות ומנוי</button>
-          <button class="nav-item" hidden data-pilot-hidden data-view="publish" data-pro-feature="publishing"><span>▤</span> פרסום אפליקציות <em class="soon">PRO</em></button>
+        <button class="nav-item nav-star" data-view="promote"><span>◈</span> קידום ומימון <em>AI</em></button>
+        <button class="nav-item" data-view="builder"><span>✳</span> בונה אתרים <em>AI</em></button>
+        <button class="nav-item" data-view="creative"><span>✦</span> סטודיו תוכן <em>AI</em></button>
+        <button class="nav-item" data-view="crm"><span>♙</span> לקוחות ולידים</button>
+        <button class="nav-item" data-view="account"><span>○</span> העסק שלי</button>
+        <div class="nav-more"></div>
+        <!-- Older screens, folded into the 6 main ones (layout.js). Kept hidden so existing links keep working. -->
+        <div class="nav-legacy" hidden>
+          <button class="nav-item" hidden data-view="journey">My journey</button>
+          <button class="nav-item" hidden data-view="adstrategy">אסטרטג פרסום</button>
+          <button class="nav-item" hidden data-view="connections">חיבור רשתות חברתיות</button>
+          <button class="nav-item" hidden data-view="agents">צוות AI</button>
+          <button class="nav-item" hidden data-view="profile">פרופיל העסק</button>
+          <button class="nav-item" hidden data-view="marketing">Marketing studio</button>
+          <button class="nav-item" hidden data-view="growth">Marketing AI</button>
+          <button class="nav-item" hidden data-view="leadbot">Lead & WhatsApp AI</button>
+          <button class="nav-item" hidden data-view="seo">Google & SEO</button>
+          <button class="nav-item" hidden data-view="ads">Ads Autopilot</button>
+          <button class="nav-item" hidden data-view="store">Online store</button>
+          <button class="nav-item" hidden data-view="security">Security AI</button>
+          <button class="nav-item" hidden data-view="pricing">חבילות ומנוי</button>
+          <button class="nav-item" hidden data-view="publish">פרסום אפליקציות</button>
         </div>
       </nav>
       <div class="sidebar-bottom"><div class="help-icon">?</div><div><strong>Need a hand?</strong><small>Your AI business guide</small></div><button class="icon-button" aria-label="Help" data-view="builder">↗</button></div>
@@ -377,7 +380,8 @@
           </div>
         <div class="panel hidden" id="systemCheckPanel" hidden><div class="section-heading"><div><h3>System check</h3></div></div><div id="systemCheck"></div></div></section>
         
-<section class="view" id="view-connections">
+<section class="view" id="view-promote"><div id="promoteRoot"></div></section>
+        <section class="view" id="view-connections">
           <div class="page-heading"><div class="eyebrow">CONNECTIONS</div><h1>חיבור רשתות חברתיות</h1><p class="muted">חבר את הרשתות של העסק במקום אחד. החיבור רק דרך ההתחברות הרשמית של כל רשת, ושום דבר לא מתפרסם בלי האישור שלך.</p></div>
           <div class="cn-grid" id="cnGrid"></div>
           <div class="panel" id="socialConnectPanel"><div class="section-heading"><div><h3>חיבור רשתות חברתיות</h3></div><span class="tag">Meta רשמי</span></div><div id="socialConnect"></div></div>
@@ -439,9 +443,11 @@
   <script src="publish-site.js"></script>
   <script src="social-connect.js"></script>
   <script src="builder-simple.js"></script>
+  <script src="promote.js"></script>
   <script src="my-projects.js"></script>
   <script src="media-library.js"></script>
   <script src="system-check.js"></script><script src="account-delete.js"></script><script src="admin.js"></script>
   <script src="social-benchmarks.js"></script>
+  <script src="layout.js"></script>
 </body>
 </html>

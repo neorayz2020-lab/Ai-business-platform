@@ -178,6 +178,7 @@
     getPlan: () => activeSubscription?.plan_key || 'free',
     isPro: () => Boolean(activeSubscription && activeSubscription.status === 'active' && (!activeSubscription.current_period_end || new Date(activeSubscription.current_period_end).getTime() > Date.now())),
     async refreshSubscription() { return loadSubscription(); },
+    getBusinessProfileCached: () => businessProfile,
     async getBusinessProfile() {
       if (!currentUser) return null;
       if (businessProfile || profileLoadedFor === currentUser.id) return businessProfile;
