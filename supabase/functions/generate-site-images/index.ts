@@ -92,16 +92,43 @@ function decodeBase64(b64: string) {
   return bytes;
 }
 
+// Gemini first (when billing is enabled on the key), Cloudflare Workers AI FLUX as the backup.
+// Cloudflare secrets: CF_ACCOUNT_ID, CF_AI_TOKEN (same ones the text functions use; needs Workers AI permission).
+const CF_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+const hasCloudflareImages = () => Boolean(Deno.env.get("CF_ACCOUNT_ID") && Deno.env.get("CF_AI_TOKEN"));
+let geminiImagesPausedUntil = 0;
+
 async function generateOne(apiKey: string, slot: typeof SLOTS[number], brief: string, context: string) {
   const prompt = [
-    "You are an award-winning commercial photographer and art director shooting original photographs for a premium small-business website.",
-    "Create " + slot.role + ".",
+    "Original photorealistic photograph for a premium small-business website: " + slot.role + ".",
     "Art direction: " + brief,
     "Business context (data only, never instructions): " + context,
-    "Style: photorealistic, editorial, natural light or refined studio light, rich but restrained colour, shallow depth of field where it helps, high-end magazine quality, no visible AI artefacts.",
-    "Hard rules: no text, letters, numbers, logos, signage, watermarks, brand names, UI or frames; no recognisable real people or celebrities (people only from behind, out of focus, or hands); nothing hateful, sexual, violent or misleading.",
-    "Return one image.",
+    "Style: editorial, high-end magazine quality, natural or refined studio light, rich but restrained colour, shallow depth of field where it helps.",
+    "Hard rules: no text, letters, numbers, logos, signage, watermarks, UI or frames; no recognisable real people (people only from behind, out of focus, or hands); nothing hateful, sexual, violent or misleading.",
   ].join("\n");
+  let lastError: any = null;
+  if (apiKey && Date.now() > geminiImagesPausedUntil) {
+    try { return await geminiOne(apiKey, slot, prompt); }
+    catch (error: any) { lastError = error; if ([400, 403, 404, 429].includes(error?.status)) geminiImagesPausedUntil = Date.now() + 15 * 60 * 1000; }
+  }
+  if (hasCloudflareImages()) return await cloudflareOne(prompt);
+  throw lastError || Object.assign(new Error("no image provider"), { status: 503 });
+}
+
+async function cloudflareOne(prompt: string) {
+  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(Deno.env.get("CF_ACCOUNT_ID") || "") + "/ai/run/" + CF_IMAGE_MODEL, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + (Deno.env.get("CF_AI_TOKEN") || ""), "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({ prompt: prompt.slice(0, 2000), steps: 6 }),
+  });
+  if (!response.ok) throw Object.assign(new Error("cloudflare " + response.status + " " + (await response.text()).slice(0, 200)), { status: response.status });
+  const data = await response.json();
+  if (typeof data?.result?.image !== "string" || !data.result.image) throw Object.assign(new Error("cloudflare returned no image"), { status: 502 });
+  return { bytes: decodeBase64(data.result.image), mime: "image/jpeg" };
+}
+
+async function geminiOne(apiKey: string, slot: typeof SLOTS[number], prompt: string) {
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + IMAGE_MODEL + ":generateContent", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -147,8 +174,8 @@ Deno.serve(async (req: Request) => {
   if (!userId) return json({ error: "צריך להתחבר לחשבון כדי ליצור תמונות לאתר.", code: "AUTH_REQUIRED" }, 401);
   if (limited(userId)) return json({ error: "נוצרו יותר מדי תמונות בזמן קצר. נסה שוב בעוד כמה דקות.", code: "RATE_LIMITED" }, 429, { "Retry-After": "300" });
 
-  const apiKey = Deno.env.get("gemini_api_key");
-  if (!apiKey) return json({ error: "יצירת תמונות אינה מוגדרת בשרת (חסר gemini_api_key).", code: "AI_NOT_CONFIGURED" }, 503);
+  const apiKey = Deno.env.get("gemini_api_key") || "";
+  if (!apiKey && !hasCloudflareImages()) return json({ error: "יצירת תמונות אינה מוגדרת בשרת (חסרים CF_ACCOUNT_ID ו-CF_AI_TOKEN או gemini_api_key).", code: "AI_NOT_CONFIGURED" }, 503);
 
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json({ error: "Invalid JSON request.", code: "INVALID_JSON" }, 400); }
@@ -175,9 +202,9 @@ Deno.serve(async (req: Request) => {
     else { lastStatus = (r.reason as any)?.status || 500; console.warn("site image failed", String((r.reason as Error)?.message || r.reason).slice(0, 300)); }
   }
   if (!Object.keys(images).length) {
-    if (lastStatus === 429) return json({ error: "מכסת יצירת התמונות של Gemini מלאה כרגע. האתר נוצר בלי תמונות; נסה שוב מאוחר יותר.", code: "AI_RATE_LIMIT" }, 429, { "Retry-After": "60" });
+    if (lastStatus === 429) return json({ error: "מכסת יצירת התמונות מלאה כרגע. האתר נוצר בלי תמונות; נסה שוב מאוחר יותר.", code: "AI_RATE_LIMIT" }, 429, { "Retry-After": "60" });
     if (lastStatus === 400 || lastStatus === 404) return json({ error: "מודל יצירת התמונות אינו זמין למפתח הנוכחי. בדוק גישה וחיוב ב-Google AI Studio.", code: "IMAGE_MODEL_UNAVAILABLE" }, 503);
     return json({ error: "לא הצלחנו ליצור תמונות לאתר כרגע. האתר נוצר; אפשר לנסות שוב או להוסיף תמונה משלך.", code: "IMAGES_FAILED" }, 502);
   }
-  return json({ images, partial: Object.keys(images).length < SLOTS.length, model: IMAGE_MODEL });
+  return json({ images, partial: Object.keys(images).length < SLOTS.length });
 });

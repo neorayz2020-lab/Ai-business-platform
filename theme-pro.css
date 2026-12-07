@@ -1,0 +1,187 @@
+/* ===== NovaBuild Pro theme — dark graphite, gold accent =====
+   Loaded LAST (after polish.css). Replaces the light lavender layer with a dark, calm palette that
+   professionals know from their own tools (editors, analytics, ad managers): graphite surfaces,
+   high-contrast text, one gold brand accent and one blue for actions/links.
+   Every rule is prefixed with "html body" so it outranks the !important rules in polish.css. */
+:root{
+  --pro-bg:#0b0e14;          /* page */
+  --pro-surface:#11151d;     /* panels / cards */
+  --pro-raised:#171c26;      /* inputs, hover, nested cards */
+  --pro-line:#232a37;        /* borders */
+  --pro-line-strong:#323b4c;
+  --pro-text:#e8ebf1;        /* main text (AAA on surface) */
+  --pro-muted:#9aa3b5;       /* secondary text (AA on surface) */
+  --pro-faint:#6b7488;
+  --pro-gold:#d4af6a;        /* brand accent */
+  --pro-gold-strong:#e3c283;
+  --pro-blue:#5b8def;        /* links / focus */
+  --pro-good:#3fbf86;--pro-bad:#f07178;
+  --pro-radius:14px;
+  --pro-font:'Heebo','Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;
+  /* old variables used across the app, pointed at the new palette */
+  --bg:var(--pro-bg);--panel:var(--pro-surface);--panel2:var(--pro-raised);--line:var(--pro-line);
+  --text:var(--pro-text);--muted:var(--pro-muted);--purple:var(--pro-gold);--blue:var(--pro-blue);--accent:var(--pro-gold);
+  --nb-bg:var(--pro-bg);--nb-panel:var(--pro-surface);--nb-panel-raised:var(--pro-raised);--nb-border:var(--pro-line);
+  --nb-text:var(--pro-text);--nb-muted:var(--pro-muted);--nb-violet:var(--pro-gold);--nb-cyan:var(--pro-blue);
+  color-scheme:dark;
+}
+
+/* ---------- Base ---------- */
+html body,html{background:var(--pro-bg)!important;color:var(--pro-text)!important}
+html body{font-family:var(--pro-font)!important;background:radial-gradient(ellipse 60% 40% at 80% -10%,rgba(212,175,106,.06),transparent 60%),var(--pro-bg)!important}
+html body :is(h1,h2,h3,h4,h5,.page-heading h1,.sx-sec h2,.panel h3,.panel h4){color:#f4f6fa!important;font-family:var(--pro-font)!important;letter-spacing:-.02em}
+html body :is(p,.muted,.sx-lead,.fine-print,small){color:var(--pro-muted)!important}
+html body :is(td,li,.panel ol li,.panel ul li,label,dt,dd){color:var(--pro-text)!important}
+html body th{color:var(--pro-muted)!important;border-color:var(--pro-line)!important}
+html body td{border-color:var(--pro-line)!important}
+html body ::selection{background:rgba(212,175,106,.35);color:#fff}
+html body :is(a,.text-link,.card-link){color:var(--pro-gold-strong)!important}
+html body :is(.eyebrow,.sx-k,.sx-kicker,.nb-quickstart .nb-kicker){color:var(--pro-gold)!important}
+html body :where(input,select,textarea,button,a,[tabindex]):focus-visible{outline:2px solid var(--pro-blue)!important;outline-offset:2px}
+
+/* ---------- Shell: sidebar + top bar ---------- */
+html body .sidebar,html[dir="rtl"] body .sidebar{background:#090c11!important;border-color:var(--pro-line)!important;box-shadow:none!important}
+html body .sidebar .brand{color:#fff!important}
+html body .sidebar .brand small,html body .sidebar .workspace-label,html body .sidebar .nav-group-label{color:var(--pro-faint)!important}
+html body .sidebar .nav-item{color:#b5bccb!important;border-radius:10px!important}
+html body .sidebar .nav-item>span{color:var(--pro-faint)!important}
+html body .sidebar .nav-item:hover{background:var(--pro-raised)!important;border-color:transparent!important;color:#fff!important;transform:none!important}
+html body .sidebar .nav-item.active{background:linear-gradient(90deg,rgba(212,175,106,.14),rgba(212,175,106,.04))!important;border-color:rgba(212,175,106,.28)!important;color:#fff!important;box-shadow:inset 3px 0 var(--pro-gold)!important}
+html[dir="rtl"] body .sidebar .nav-item.active{box-shadow:inset -3px 0 var(--pro-gold)!important}
+html body .sidebar .nav-item.active>span{color:var(--pro-gold)!important}
+html body .sidebar .nav-item em{background:rgba(212,175,106,.14)!important;color:var(--pro-gold-strong)!important;border-color:rgba(212,175,106,.22)!important}
+html body .sidebar .sidebar-bottom{border-color:var(--pro-line)!important}
+html body .sidebar .help-icon{background:var(--pro-raised)!important;color:var(--pro-gold)!important;border-color:var(--pro-line)!important}
+html body .topbar{background:rgba(11,14,20,.88)!important;border-bottom:1px solid var(--pro-line)!important;box-shadow:none!important;backdrop-filter:blur(14px)}
+html body .breadcrumb{color:var(--pro-faint)!important}
+html body .breadcrumb strong{color:var(--pro-text)!important}
+html body .top-actions{color:var(--pro-muted)!important}
+html body .avatar{background:var(--pro-raised)!important;color:var(--pro-gold)!important;border-color:var(--pro-line-strong)!important}
+html body .mobile-menu{background:var(--pro-raised)!important;color:var(--pro-text)!important;border:1px solid var(--pro-line)!important}
+html body .footer{border-color:var(--pro-line)!important;color:var(--pro-faint)!important}
+
+/* ---------- Surfaces ---------- */
+html body :is(.panel,.metric,.tool-card,.agent-card,.sx-bot,.hd-card,.hd-kpi,.sx-work-item,.sx-steps div,.sales-prompt,.sx-hub,.hero-card,#nb-advanced-settings,.my-projects .mp-row,.media-library .ml-item,.admin-user,.sx-sites .sx-themes div){
+  background:var(--pro-surface)!important;border:1px solid var(--pro-line)!important;color:var(--pro-text)!important;box-shadow:0 1px 0 rgba(255,255,255,.02) inset,0 10px 30px rgba(0,0,0,.25)!important}
+html body .panel{border-radius:var(--pro-radius)!important}
+html body :is(.tool-card,.sx-bot):hover{border-color:rgba(212,175,106,.4)!important;box-shadow:0 14px 34px rgba(0,0,0,.35)!important}
+html body :is(.sx-bot h3,.my-projects .mp-info strong){color:#f4f6fa!important}
+html body .sx-bot:hover h3{color:var(--pro-gold-strong)!important}
+html body .sx-bot p{color:var(--pro-muted)!important}
+html body .sx-hero{background:radial-gradient(ellipse at 85% 0%,rgba(212,175,106,.10),transparent 45%),linear-gradient(160deg,#141922,#0f131a)!important;border:1px solid var(--pro-line)!important;box-shadow:0 24px 60px rgba(0,0,0,.35)!important}
+html body .sx-hero :is(h1,h1 span){color:#f6f7fa!important}
+html body .sx-hero h1 span{background:linear-gradient(100deg,#e9cf98,#c8a35e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+html body .sx-hero p,html body .sx-trust,html body .sx-fine,html body .sx-hero .simple-msg{color:var(--pro-muted)!important}
+html body .sx-trust i{background:var(--pro-line-strong)!important}
+html body .sx-cta{background:linear-gradient(135deg,#171c26,#11151d)!important;border:1px solid rgba(212,175,106,.25)!important;box-shadow:none!important}
+html body .sx-cta :is(h2,p){color:var(--pro-text)!important}
+html body .sx-steps b{background:rgba(212,175,106,.14)!important;color:var(--pro-gold)!important}
+html body :is(.sx-sec h2,.page-heading h1,.hd-head h3):after{background:linear-gradient(90deg,var(--pro-gold),transparent)!important}
+html[dir="rtl"] body :is(.sx-sec h2,.page-heading h1,.hd-head h3):after{background:linear-gradient(270deg,var(--pro-gold),transparent)!important}
+html body :is(.notice,.nb-friendly-tip){background:rgba(91,141,239,.08)!important;border:1px solid rgba(91,141,239,.25)!important;color:#c5d4f5!important}
+html body #view-builder .nb-quickstart{background:linear-gradient(160deg,#151a23,#10141b)!important;border-color:var(--pro-line)!important;box-shadow:none!important}
+html body .nb-quickstart :is(h2){color:#f4f6fa!important}
+html body .nb-quickstart p{color:var(--pro-muted)!important}
+html body #nb-advanced-settings>:is(summary,strong){color:var(--pro-text)!important}
+
+/* ---------- Chips / tags ---------- */
+html body :is(.sx-chip,.nb-quickstart .nb-example){background:var(--pro-raised)!important;border:1px solid var(--pro-line)!important;color:#cfd5e1!important}
+html body :is(.sx-chip,.nb-quickstart .nb-example):hover{border-color:rgba(212,175,106,.45)!important;color:#fff!important;background:#1c2230!important}
+html body .sx-tag{background:rgba(212,175,106,.12)!important;color:var(--pro-gold-strong)!important;border:1px solid rgba(212,175,106,.22)!important}
+html body .sx-tag.on{background:rgba(63,191,134,.12)!important;color:#7fdcb0!important;border-color:rgba(63,191,134,.25)!important}
+
+/* ---------- Buttons ---------- */
+html body .primary{background:linear-gradient(180deg,#dcb978,#c49a52)!important;border:1px solid #e2c285!important;color:#16120a!important;font-weight:700!important;box-shadow:0 6px 18px rgba(212,175,106,.18)!important;border-radius:11px!important}
+html body .primary:hover{background:linear-gradient(180deg,#e6c78a,#cfa65e)!important;box-shadow:0 8px 24px rgba(212,175,106,.26)!important}
+html body .primary:disabled{opacity:.55!important;box-shadow:none!important}
+html body .secondary{background:var(--pro-raised)!important;border:1px solid var(--pro-line-strong)!important;color:var(--pro-text)!important;border-radius:11px!important}
+html body .secondary:hover{background:#1e2431!important;border-color:#3d475b!important}
+
+/* ---------- Forms ---------- */
+html body :is(input,select,textarea){background:#0e1218!important;color:var(--pro-text)!important;border:1px solid var(--pro-line-strong)!important}
+html body :is(input,select,textarea):focus{border-color:var(--pro-gold)!important;box-shadow:0 0 0 3px rgba(212,175,106,.15)!important}
+html body :is(input,textarea)::placeholder{color:var(--pro-faint)!important}
+html body .nb-quickstart textarea{background:#0e1218!important;color:var(--pro-text)!important;border-color:var(--pro-line-strong)!important}
+html body select option{background:#11151d;color:var(--pro-text)}
+
+/* ---------- Design studio ---------- */
+html body .creative-mode-switch{background:#0e1218!important;border-color:var(--pro-line)!important}
+html body .creative-mode{color:var(--pro-muted)!important;background:transparent!important}
+html body .creative-mode.active{background:var(--pro-raised)!important;border-color:rgba(212,175,106,.45)!important;color:#fff!important}
+html body .creative-canvas-wrap{background:#0e1218!important;border-color:var(--pro-line-strong)!important}
+html body .creative-form label{color:var(--pro-text)!important}
+
+/* ---------- Lists / library ---------- */
+html body .my-projects .mp-info small{color:var(--pro-faint)!important}
+html body .media-library .ml-item img{background:#0e1218!important}
+html body .media-library :is(figcaption a,figcaption button){color:var(--pro-gold-strong)!important}
+
+/* ---------- One font family everywhere (the old layers mixed serif display headings with sans text) ---------- */
+html body :is(body,button,input,select,textarea,.nav-item,.primary,.secondary,.brand){font-family:var(--pro-font)!important}
+html body :is(h1,h2,h3,h4,.page-heading h1,.simple-start h2,.sales-hero h1,.sx-hero h1,.sx-sec h2,.sx-cta h2,.hd-head h3,.hd-kpi strong,.nb-quickstart h2,.welcome-gate h1,.welcome-gate #gateTitle){font-family:var(--pro-font)!important;font-weight:800!important;letter-spacing:-.025em!important}
+html body .sx-hero textarea,html body .sx-hub textarea{background:#0e1218!important;color:var(--pro-text)!important;border:1px solid rgba(212,175,106,.45)!important;box-shadow:none!important}
+
+/* ---------- Mobile (iPhone) ---------- */
+@media(max-width:680px){
+  html body .topbar{background:rgba(11,14,20,.94)!important;padding-top:env(safe-area-inset-top)!important;height:auto!important;min-height:58px}
+  html body .content{padding:16px 14px calc(96px + env(safe-area-inset-bottom))!important}
+  html body .panel{padding:16px!important;border-radius:12px!important}
+  html body :is(input,select,textarea){font-size:16px!important} /* stops iOS from zooming into fields */
+  html body :is(.primary,.secondary){min-height:46px}
+  html body .breadcrumb{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html body .creative-layout{grid-template-columns:1fr!important}
+  html body .creative-variants{grid-template-columns:repeat(4,minmax(0,1fr))}
+  html body .two-col,html body .tool-grid,html body .metric-grid{grid-template-columns:1fr!important}
+  html body table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
+@media(max-width:1050px){
+  html body .sidebar{padding-top:calc(18px + env(safe-area-inset-top))!important;padding-bottom:env(safe-area-inset-bottom)!important}
+}
+
+/* ---------- Sign-in screen: same graphite + gold language as the app ---------- */
+html body .welcome-gate{background:radial-gradient(ellipse at 85% 0%,rgba(212,175,106,.12),transparent 40%),linear-gradient(160deg,#0b0e14,#0f131a 60%,#0b0e14)!important}
+html body .welcome-gate .gate-card{background:linear-gradient(160deg,#141922,#0f131a)!important;border-color:var(--pro-line-strong)!important}
+html body .welcome-gate .gate-card:before{background:linear-gradient(90deg,transparent,var(--pro-gold),transparent)!important}
+html body .welcome-gate .gate-eyebrow{color:var(--pro-gold)!important}
+html body .welcome-gate .gate-form{background:#0e1218!important;border-color:var(--pro-line)!important}
+html body .welcome-gate .gate-form input{background:#0b0e14!important;border-color:var(--pro-line-strong)!important}
+html body .welcome-gate .gate-form input:focus{border-color:var(--pro-gold)!important;box-shadow:0 0 0 3px rgba(212,175,106,.15)!important}
+html body .welcome-gate .gate-actions .primary{background:linear-gradient(180deg,#dcb978,#c49a52)!important;border-color:#e2c285!important;color:#16120a!important}
+html body .welcome-gate .gate-actions .secondary{background:var(--pro-raised)!important;border-color:var(--pro-line-strong)!important;color:var(--pro-text)!important}
+html body .welcome-gate :is(.gate-link,.gate-legal a){color:var(--pro-gold-strong)!important}
+html body .welcome-gate .gate-points li:before{color:var(--pro-gold)!important}
+html body .welcome-gate .gp-chart i{background:linear-gradient(180deg,#e3c283,#a8833f)!important;box-shadow:none!important}
+html body .welcome-gate .gp-bar i{background:var(--pro-gold)!important}
+
+/* ---------- Leftover light boxes found by the contrast audit ---------- */
+html body :is(#accountPlanBox,#accountStatus,.pricing-card,.cn-card,.platform-publish-row,.trend-stat){background:var(--pro-surface)!important;border:1px solid var(--pro-line)!important;color:var(--pro-text)!important}
+html body .pricing-card.featured,html body .pricing-card:has(.pricing-featured-badge){border-color:rgba(212,175,106,.5)!important}
+html body .pricing-featured-badge{background:var(--pro-gold)!important;color:#16120a!important}
+html body .cn-ic{background:var(--pro-raised)!important;color:var(--pro-gold)!important;border:1px solid var(--pro-line-strong)}
+html body .cn-card em,html body span.tag{background:var(--pro-raised)!important;color:var(--pro-muted)!important;border:1px solid var(--pro-line)!important}
+html body .cn-live em{background:rgba(63,191,134,.14)!important;color:#7fdcb0!important}
+html body .cn-wait em{background:rgba(212,175,106,.12)!important;color:var(--pro-gold-strong)!important}
+html body .trend-legend-item.selected{background:var(--pro-raised)!important;color:var(--pro-text)!important;border-color:var(--pro-line-strong)!important}
+html body #nb-business-name,html body .nb-quickstart input{background:#0e1218!important;color:var(--pro-text)!important;border:1px solid var(--pro-line-strong)!important}
+html body .nb-q,html body .nb-q span{color:var(--pro-text)!important}
+html body .nb-q b{background:rgba(212,175,106,.16)!important;color:var(--pro-gold)!important}
+html body .creative-empty span{background:var(--pro-raised)!important;color:var(--pro-gold)!important}
+html body .creative-empty strong{color:var(--pro-text)!important}
+html body .creative-empty{color:var(--pro-muted)!important}
+html body :is(main,.main,.content) :is(strong,b):not(.good,.bad,.trend-down){color:#f4f6fa!important}
+html body .trend-status>strong{color:#7fdcb0!important}
+html body :is(.pricing-price,#accountPlanName){color:var(--pro-gold-strong)!important}
+html body :is(.breadcrumb span,.footer span){color:var(--pro-faint)!important}
+html body main :is(strong,b)[class*="up"],html body main .good{color:#7fdcb0!important}
+html body main :is(.trend-down,.bad){color:var(--pro-bad)!important}
+html body #nb-help-launcher{background:linear-gradient(180deg,#1a202b,#121720)!important;border:1px solid rgba(212,175,106,.55)!important;color:var(--pro-text)!important;box-shadow:0 12px 30px rgba(0,0,0,.45)!important}
+html body #view-builder #nb-advanced-settings>strong,html body #view-builder #nb-advanced-settings>summary{color:var(--pro-text)!important}
+
+/* ---------- Language: settings switch + sign-in link ---------- */
+html body .lang-switch{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#0e1218;border:1px solid var(--pro-line);border-radius:12px;min-width:240px}
+html body .lang-option{border:1px solid transparent;border-radius:9px;padding:10px 18px;background:transparent;color:var(--pro-muted);font-weight:700;cursor:pointer}
+html body .lang-option.active{background:var(--pro-raised);border-color:rgba(212,175,106,.45);color:#fff}
+html body .app-settings{margin-bottom:18px}
+html body .welcome-gate .gate-lang{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:6px;color:var(--pro-faint)}
+html body .welcome-gate .gate-lang-btn{background:none!important;border:0!important;padding:6px 4px!important;color:var(--pro-muted)!important;font-size:12px!important;font-weight:700!important;cursor:pointer;min-height:0!important}
+html body .welcome-gate .gate-lang-btn.active{color:var(--pro-gold-strong)!important;text-decoration:underline;text-underline-offset:4px}

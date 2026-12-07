@@ -74,7 +74,12 @@
         el('button', { class: 'primary', type: 'submit', text: 'התחברות' }),
         el('button', { class: 'secondary', type: 'button', onclick: () => submit('signup'), text: 'יצירת חשבון' })),
       el('button', { class: 'gate-link', type: 'button', onclick: forgot, text: 'שכחתי סיסמה' }), msg,
-      el('p', { class: 'gate-legal' }, 'ביצירת חשבון אתה מסכים ל', el('a', { href: '/terms.html', target: '_blank', rel: 'noopener', text: 'תנאי השימוש' }), ' ול', el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '. ', el('a', { href: '/data-deletion.html', target: '_blank', rel: 'noopener', text: 'מחיקת נתונים' }), ' · ', el('a', { href: '/accessibility.html', target: '_blank', rel: 'noopener', text: 'הצהרת נגישות' }))),
+      el('p', { class: 'gate-legal' }, 'ביצירת חשבון אתה מסכים ל', el('a', { href: '/terms.html', target: '_blank', rel: 'noopener', text: 'תנאי השימוש' }), ' ול', el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '. ', el('a', { href: '/data-deletion.html', target: '_blank', rel: 'noopener', text: 'מחיקת נתונים' }), ' · ', el('a', { href: '/accessibility.html', target: '_blank', rel: 'noopener', text: 'הצהרת נגישות' })),
+      // Small language switch so a visitor can sign in in English; the full setting lives in Account → App settings.
+      el('div', { class: 'gate-lang' },
+        el('button', { type: 'button', class: 'gate-lang-btn', 'data-set-lang': 'he', lang: 'he', translate: 'no', text: 'עברית' }),
+        el('span', { 'aria-hidden': 'true', text: '·' }),
+        el('button', { type: 'button', class: 'gate-lang-btn', 'data-set-lang': 'en', lang: 'en', translate: 'no', text: 'English' }))),
     ));
   document.body.append(gate); document.body.classList.add('gate-open');
   setTimeout(() => email.focus(), 100);

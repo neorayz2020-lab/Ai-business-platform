@@ -12,6 +12,33 @@
   const empty = document.getElementById('creativeEmpty');
   let sourceImage = null;
   let lastMime = 'image/png';
+  // Several AI options (4 logo concepts); the owner picks one and can keep editing its text.
+  let variants = [];
+  let chosen = 0;
+  const variantsBox = document.createElement('div');
+  variantsBox.className = 'creative-variants';
+  variantsBox.id = 'creativeVariants';
+  variantsBox.hidden = true;
+  variantsBox.setAttribute('role', 'radiogroup');
+  variantsBox.setAttribute('aria-label', 'בחר אחת מההצעות');
+  canvas.closest('.creative-canvas-wrap')?.after(variantsBox);
+  function paintVariants() {
+    variantsBox.replaceChildren();
+    variantsBox.hidden = variants.length < 2;
+    variants.forEach((v, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'creative-variant' + (i === chosen ? ' active' : '');
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(i === chosen));
+      b.setAttribute('aria-label', 'הצעה ' + (i + 1));
+      const img = document.createElement('img');
+      img.src = v.img.src; img.alt = '';
+      b.append(img);
+      b.addEventListener('click', () => { chosen = i; sourceImage = v.img; lastMime = v.mime; paintVariants(); renderComposition(); });
+      variantsBox.append(b);
+    });
+  }
 
   const value = id => document.getElementById(id)?.value?.trim() || '';
   const setStatus = message => { status.textContent = message; };
@@ -81,8 +108,9 @@
     const format = mode === 'logo' ? '1:1' : value('creativeFormat') || '4:5';
     const dims = format === '1:1' ? [1080,1080] : format === '9:16' ? [1080,1920] : format === '16:9' ? [1920,1080] : [1080,1350];
     canvas.width = dims[0]; canvas.height = dims[1];
-    coverImage(sourceImage, canvas.width, canvas.height);
     const w = canvas.width, h = canvas.height;
+    if (mode === 'logo' && !(sourceImage instanceof HTMLCanvasElement)) { renderLogo(w, h); return; }
+    coverImage(sourceImage, canvas.width, canvas.height);
     const palette = value('creativePalette');
     const gradient = ctx.createLinearGradient(0, h * (mode === 'logo' ? .35 : .25), 0, h);
     gradient.addColorStop(0, 'rgba(7,10,22,0.03)');
@@ -123,6 +151,21 @@
     empty.classList.add('hidden');
     downloadButton.disabled = false;
   }
+  // Logo: the AI mark keeps its own clean background; the business name is set underneath in a matching colour.
+  function renderLogo(w, h) {
+    const probe = document.createElement('canvas'); probe.width = probe.height = 4;
+    const pc = probe.getContext('2d'); pc.drawImage(sourceImage, 0, 0, 4, 4);
+    const [r, g, b] = pc.getImageData(0, 0, 1, 1).data;
+    ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')'; ctx.fillRect(0, 0, w, h);
+    const size = Math.round(w * .74);
+    ctx.drawImage(sourceImage, (w - size) / 2, Math.round(h * .04), size, size);
+    const light = (r * 299 + g * 587 + b * 114) / 1000 > 140;
+    const title = value('creativeBusiness');
+    ctx.shadowBlur = 0;
+    drawText(title, w / 2, Math.round(h * .80), w * .86, '700 ' + Math.round(w * .068) + 'px "Heebo","Assistant",Arial,sans-serif', Math.round(w * .08), light ? '#111522' : '#ffffff', 'center');
+    empty.classList.add('hidden');
+    downloadButton.disabled = false;
+  }
   function imageFromBase64(data) {
     return new Promise((resolve,reject) => {
       const img = new Image();
@@ -142,10 +185,10 @@
     if (mode === 'post' && !value('creativeHeadline')) { setStatus('הוסף כותרת לפוסט כדי שנוכל לעצב אותה בתמונה.'); document.getElementById('creativeHeadline').focus(); return; }
     generateButton.disabled = true; downloadButton.disabled = true;
     generateButton.textContent = 'ה-AI מעצב את התמונה…';
-    setStatus('יוצרים תמונה ייחודית. זה עשוי לקחת כחצי דקה.');
+    setStatus(mode === 'logo' ? 'יוצרים 4 הצעות לוגו שונות. זה עשוי לקחת כחצי דקה.' : 'יוצרים תמונה ייחודית. זה עשוי לקחת כחצי דקה.');
     try {
       const result = await window.NovaBuildAuth.generateCreativeWithAI({
-        mode, businessName, description,
+        mode, businessName, description, variants: mode === 'logo' ? 4 : 1,
         style: value('creativeStyle'),
         palette: value('creativePalette'),
         format: mode === 'logo' ? '1:1' : value('creativeFormat'),
@@ -153,18 +196,24 @@
         subline: mode === 'post' ? value('creativeSubline') : '',
         callToAction: mode === 'post' ? value('creativeCta') : ''
       });
-      sourceImage = await imageFromBase64(result);
-      lastMime = result.mimeType || 'image/png';
+      const list = Array.isArray(result.images) && result.images.length ? result.images : [result];
+      const loaded = await Promise.allSettled(list.map(item => imageFromBase64(item).then(img => ({ img, mime: item.mimeType || 'image/png' }))));
+      variants = loaded.filter(r => r.status === 'fulfilled').map(r => r.value);
+      if (!variants.length) throw new Error('התמונה התקבלה אך לא הצלחנו להציג אותה.');
+      chosen = 0; sourceImage = variants[0].img; lastMime = variants[0].mime;
+      paintVariants();
       renderComposition();
-      setStatus('העיצוב מוכן. אפשר לערוך את הטקסט ולהוריד קובץ PNG.');
+      setStatus(variants.length > 1
+        ? 'מוכן! נוצרו ' + variants.length + ' הצעות. לחץ על הצעה כדי לבחור אותה, או צור שוב לקבלת הצעות חדשות.'
+        : 'העיצוב מוכן. אפשר לערוך את הטקסט ולהוריד קובץ PNG.');
     } catch (error) {
       const msg = error?.message || '';
       if (/מכסת|quota|rate|עמוס|לא זמין|AI_/i.test(msg)) {
         // Image AI unavailable (e.g. Google free-tier image quota is 0): still deliver a designed result without an AI picture.
-        sourceImage = makeBackdrop(mode === 'logo' ? 1080 : 1080, 1350, value('creativePalette') + value('creativeBusiness'));
-        lastMime = 'image/png';
+        sourceImage = makeBackdrop(1080, 1350, value('creativePalette') + value('creativeBusiness'));
+        lastMime = 'image/png'; variants = []; paintVariants();
         renderComposition();
-        setStatus('תמונת ה-AI לא זמינה כרגע (' + msg.replace(/\.$/, '') + '). יצרתי במקומה עיצוב טיפוגרפי יוקרתי שאפשר לערוך ולהוריד. להפעלת תמונות AI צריך להפעיל חיבור תשלום ב-Google AI Studio.');
+        setStatus('מנוע התמונות לא זמין כרגע (' + msg.replace(/\.$/, '') + '). בינתיים יצרתי עיצוב טיפוגרפי שאפשר לערוך ולהוריד. נסה שוב בעוד כמה דקות.');
       } else {
         setStatus(msg || 'לא הצלחנו ליצור את העיצוב. בדוק את החיבור ונסה שוב.');
       }
