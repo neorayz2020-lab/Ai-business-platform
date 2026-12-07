@@ -36,6 +36,7 @@ jobs:
           test -f system-check.js
           test -f social-connect.js
           test -f builder-simple.js
+          test -f site-photos.js
           test -f growth-hub.js
           test -f site-themes.js
           test -f welcome-gate.js
@@ -58,6 +59,7 @@ jobs:
           node --check system-check.js
           node --check social-connect.js
           node --check builder-simple.js
+          node --check site-photos.js
           node --check growth-hub.js
           node --check site-themes.js
           node --check site-luxe.js
