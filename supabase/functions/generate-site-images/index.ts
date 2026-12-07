@@ -112,7 +112,7 @@ async function generateOne(apiKey: string, slot: typeof SLOTS[number], brief: st
     catch (error: any) { lastError = error; if ([400, 403, 404, 429].includes(error?.status)) geminiImagesPausedUntil = Date.now() + 15 * 60 * 1000; }
   }
   if (hasCloudflareImages()) return await cloudflareOne(prompt);
-  throw lastError || Object.assign(new Error("no image provider"), { status: 503 });
+  throw Object.assign(new Error("image backup not configured (CF_ACCOUNT_ID / CF_AI_TOKEN missing); gemini: " + String(lastError?.message || "no key").slice(0, 120)), { status: 503 });
 }
 
 async function cloudflareOne(prompt: string) {
@@ -166,7 +166,26 @@ async function upload(req: Request, userId: string, name: string, bytes: Uint8Ar
   return supabaseUrl + "/storage/v1/object/public/media/" + path;
 }
 
+// ---- Quota is only spent on success: a failed generation gives the allowance back (public.refund_ai_quota,
+// migration 20261207_quota_refund_and_chat.sql; callable only with the service-role key, never from the browser).
+type Charge = { user: string; kind: string; cost: number };
+function refundQuota(c: Charge, cost = c.cost) {
+  const url = Deno.env.get("SUPABASE_URL") || "", key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!url || !key || !c.user || !c.kind || cost <= 0) return;
+  const p = fetch(url + "/rest/v1/rpc/refund_ai_quota", {
+    method: "POST", headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_user_id: c.user, p_kind: c.kind, p_cost: cost }), signal: AbortSignal.timeout(5000),
+  }).then((r) => { if (!r.ok) console.warn("quota refund failed", r.status); return r.body?.cancel(); }).catch(() => {});
+  try { (globalThis as any).EdgeRuntime?.waitUntil?.(p); } catch (_) { /* fire and forget */ }
+}
+
 Deno.serve(async (req: Request) => {
+  const charge: Charge = { user: "", kind: "", cost: 0 };
+  const res = await handle(req, charge);
+  if (charge.kind && (res.status >= 500 || res.status === 429)) refundQuota(charge);
+  return res;
+});
+async function handle(req: Request, charge: Charge): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405);
 
@@ -188,6 +207,7 @@ Deno.serve(async (req: Request) => {
 
   const quotaHit = await dailyQuota(req, "image", SLOTS.length);
   if (quotaHit) return quotaHit;
+  Object.assign(charge, { user: userId, kind: "image", cost: SLOTS.length });
 
   const results = await Promise.allSettled(SLOTS.map(async (slot) => {
     const direction = bounded(prompts[slot.key], 420) || ("An authentic scene from the world of this business: " + (brief || businessName));
@@ -201,10 +221,12 @@ Deno.serve(async (req: Request) => {
     if (r.status === "fulfilled") images[r.value[0]] = r.value[1];
     else { lastStatus = (r.reason as any)?.status || 500; console.warn("site image failed", String((r.reason as Error)?.message || r.reason).slice(0, 300)); }
   }
+  if (Object.keys(images).length < SLOTS.length) refundQuota(charge, SLOTS.length - Object.keys(images).length);
+  charge.kind = ""; // refunds handled above
   if (!Object.keys(images).length) {
     if (lastStatus === 429) return json({ error: "מכסת יצירת התמונות מלאה כרגע. האתר נוצר בלי תמונות; נסה שוב מאוחר יותר.", code: "AI_RATE_LIMIT" }, 429, { "Retry-After": "60" });
     if (lastStatus === 400 || lastStatus === 404) return json({ error: "מודל יצירת התמונות אינו זמין למפתח הנוכחי. בדוק גישה וחיוב ב-Google AI Studio.", code: "IMAGE_MODEL_UNAVAILABLE" }, 503);
     return json({ error: "לא הצלחנו ליצור תמונות לאתר כרגע. האתר נוצר; אפשר לנסות שוב או להוסיף תמונה משלך.", code: "IMAGES_FAILED" }, 502);
   }
   return json({ images, partial: Object.keys(images).length < SLOTS.length });
-});
+}

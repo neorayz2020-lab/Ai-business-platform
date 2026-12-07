@@ -90,7 +90,7 @@
     setBusy(true);
     try {
       const result = mode === 'signup'
-        ? await client.auth.signUp({email: emailValue, password: passwordValue})
+        ? await client.auth.signUp({email: emailValue, password: passwordValue, options: {emailRedirectTo: window.location.origin}})
         : await client.auth.signInWithPassword({email: emailValue, password: passwordValue});
       if (result.error) throw result.error;
       if (mode === 'signup' && !result.data.session) setMessage('Account request received. Check your email to confirm the account, then sign in.');
