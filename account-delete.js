@@ -12,10 +12,12 @@
     return n;
   };
   const WORD = 'מחיקה';
+  // In English mode the label asks for DELETE; both words confirm.
+  const isWord = v => { v = String(v || '').trim(); return v === WORD || v.toUpperCase() === 'DELETE'; };
   const msg = el('p', { class: 'fine-print', role: 'status', 'aria-live': 'polite' });
   const input = el('input', { id: 'deleteAccountConfirm', autocomplete: 'off', placeholder: WORD, 'aria-describedby': 'deleteAccountHelp' });
   const button = el('button', { class: 'danger-button', type: 'button', disabled: true, text: 'מחיקת החשבון לצמיתות' });
-  input.addEventListener('input', () => { button.disabled = input.value.trim() !== WORD; });
+  input.addEventListener('input', () => { button.disabled = !isWord(input.value); });
   const box = el('details', { class: 'danger-zone hidden', id: 'deleteAccountBox' },
     el('summary', { text: 'מחיקת החשבון' }),
     el('p', { id: 'deleteAccountHelp', text: 'המחיקה סופית ואי אפשר לשחזר אותה. יימחקו: פרופיל העסק, האתרים השמורים, האתרים שפורסמו (הקישורים יפסיקו לעבוד), הלידים, התמונות בספרייה וחיבורי הרשתות החברתיות.' }),
@@ -23,7 +25,7 @@
   panel.append(box);
 
   button.addEventListener('click', async () => {
-    if (input.value.trim() !== WORD) return;
+    if (!isWord(input.value)) return;
     button.disabled = true; msg.textContent = 'מוחק את החשבון…';
     try {
       await auth().deleteAccount();

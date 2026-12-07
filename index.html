@@ -65,7 +65,7 @@
       <div class="sidebar-bottom"><div class="help-icon">?</div><div><strong>Need a hand?</strong><small>Your AI business guide</small></div><button class="icon-button" aria-label="Help" data-view="builder">↗</button></div>
     </aside>
     <main class="main">
-      <header class="topbar"><button class="mobile-menu" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">☰</button><div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Overview</strong></div><div class="top-actions"><button id="languageToggle" class="secondary language-toggle" type="button" aria-label="Switch language">English</button><button class="secondary account-quick" type="button" data-view="account">חשבון / התחברות</button><span class="status-dot"></span><span class="status-text">AI workspace</span></div></header>
+      <header class="topbar"><button class="mobile-menu" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">☰</button><div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Overview</strong></div><div class="top-actions"><button class="secondary account-quick" type="button" data-view="account">חשבון / התחברות</button><span class="status-dot"></span><span class="status-text">AI workspace</span></div></header>
       <div class="content" id="content">
         <section class="view active" id="view-overview">
           <div class="marketing-home sx">
@@ -337,6 +337,10 @@
           </form>
         </section><section class="view" id="view-account">
           <div class="page-heading"><div class="eyebrow">YOUR NOVABUILD ACCOUNT</div><h1>החשבון העסקי שלך</h1><p class="muted">שומרים את הפרויקטים, פרופיל העסק ותוכניות העבודה במקום אחד. פותחים חשבון עם כתובת מייל וסיסמה.</p></div>
+          <div class="panel app-settings" id="appSettings">
+            <div class="section-heading"><div><h3>הגדרות האפליקציה</h3><p class="muted">שפת הממשק נשמרת במכשיר הזה.</p></div></div>
+            <div class="lang-switch" role="radiogroup" aria-label="שפת הממשק"><button type="button" class="lang-option" data-set-lang="he" role="radio" lang="he" translate="no">עברית</button><button type="button" class="lang-option" data-set-lang="en" role="radio" lang="en" translate="no">English</button></div>
+          </div>
           <div class="account-layout">
             <div class="account-benefits"><div class="sales-section-kicker">WORKSPACE ACCESS</div><h2>העבודה שלך נשארת שלך.</h2><p>התחברות מאפשרת לשמור פרויקטים ותוכניות AI בחשבון האישי. המידע העסקי שלך מופרד ממשתמשים אחרים.</p><ul><li>שמירת פרטי העסק והעדפות התקשורת</li><li>שמירת תוכניות עבודה ופרויקטים</li><li>גישה לכלי AI לפי התוכנית והחיבורים הפעילים</li></ul></div>
             <div class="panel account-panel" id="accountPanel">
@@ -408,6 +412,7 @@
   <script src="app.js"></script>
   <script src="supabase-auth.js"></script>
   <script src="agents.js"></script>
+  <script src="i18n-he-en.js"></script>
   <script src="i18n.js"></script>
   <script src="help-bot.js"></script>
   <script src="friendly-mode.js"></script>

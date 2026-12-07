@@ -176,3 +176,12 @@ html body main :is(strong,b)[class*="up"],html body main .good{color:#7fdcb0!imp
 html body main :is(.trend-down,.bad){color:var(--pro-bad)!important}
 html body #nb-help-launcher{background:linear-gradient(180deg,#1a202b,#121720)!important;border:1px solid rgba(212,175,106,.55)!important;color:var(--pro-text)!important;box-shadow:0 12px 30px rgba(0,0,0,.45)!important}
 html body #view-builder #nb-advanced-settings>strong,html body #view-builder #nb-advanced-settings>summary{color:var(--pro-text)!important}
+
+/* ---------- Language: settings switch + sign-in link ---------- */
+html body .lang-switch{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#0e1218;border:1px solid var(--pro-line);border-radius:12px;min-width:240px}
+html body .lang-option{border:1px solid transparent;border-radius:9px;padding:10px 18px;background:transparent;color:var(--pro-muted);font-weight:700;cursor:pointer}
+html body .lang-option.active{background:var(--pro-raised);border-color:rgba(212,175,106,.45);color:#fff}
+html body .app-settings{margin-bottom:18px}
+html body .welcome-gate .gate-lang{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:6px;color:var(--pro-faint)}
+html body .welcome-gate .gate-lang-btn{background:none!important;border:0!important;padding:6px 4px!important;color:var(--pro-muted)!important;font-size:12px!important;font-weight:700!important;cursor:pointer;min-height:0!important}
+html body .welcome-gate .gate-lang-btn.active{color:var(--pro-gold-strong)!important;text-decoration:underline;text-underline-offset:4px}

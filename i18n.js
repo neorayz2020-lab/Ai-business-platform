@@ -27,7 +27,22 @@
     return out;
   }
   const orderedHebrew = [...pairs].sort((a,b)=>b[1].length-a[1].length);
+  // Exact Hebrew → English sentences (i18n-he-en.js, plus the reverse of EXACT) win over word-by-word replacement,
+  // so whole sentences read naturally instead of half-translated.
+  const HE_EN = Object.assign({}, window.NOVABUILD_HE_EN || {});
+  for (const [en, he] of Object.entries(EXACT)) { const k = he.replace(/\s+/g, ' ').trim(); if (!HE_EN[k]) HE_EN[k] = en; }
+  const PREFIX = /^(\s*)([\s\S]*?)(\s*)$/;
+  // Status messages built from a fixed beginning + dynamic part ("נוצרו 4 הצעות…") are matched by their known prefix.
+  const HE_PREFIXES = [
+    [/^מוכן! נוצרו (\d+) הצעות\. לחץ על הצעה כדי לבחור אותה, או צור שוב לקבלת הצעות חדשות\.$/, (m) => 'Ready! ' + m[1] + ' options were created. Tap one to choose it, or create again for new options.'],
+    [/^✓ מחובר · (.+)$/, (m) => '✓ Connected · ' + m[1]],
+    [/^הצעה (\d+)$/, (m) => 'Option ' + m[1]],
+  ];
   function toEnglishString(value) {
+    const parts = String(value).match(PREFIX);
+    const core = parts[2].replace(/\s+/g, ' ');
+    if (HE_EN[core]) return parts[1] + HE_EN[core] + parts[3];
+    for (const [re, fn] of HE_PREFIXES) { const m = core.match(re); if (m) return parts[1] + fn(m) + parts[3]; }
     let out = value;
     for (const [en, he] of orderedHebrew) out = out.replace(new RegExp(escaped(he), 'g'), en);
     return out;
@@ -37,6 +52,7 @@
     let node;
     while ((node = walker.nextNode())) {
       if (!node.nodeValue.trim()) continue;
+      if (node.parentElement?.closest('[translate="no"]')) continue; // language names stay in their own language
       if (!originals.has(node)) originals.set(node, node.nodeValue);
       node.nodeValue = language === 'he' ? translateString(originals.get(node)) : toEnglishString(originals.get(node));
     }
@@ -51,8 +67,15 @@
       });
     });
   }
-  function setLanguage(next) {
+  const STORE = 'novabuild-language';
+  function markLang(root) {
+    (root || document).querySelectorAll?.('[data-set-lang]').forEach(b => { const on = b.dataset.setLang === language; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); });
+  }
+  const saved = () => { try { return localStorage.getItem(STORE); } catch (_) { return null; } };
+  function setLanguage(next, persist) {
     language = next === 'en' ? 'en' : 'he';
+    if (persist) { try { localStorage.setItem(STORE, language); } catch (_) {} }
+    markLang();
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'he' ? 'rtl' : 'ltr';
     document.body.classList.toggle('lang-he', language === 'he');
@@ -64,17 +87,22 @@
     }
     window.dispatchEvent(new CustomEvent('novabuild:language', {detail:{language}}));
   }
-  window.NovaBuildI18n = {setLanguage, getLanguage:()=>language, translateString};
-  document.addEventListener('DOMContentLoaded', () => setLanguage('he'));
+  window.NovaBuildI18n = {setLanguage: (l) => setLanguage(l, true), getLanguage:()=>language, translateString, toEnglish: toEnglishString};
+  document.addEventListener('DOMContentLoaded', () => setLanguage(saved() || 'he'));
   const observer = new MutationObserver(records => {
     for (const record of records) {
       for (const node of record.addedNodes) {
         const target = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-        if (target && document.body.contains(target)) walk(target);
+        if (target && document.body.contains(target)) { walk(target); markLang(target); }
       }
     }
   });
   observer.observe(document.body, {childList:true,subtree:true});
-  document.getElementById('languageToggle')?.addEventListener('click', () => setLanguage(language === 'he' ? 'en' : 'he'));
-  setLanguage('he');
+  // The language switch lives in the app settings (Account screen) and in a small link on the sign-in screen.
+  document.addEventListener('click', event => {
+    const btn = event.target.closest?.('[data-set-lang]');
+    if (btn) setLanguage(btn.dataset.setLang, true);
+  });
+  document.getElementById('languageToggle')?.addEventListener('click', () => setLanguage(language === 'he' ? 'en' : 'he', true));
+  setLanguage(saved() || 'he');
 })();
