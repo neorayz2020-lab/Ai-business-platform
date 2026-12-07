@@ -1,6 +1,11 @@
 /* NovaBuild AI: exact Hebrew → English translations of interface text (used when the app is switched to English).
    Keys are the original Hebrew strings as they appear in the page (whitespace collapsed). Generated from a full scan of every screen. */
 window.NOVABUILD_HE_EN = {
+"קידום ומימון": "Promotion & ads",
+"סטודיו תוכן": "Content studio",
+"העסק שלי": "My business",
+"לקוחות ולידים": "Leads & customers",
+
 "ה-AI כותב ומעצב את האתר שלך…": "The AI is writing and designing your website\u2026",
 "טיוטה": "Draft",
 "חדש": "New",

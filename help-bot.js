@@ -47,15 +47,11 @@
   let currentLanguage = window.NovaBuildI18n?.getLanguage?.() || 'he';
 
   const MENU = [
-    ['builder', 'בניית אתר', 'Website builder'],
-    ['creative', 'לוגואים ותמונות', 'Logos & images'],
-    ['growth', 'שיווק AI', 'Marketing AI'],
-    ['leadbot', 'לידים ו-WhatsApp', 'Leads & WhatsApp'],
-    ['seo', 'Google ו-SEO', 'Google & SEO'],
-    ['agents', 'צוות AI', 'AI team'],
-    ['profile', 'פרופיל העסק', 'Business profile'],
-    ['pricing', 'חבילות ומנוי', 'Plans'],
-    ['account', 'חשבון והתחברות', 'Account & sign in'],
+    ['promote', 'קידום ומימון', 'Promotion & ads'],
+    ['builder', 'בונה אתרים', 'Website builder'],
+    ['creative', 'סטודיו תוכן', 'Content studio'],
+    ['crm', 'לקוחות ולידים', 'Leads & customers'],
+    ['account', 'העסק שלי', 'My business'],
     ['overview', 'דף הבית', 'Home']
   ];
   const menu = panel.querySelector('#nb-help-menu');
