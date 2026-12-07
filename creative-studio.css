@@ -32,3 +32,11 @@
 .creative-canvas-wrap{background:#f3f5fa;border-color:#c3cde0}
 .creative-empty{color:#55657f}.creative-empty strong{color:#14213a}
 .creative-empty span{background:#e4e9f5;color:#2f4d93}
+/* AI options (e.g. 4 logo concepts) shown under the preview; tap one to choose it. */
+.creative-variants{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.creative-variants[hidden]{display:none}
+.creative-variant{padding:0;border:2px solid transparent;border-radius:12px;overflow:hidden;background:#0a1020;cursor:pointer;aspect-ratio:1/1;transition:border-color .15s,transform .15s}
+.creative-variant img{display:block;width:100%;height:100%;object-fit:cover}
+.creative-variant:hover{transform:translateY(-2px)}
+.creative-variant.active{border-color:var(--gold,#c9a45c);box-shadow:0 0 0 3px rgba(201,164,92,.25)}
+@media (max-width:520px){.creative-variants{gap:7px}}
