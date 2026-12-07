@@ -1,6 +1,30 @@
 /* NovaBuild AI: exact Hebrew → English translations of interface text (used when the app is switched to English).
    Keys are the original Hebrew strings as they appear in the page (whitespace collapsed). Generated from a full scan of every screen. */
 window.NOVABUILD_HE_EN = {
+"ה-AI כותב ומעצב את האתר שלך…": "The AI is writing and designing your website\u2026",
+"טיוטה": "Draft",
+"חדש": "New",
+
+"צור קודם טיוטת אתר ואז שמור.": "Generate a website draft before saving.",
+"שירות החשבונות לא זמין כרגע.": "The account service isn't available right now.",
+"שומר את האתר בחשבון שלך…": "Saving the website to your account\u2026",
+"לא הצלחנו לשמור את האתר.": "Could not save the website.",
+"האתר נשמר בחשבון שלך. אפשר לפתוח אותו שוב מ\"האתרים שלי\".": "The website was saved to your account. You can open it again from \"My websites\".",
+"אתר ללא שם": "Untitled website",
+
+"אפשר לשמור את התוכנית בחשבון שלך.": "You can save this plan to your account.",
+"התחבר כדי לשמור תוכניות בחשבון.": "Sign in to save plans to your account.",
+"שומר…": "Saving\u2026",
+"התוכנית נשמרה בחשבון שלך.": "Plan saved to your account.",
+
+"כתוב כתובת מייל וסיסמה של לפחות 8 תווים.": "Enter your email and a password of at least 8 characters.",
+"החשבון נוצר.": "Account created.",
+"התחברת בהצלחה.": "Signed in successfully.",
+"ההתחברות נכשלה. נסה שוב.": "Sign-in failed. Please try again.",
+"שירות החשבונות לא זמין כרגע. נסה לרענן את העמוד.": "The account service isn't available right now. Try refreshing the page.",
+"שלחנו לך מייל אישור. אשר אותו (בדוק גם בספאם) ואז התחבר.": "We sent you a confirmation email. Confirm it (check spam too), then sign in.",
+
+"מעקב אחר כל פנייה עד שהיא נסגרת. הנתונים נשמרים בחשבון שלך בלבד.": "Follow every inquiry until it closes. Your data stays in your account only.",
 "דף הבית": "Home",
 "אסטרטג פרסום": "Ad strategist",
 "חשבון והתחברות": "Account & sign-in",

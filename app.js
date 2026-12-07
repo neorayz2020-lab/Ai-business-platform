@@ -361,7 +361,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
   const brief = $('#siteBrief').value.trim();
   if (!brief && !$('#siteName').value.trim()) { status.textContent = 'כתבו כמה מילים על העסק (שם או תחום) ולחצו שוב.'; $('#siteBrief').focus(); return; }
   button.disabled = true;
-  status.textContent = 'Creating your website copy with AI…';
+  status.textContent = 'ה-AI כותב ומעצב את האתר שלך…';
   try {
     const website = await generateWebsiteCopyWithAI({
       businessName: $('#siteName').value.trim() || 'Your Business',
@@ -453,19 +453,19 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
   const button = $('#saveWebsiteProject');
   const status = $('#saveWebsiteStatus');
   if (!generatedSiteHtml) {
-    status.textContent = 'Generate a website draft before saving.';
+    status.textContent = 'צור קודם טיוטת אתר ואז שמור.';
     return;
   }
   if (!window.NovaBuildAuth?.isConfigured?.()) {
-    status.textContent = 'Account service is not configured yet.';
+    status.textContent = 'שירות החשבונות לא זמין כרגע.';
     return;
   }
   button.disabled = true;
-  status.textContent = 'Saving website to your account…';
+  status.textContent = 'שומר את האתר בחשבון שלך…';
   try {
     const result = await window.NovaBuildAuth.saveWebsiteProject({
       id: currentProjectId,
-      name: $('#siteName').value.trim() || 'Untitled website',
+      name: $('#siteName').value.trim() || 'אתר ללא שם',
       siteType: $('#siteType').value,
       brief: $('#siteBrief').value.trim(),
       contactUrl: $('#siteContact').value.trim(),
@@ -489,7 +489,7 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
     status.textContent = 'האתר נשמר בחשבון שלך. אפשר לפתוח אותו שוב מ"האתרים שלי".';
     window.dispatchEvent(new Event('novabuild:projects-changed'));
   } catch (error) {
-    status.textContent = error?.message || 'Could not save the website.';
+    status.textContent = error?.message || 'לא הצלחנו לשמור את האתר.';
   } finally {
     button.disabled = false;
   }
@@ -747,7 +747,7 @@ $('#productForm').addEventListener('submit', event => {
   const nameCell = document.createElement('td'); nameCell.textContent = name;
   const priceCell = document.createElement('td'); priceCell.textContent = '$' + price.toFixed(2);
   const statusCell = document.createElement('td');
-  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'Draft';
+  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'טיוטה';
   statusCell.append(tag); row.append(nameCell, priceCell, statusCell); $('#productRows').append(row);
   event.target.reset(); event.target.classList.add('hidden');
 });
@@ -764,7 +764,7 @@ $('#leadForm').addEventListener('submit', event => {
   const nameCell = document.createElement('td'); nameCell.textContent = name;
   const sourceCell = document.createElement('td'); sourceCell.textContent = source;
   const stageCell = document.createElement('td');
-  const tag = document.createElement('span'); tag.className = 'tag green-tag'; tag.textContent = 'New';
+  const tag = document.createElement('span'); tag.className = 'tag green-tag'; tag.textContent = 'חדש';
   stageCell.append(tag); row.append(nameCell, sourceCell, stageCell); $('#leadRows').append(row);
   event.target.reset(); event.target.classList.add('hidden');
 });
