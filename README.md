@@ -55,7 +55,7 @@ Before public launch, verify signup/sign-in, reset password, website generation,
 
 - Never put private API keys, database passwords, Supabase secret keys, or service-role keys in browser-side JavaScript.
 - AI generation runs server-side and should remain behind authenticated functions where appropriate.
-- Public AI chat has a best-effort in-memory rate limit; add a durable rate-limit/challenge layer before broad public marketing.
+- The AI assistant requires a valid Supabase user JWT (`verify_jwt` enabled). It uses a best-effort in-memory request throttle plus the durable per-user daily AI quota; monitor usage before broad public marketing.
 - Do not claim an external action has happened until its official connection is configured and the result is verified.
 
 ## License
