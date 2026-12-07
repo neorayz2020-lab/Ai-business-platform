@@ -160,27 +160,55 @@ const STOP = new Set("a an the of and or for with in on at to from by its their 
 function keywordsFrom(text: string) {
   return String(text || "").toLowerCase().replace(/[^a-z\s-]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).slice(0, 4).join(" ");
 }
-async function stockPhoto(query: string, ratio: string, skip: Set<string>) {
-  const params = new URLSearchParams({ q: query, license: "cc0,pdm,by", page_size: "20", mature: "false", aspect_ratio: ratio === "4:5" ? "tall" : "wide", size: "large", extension: "jpg" });
-  const r = await fetch("https://api.openverse.org/v1/images/?" + params, { headers: { "User-Agent": "NovaBuildAI/1.0 (website builder)" }, signal: AbortSignal.timeout(12000) });
-  if (!r.ok) throw Object.assign(new Error("openverse " + r.status), { status: r.status });
+type Candidate = { url: string; credit: Credit; needsCredit: boolean };
+// Openverse (keyless, CC0 / PD / CC BY only).
+async function openverseCandidates(query: string): Promise<Candidate[]> {
+  const params = new URLSearchParams({ q: query, license: "cc0,pdm,by", page_size: "20", mature: "false", aspect_ratio: "wide", size: "large", extension: "jpg" });
+  const r = await fetch("https://api.openverse.org/v1/images/?" + params, { headers: { "User-Agent": "NovaBuildAI/1.0 (website builder)" }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error("openverse " + r.status);
   const data = await r.json();
-  for (const item of (data?.results || [])) {
-    const url = String(item?.url || "");
-    if (!/^https:\/\//.test(url) || skip.has(url)) continue;
-    try {
-      const img = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(15000) });
-      const mime = (img.headers.get("content-type") || "").split(";")[0];
-      if (!img.ok || !/^image\/(jpeg|png|webp)$/.test(mime)) continue;
-      const bytes = new Uint8Array(await img.arrayBuffer());
-      if (bytes.length < 30000 || bytes.length > 8_000_000) continue; // too small to look good, or too heavy
-      skip.add(url);
-      const code = String(item.license || "").toLowerCase(); // "cc0", "pdm" or "by"
-      const license = code === "by" ? "CC BY" + (item.license_version ? " " + item.license_version : "") : code === "cc0" ? "CC0" : "Public Domain";
-      return { bytes, mime, needsCredit: code === "by", credit: { creator: String(item.creator || "").slice(0, 80), license, source: String(item.foreign_landing_url || item.url || "").slice(0, 300) } as Credit };
-    } catch (_) { /* try the next result */ }
+  return (data?.results || []).filter((i: any) => /^https:\/\//.test(String(i?.url || ""))).map((i: any) => {
+    const code = String(i.license || "").toLowerCase();
+    return { url: String(i.url), needsCredit: code === "by", credit: { creator: String(i.creator || "").slice(0, 80), license: code === "by" ? "CC BY" + (i.license_version ? " " + i.license_version : "") : code === "cc0" ? "CC0" : "Public Domain", source: String(i.foreign_landing_url || i.url).slice(0, 300) } };
+  });
+}
+// Wikimedia Commons (keyless) as a second source; only CC0 / public domain / CC BY (no share-alike).
+async function commonsCandidates(query: string): Promise<Candidate[]> {
+  const params = new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrnamespace: "6", gsrsearch: query + " filetype:bitmap", gsrlimit: "25", prop: "imageinfo", iiprop: "url|extmetadata|size", iiurlwidth: "1600" });
+  const r = await fetch("https://commons.wikimedia.org/w/api.php?" + params, { headers: { "User-Agent": "NovaBuildAI/1.0 (https://ai-business-platform.neorayz2020.workers.dev)" }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error("commons " + r.status);
+  const pages = Object.values((await r.json())?.query?.pages || {}) as any[];
+  const out: Candidate[] = [];
+  for (const p of pages) {
+    const ii = p?.imageinfo?.[0]; const meta = ii?.extmetadata || {};
+    const lic = String(meta.LicenseShortName?.value || "");
+    if (!ii?.thumburl || !(ii.width >= 1200) || ii.width < ii.height) continue;
+    if (/SA|NC|ND/i.test(lic) || !/^(CC0|Public domain|CC BY \d)/i.test(lic)) continue;
+    const creator = String(meta.Artist?.value || "").replace(/<[^>]*>/g, "").trim().slice(0, 80);
+    out.push({ url: String(ii.thumburl), needsCredit: /^CC BY/i.test(lic), credit: { creator, license: lic, source: String(ii.descriptionurl || "").slice(0, 300) } });
   }
-  throw Object.assign(new Error("no stock photo for " + query), { status: 404 });
+  return out;
+}
+async function download(c: Candidate) {
+  const img = await fetch(c.url, { redirect: "follow", headers: { "User-Agent": "NovaBuildAI/1.0" }, signal: AbortSignal.timeout(15000) });
+  const mime = (img.headers.get("content-type") || "").split(";")[0];
+  if (!img.ok || !/^image\/(jpeg|png|webp)$/.test(mime)) throw new Error("bad image");
+  const bytes = new Uint8Array(await img.arrayBuffer());
+  if (bytes.length < 30000 || bytes.length > 8_000_000) throw new Error("bad size");
+  return { bytes, mime, credit: c.credit, needsCredit: c.needsCredit };
+}
+// Up to `count` real photos for a search, from both sources, downloaded in parallel.
+async function stockPhotos(query: string, count: number) {
+  const lists = await Promise.allSettled([openverseCandidates(query), commonsCandidates(query)]);
+  const seen = new Set<string>(); const cands: Candidate[] = [];
+  for (const l of lists) if (l.status === "fulfilled") for (const c of l.value) if (!seen.has(c.url)) { seen.add(c.url); cands.push(c); }
+  lists.forEach((l) => { if (l.status === "rejected") console.warn("stock source failed", String((l.reason as Error)?.message || l.reason).slice(0, 120)); });
+  const got: Awaited<ReturnType<typeof download>>[] = [];
+  for (let i = 0; i < cands.length && got.length < count; i += 6) {
+    const batch = await Promise.allSettled(cands.slice(i, i + 6).map(download));
+    for (const b of batch) if (b.status === "fulfilled" && got.length < count) got.push(b.value);
+  }
+  return got;
 }
 
 async function upload(req: Request, userId: string, name: string, bytes: Uint8Array, mime: string) {
@@ -257,13 +285,15 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   const missing = SLOTS.filter((slot) => !images[slot.key]);
   if (missing.length) {
     const words = bounded(input.keywords, 60).replace(/[^A-Za-z ,-]/g, " ").trim() || keywordsFrom(bounded(prompts.hero, 420)) || keywordsFrom(brief) || "small business";
-    const used = new Set<string>();
-    for (const slot of missing) {
+    let photos: Awaited<ReturnType<typeof stockPhotos>> = await stockPhotos(words, missing.length).catch(() => []);
+    if (photos.length < missing.length && words.includes(" ")) photos = photos.concat(await stockPhotos(words.split(" ").slice(0, 2).join(" "), missing.length - photos.length).catch(() => []));
+    for (const [i, slot] of missing.entries()) {
+      const photo = photos[i];
+      if (!photo) break;
       try {
-        const photo = await stockPhoto(words, slot.ratio, used).catch(() => stockPhoto(words.split(" ").slice(0, 2).join(" "), slot.ratio, used));
         images[slot.key] = await upload(req, userId, slot.key + "-stock", photo.bytes, photo.mime);
         if (photo.needsCredit) credits[slot.key] = photo.credit;
-      } catch (error) { console.warn("stock photo failed", slot.key, String((error as Error)?.message || error).slice(0, 200)); }
+      } catch (error) { console.warn("stock upload failed", slot.key, String((error as Error)?.message || error).slice(0, 200)); }
     }
   }
   const aiMade = SLOTS.length - missing.length;

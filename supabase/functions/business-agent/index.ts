@@ -325,7 +325,8 @@ Deno.serve(async (req: Request) => {
   if (!apiKey && !hasBackupAi()) return json({ error: "מנוע ה-AI אינו מוגדר בשרת. יש להגדיר gemini_api_key ב-Supabase Edge Function Secrets.", code: "AI_NOT_CONFIGURED" }, 503);
 
   const prompt = promptFor(mode,fields);
-  const models = withBackup(["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite"], apiKey);
+  // Fast model first: the larger model is often overloaded ("high demand") and made the whole request time out.
+  const models = withBackup(["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.1-flash-lite"], apiKey);
   let lastStatus = 503;
   try {
     for (const modelName of models) {
@@ -337,12 +338,20 @@ Deno.serve(async (req: Request) => {
         generationConfig.responseMimeType = "application/json";
         generationConfig.responseSchema = mode === "orchestrator" ? orchestratorSchema : executionSchema;
       }
-      const response = await modelFetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey || "" },
-        signal: AbortSignal.timeout(22000),
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig })
-      });
+      let response: Response;
+      try {
+        response = await modelFetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey || "" },
+          signal: AbortSignal.timeout(mode === "execute-plan" ? 40000 : 25000),
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig })
+        });
+      } catch (error) {
+        // A slow or hanging model must not fail the request: move on to the next model.
+        console.warn("business-agent model timed out", modelName, String((error as Error)?.name || error));
+        lastStatus = 504;
+        continue;
+      }
       if (response.ok) {
         const data = await response.json();
         const raw = data?.candidates?.[0]?.content?.parts?.map((part:{text?:string})=>part.text || "").join("").trim();
