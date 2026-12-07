@@ -43,11 +43,15 @@
     if (savePlanButton) savePlanButton.disabled = !currentUser || !latestPlan;
   }
   window.addEventListener('novabuild:language', () => setTimeout(refreshControls, 60));
+  // profileLoadedFor: the user whose profile was already fetched (even if they have none yet). Without it, a user with
+  // no profile made getBusinessProfile() reload + re-announce forever, which froze the app (growth hub re-rendered non-stop).
+  let profileLoadedFor = null;
   async function loadBusinessProfile() {
-    if (!client || !currentUser) { businessProfile = null; return null; }
+    if (!client || !currentUser) { businessProfile = null; profileLoadedFor = null; return null; }
     const { data, error } = await client.from('business_profiles').select('*').eq('user_id', currentUser.id).maybeSingle();
     if (error) throw new Error(error.message || 'Could not load the business profile.');
     businessProfile = data || null;
+    profileLoadedFor = currentUser.id;
     window.dispatchEvent(new CustomEvent('novabuild:business-profile', {detail:{profile:businessProfile}}));
     return businessProfile;
   }
@@ -176,7 +180,8 @@
     async refreshSubscription() { return loadSubscription(); },
     async getBusinessProfile() {
       if (!currentUser) return null;
-      return businessProfile || await loadBusinessProfile();
+      if (businessProfile || profileLoadedFor === currentUser.id) return businessProfile;
+      return await loadBusinessProfile();
     },
     async saveBusinessProfile(payload) {
       if (!client || !currentUser) throw new Error('כדי לשמור פרטי עסק צריך להתחבר לחשבון.');
