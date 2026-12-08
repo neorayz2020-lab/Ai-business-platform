@@ -33,6 +33,8 @@
   function attachLeadForm(html, slug) {
     const safeSlug = String(slug || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
     if (!html || !safeSlug) return html;
+    // Google: the site's real address in the canonical link, og:url and business details (see site-luxe.js).
+    html = html.split('__NB_SITE_URL__').join('https://ai-business-platform.neorayz2020.workers.dev/s/' + safeSlug);
     // Sites from the Luxe renderer already carry the form (in the site's own colours): connect it to this site.
     if (html.includes('data-nb-lead')) {
       return html.replace(/<form data-nb-lead action="[^"]*"/g, '<form data-nb-lead action="' + LEAD_ENDPOINT + '"')

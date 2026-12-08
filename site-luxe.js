@@ -158,6 +158,18 @@ body{--deep:color-mix(in srgb,var(--dark) 52%,#060606);--deep2:color-mix(in srgb
 .qa details{border-color:rgba(255,255,255,.1)}.qa summary:after{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){.about::before,.services::before,.reviews::before,.process::before,.faq::before,.about h2,.services h2,.gallery h2,.reviews h2,.process h2,.faq h2{animation:none}}
 `;
+    // Google: canonical address + business details (schema.org LocalBusiness) so search results can show name, phone,
+    // address and social profile. __NB_SITE_URL__ becomes the real /s/<slug> address when the site is published.
+    const ldPhone = /^\d{9,15}$/.test(String(d.whatsapp || '')) ? '+' + d.whatsapp : (/^tel:/i.test(String(d.contactHref || '')) ? String(d.contactHref).slice(4) : '');
+    const ldIg = (() => { const u = String(d.instagram || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, ''); return /^[A-Za-z0-9._]{1,30}$/.test(u) ? 'https://www.instagram.com/' + u + '/' : ''; })();
+    const ld = { '@context': 'https://schema.org', '@type': 'LocalBusiness', name: String(d.name || ''), description: String(d.subheadline || d.headline || '').slice(0, 300), url: '__NB_SITE_URL__' };
+    if (ldPhone) ld.telephone = ldPhone;
+    if (d.address) ld.address = String(d.address).slice(0, 140);
+    if (/^https:\/\//i.test(String((d.images || {}).hero || ''))) ld.image = String(d.images.hero);
+    if (ldIg) ld.sameAs = [ldIg];
+    const seoHead = '<link rel="canonical" href="__NB_SITE_URL__"><meta property="og:url" content="__NB_SITE_URL__"><meta property="og:title" content="' + esc(d.name) + '"><meta property="og:description" content="' + esc(String(d.subheadline || '').slice(0, 170)) + '">'
+      + (ld.image ? '<meta property="og:image" content="' + esc(ld.image) + '">' : '')
+      + '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>';
     const FLOAT_CSS = `
 /* small WhatsApp + Instagram buttons on the side (all styles) */
 .wa,.ig{inset-block-end:22px;inset-inline-start:16px;width:52px;height:52px}.wa svg{width:26px;height:26px}
@@ -358,8 +370,8 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
 `;
     const desc = esc(String(d.subheadline || '').slice(0, 170));
     return '<!doctype html>\n<html lang="' + (he ? 'he' : 'en') + '" dir="' + (he ? 'rtl' : 'ltr') + '">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-      + '<title>' + esc(d.name) + ' | ' + esc(d.headline).slice(0, 70) + '</title><meta name="description" content="' + desc + '"><meta name="theme-color" content="' + esc(v.dark) + '">'
-      + '<meta property="og:title" content="' + esc(d.name) + '"><meta property="og:description" content="' + desc + '">' + (img.hero ? '<meta property="og:image" content="' + esc(img.hero) + '">' : '')
+      + '<title>' + esc(d.name) + ' | ' + esc(d.headline).slice(0, 70) + '</title><meta name="description" content="' + desc + '">' + seoHead + '<meta name="theme-color" content="' + esc(v.dark) + '">'
+      + '<meta property="og:title" content="' + esc(d.name) + '"><meta property="og:description" content="' + esc(String(d.subheadline || '').slice(0, 170)) + '">' + (img.hero ? '<meta property="og:image" content="' + esc(img.hero) + '">' : '')
       + '<meta name="generator" content="NovaBuild AI · Luxe · ' + variant + '">'
       + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="' + fonts + '" rel="stylesheet">'
       + (img.hero ? '<link rel="preload" as="image" href="' + esc(img.hero) + '">' : '')
