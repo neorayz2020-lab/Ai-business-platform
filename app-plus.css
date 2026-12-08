@@ -76,3 +76,6 @@
 /* ---- photo upload panel: always visible and clear ---- */
 .photo-panel>summary{font-size:16px;font-weight:800;color:#f3e3bf}
 .ml-upload{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 14px}
+/* publish panel: add WhatsApp / Instagram before publishing */
+.pub-contact{display:grid;gap:8px;margin:10px 0 14px;padding:14px;border-radius:14px;border:1px solid rgba(31,170,89,.45);background:rgba(31,170,89,.08)}
+.pub-contact strong{color:#9fe6c3}.pub-contact button{justify-self:start}

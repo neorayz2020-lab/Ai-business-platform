@@ -125,6 +125,17 @@ function updateWaPreview() {
 }
 ['siteWhatsapp', 'siteWaMessage', 'siteName'].forEach(id => document.getElementById(id)?.addEventListener('input', updateWaPreview));
 setTimeout(updateWaPreview, 0);
+// Show the WhatsApp/Instagram section inside the simple 3-step builder, just before "press and wait"
+// (it used to sit in the closed "advanced settings", so most owners never filled it and sites had no buttons).
+function nbMoveWaSetup() {
+  const fs = document.getElementById('waSetup');
+  const quick = document.getElementById('nb-quickstart');
+  const steps = quick ? quick.querySelectorAll('.nb-q') : [];
+  if (!fs || !steps.length || quick.contains(fs)) return;
+  const last = steps[steps.length - 1];
+  last.parentNode.insertBefore(fs, last);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(nbMoveWaSetup, 50)); else setTimeout(nbMoveWaSetup, 50);
 // Site style (layout look). "auto" picks one from the colour theme / business field.
 const VARIANT_BY_THEME = { noir: 'noir', emerald: 'noir', bronze: 'warm', blush: 'warm', terracotta: 'warm', sage: 'minimal', 'nova-lavender': 'minimal', ink: 'tech', aurora: 'tech', copper: 'bold', sunrise: 'bold', mint: 'bold' };
 function siteVariant(themeKey) {

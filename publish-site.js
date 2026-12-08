@@ -116,11 +116,35 @@
   }
   async function copy(text) { try { await navigator.clipboard.writeText(text); say('הקישור הועתק.', 'ok'); } catch (_) { say(text, 'info'); } }
 
+  // The site has no WhatsApp / Instagram buttons? Let the owner add them right before publishing.
+  function contactNudge() {
+    const html = window.NovaBuildSite.getHtml?.() || '';
+    const hasWa = /class="wa"/.test(html), hasIg = /class="ig/.test(html);
+    if (!html || (hasWa && hasIg)) return null;
+    const wa = el('input', { type: 'tel', dir: 'ltr', inputmode: 'tel', maxlength: '24', placeholder: 'מספר וואטסאפ, למשל 050-1234567', value: document.getElementById('siteWhatsapp')?.value || '' });
+    const ig = el('input', { dir: 'ltr', maxlength: '120', autocapitalize: 'off', spellcheck: 'false', placeholder: 'אינסטגרם, למשל @my_business', value: document.getElementById('siteInstagram')?.value || '' });
+    const add = () => {
+      for (const [id, inp] of [['siteWhatsapp', wa], ['siteInstagram', ig]]) {
+        const f = document.getElementById(id); if (!f) continue;
+        f.value = inp.value.trim(); f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (typeof window.generateWebsite === 'function') window.generateWebsite(true);
+      const now = window.NovaBuildSite.getHtml?.() || '';
+      say(/class="wa"/.test(now) || /class="ig/.test(now) ? 'הכפתורים נוספו לאתר ✓ עכשיו אפשר לפרסם.' : 'לא זיהיתי מספר תקין. נסה למשל 050-1234567.', /class="wa"/.test(now) || /class="ig/.test(now) ? 'ok' : 'error');
+      render();
+    };
+    return el('div', { class: 'pub-contact' },
+      el('strong', { text: (!hasWa && !hasIg) ? '📲 באתר אין עדיין כפתור וואטסאפ ואינסטגרם' : !hasWa ? '📲 באתר אין עדיין כפתור וואטסאפ' : '📷 באתר אין עדיין כפתור אינסטגרם' }),
+      el('span', { class: 'muted', text: 'הוסף אותם עכשיו, ולקוחות יוכלו לכתוב לך בלחיצה אחת.' }),
+      !hasWa ? wa : null, !hasIg ? ig : null,
+      el('button', { class: 'secondary', type: 'button', onclick: add, text: 'הוסף לאתר' }));
+  }
   function render() {
     panel.replaceChildren();
     const input = el('input', { value: state.slug, maxlength: '40', dir: 'ltr', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'כתובת האתר', oninput: e => { state.slug = e.target.value; } });
     panel.append(...[el('h3', { text: 'פרסום האתר באינטרנט' }),
       el('p', { class: 'muted', text: 'האתר יקבל קישור אמיתי שאפשר לשלוח ללקוחות, לשים בפרופיל באינסטגרם ובוואטסאפ.' }),
+      contactNudge(),
       el('div', { class: 'pub-row' }, el('span', { class: 'pub-prefix', dir: 'ltr', text: location.host + '/s/' }), input,
         el('button', { class: 'primary', type: 'button', disabled: state.busy, onclick: confirmPublish, text: 'פרסם עכשיו' })),
       state.msg ? el('p', { class: 'pub-msg ' + state.kind, role: 'status', text: state.msg }) : null,
