@@ -137,7 +137,7 @@ function nbMoveWaSetup() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(nbMoveWaSetup, 50)); else setTimeout(nbMoveWaSetup, 50);
 // Site style (layout look). "auto" picks one from the colour theme / business field.
-const VARIANT_BY_THEME = { noir: 'noir', emerald: 'noir', bronze: 'warm', blush: 'warm', terracotta: 'warm', sage: 'minimal', 'nova-lavender': 'minimal', ink: 'tech', aurora: 'tech', copper: 'bold', sunrise: 'bold', mint: 'bold' };
+const VARIANT_BY_THEME = { noir: 'noir', emerald: 'noir', bronze: 'boutique', blush: 'boutique', terracotta: 'warm', sage: 'minimal', 'nova-lavender': 'minimal', ink: 'tech', aurora: 'tech', copper: 'bold', sunrise: 'bold', mint: 'bold' };
 function siteVariant(themeKey) {
   const chosen = document.getElementById('siteVariant')?.value || 'auto';
   return chosen !== 'auto' ? chosen : (VARIANT_BY_THEME[themeKey] || 'noir');

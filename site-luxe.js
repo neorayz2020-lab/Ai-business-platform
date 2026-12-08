@@ -270,6 +270,59 @@ body.v-warm{--paper:color-mix(in srgb,var(--soft),#fff 55%);background:var(--pap
 .v-warm .qa details{border-color:color-mix(in srgb,var(--accent),transparent 70%)}
 .v-warm .lead,.v-warm .wa-box{border-radius:26px}
 `,
+      boutique: `
+/* ===== Style: bright boutique (centered framed monogram, big serif name, sand-to-cream hero, framed photo,
+   full-width work photos, dark contact with spaced labels and underline fields) ===== */
+body.v-boutique{--paper:color-mix(in srgb,var(--soft),#fff 55%);--sand:color-mix(in srgb,var(--accent),#fff 18%);background:var(--paper);color:var(--ink)}
+.v-boutique h1,.v-boutique h2,.v-boutique h3{font-weight:400}
+.v-boutique .kicker,.v-boutique .kicker.dark{letter-spacing:.42em;font-weight:500;color:var(--accent)}
+.v-boutique .kicker:before{display:none}
+.v-boutique .btn{border-radius:999px;letter-spacing:.04em;font-weight:500;font-size:15px;min-height:58px;padding:0 36px;box-shadow:none}
+.v-boutique .btn-outline{background:transparent;color:var(--ink);border:1.5px solid color-mix(in srgb,var(--accent),transparent 45%)}
+/* header */
+.v-boutique .nav.nav-boutique{position:absolute;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;height:auto;padding:22px max(4vw,18px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;color:#fff}
+.nb-mark{grid-column:2;display:flex;flex-direction:column;align-items:center;gap:12px;text-decoration:none;color:#fff}
+.nb-mark span{display:grid;place-items:center;width:58px;height:58px;border:1px solid rgba(255,255,255,.75);font:400 18px/1 var(--display);letter-spacing:.12em}
+.nb-mark b{font:400 13px/1 var(--display);letter-spacing:.42em;text-transform:uppercase;white-space:nowrap}
+.nb-ig-pill{grid-column:3;justify-self:end;display:grid;place-items:center;width:62px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.6);color:#fff}
+.nb-ig-pill svg{width:20px;height:20px}
+/* hero */
+.v-boutique .hero.hero-boutique{min-height:auto;display:block;text-align:center;color:var(--ink);padding:230px max(5vw,22px) 70px;background:linear-gradient(180deg,var(--sand) 0%,color-mix(in srgb,var(--sand),var(--paper) 55%) 30%,var(--paper) 58%)}
+.v-boutique .hero-boutique .kicker{justify-content:center;color:color-mix(in srgb,var(--ink),transparent 35%);margin-bottom:26px}
+.v-boutique .hero-boutique h1{font-size:clamp(46px,9vw,120px);letter-spacing:.06em;line-height:1;margin:0 auto 24px;max-width:none}
+.v-boutique .hero-boutique .sub{font:400 clamp(20px,2.4vw,28px)/1.4 var(--display);color:color-mix(in srgb,var(--ink),transparent 20%);margin:0 auto 18px;max-width:720px}
+.v-boutique .hero-boutique .lede{max-width:640px;margin:0 auto;color:var(--muted)}
+.v-boutique .hero-boutique .actions{justify-content:center;margin-top:40px}
+.v-boutique .hero-frame{position:relative;max-width:900px;margin:64px auto 0;padding:0 18px}
+.v-boutique .hero-frame img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+.v-boutique .hero-frame:before{content:"";position:absolute;inset:-14px 0 14px 32px;border:1px solid color-mix(in srgb,var(--accent),transparent 35%);pointer-events:none}
+.v-boutique .hero-frame span{position:absolute;inset:auto 0 18%;text-align:center;font:400 clamp(40px,6vw,64px)/1 var(--display);letter-spacing:.2em;color:rgba(255,255,255,.92)}
+@media (min-width:900px){.v-boutique .hero-frame img{aspect-ratio:16/10}}
+/* sections */
+.v-boutique .marquee{background:var(--paper);color:var(--accent);border-block:1px solid color-mix(in srgb,var(--accent),transparent 75%)}
+.v-boutique .services,.v-boutique .reviews,.v-boutique .process,.v-boutique .about,.v-boutique .faq,.v-boutique .gallery{background:var(--paper)}
+.v-boutique .card,.v-boutique .rv{background:#fff;border:1px solid color-mix(in srgb,var(--accent),transparent 80%);border-radius:0;box-shadow:none;border-top:1px solid color-mix(in srgb,var(--accent),transparent 80%)}
+.v-boutique .card:hover{transform:translateY(-4px)}
+.v-boutique .card.has-img{padding-top:0;overflow:hidden}.v-boutique .card-img{margin:0 -38px 24px;aspect-ratio:4/5;overflow:hidden}
+.v-boutique .card-img img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s}.v-boutique .card:hover .card-img img{transform:scale(1.04)}
+.v-boutique .card{position:relative}.v-boutique .card.has-img .num{position:absolute;margin:0;top:16px;inset-inline-end:20px;-webkit-text-stroke:1px #fff;font-size:36px}
+.v-boutique .about-photo img{aspect-ratio:4/5}.v-boutique .about-photo:after{border-color:color-mix(in srgb,var(--accent),transparent 40%)}
+.v-boutique .gallery-grid{grid-template-columns:1fr;gap:26px;max-width:900px;margin-inline:auto}
+.v-boutique .gallery-grid img{aspect-ratio:4/5;object-fit:cover;width:100%}
+.v-boutique .gallery .head{max-width:900px;margin-inline:auto;text-align:start}
+.v-boutique .gallery .head .btn{margin-top:22px}
+.v-boutique .why{background:var(--dark)}
+.v-boutique .dot{background:var(--paper);font-family:var(--display)}
+/* contact: dark, spaced labels, gold note, underline fields */
+.v-boutique .contact{background:var(--dark)}
+.v-boutique .info-box span,.v-boutique .lead label{letter-spacing:.32em;font-size:12px;opacity:.6}
+.v-boutique .lead{background:transparent;border:0;padding:0}
+.v-boutique .lead input,.v-boutique .lead textarea{background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.3);border-radius:0;padding:12px 0}
+.v-boutique .lead input:focus,.v-boutique .lead textarea:focus{border-bottom-color:var(--accent)}
+.v-boutique .contact .lede,.v-boutique .contact-note{border-inline-start:3px solid var(--accent);padding-inline-start:16px;color:color-mix(in srgb,var(--accent),#fff 35%)}
+.v-boutique .social-row .soc{border-radius:999px}
+.v-boutique .wa-box{border-radius:0}
+`,
       tech: `
 /* ===== Style: tech glow (deep navy, glass, neon gradient, grid) — on top of the dark base ===== */
 body.v-tech{--deep:color-mix(in srgb,var(--dark) 40%,#050816);--deep2:color-mix(in srgb,var(--dark) 55%,#0a1028);--gold:color-mix(in srgb,var(--accent),#7cf 35%)}
@@ -286,7 +339,19 @@ body.v-tech{--deep:color-mix(in srgb,var(--dark) 40%,#050816);--deep2:color-mix(
 `
     };
     // Site style: noir (dark luxe), light, bold, minimal, warm, tech. Dark base for noir/tech, plus each style's own CSS.
-    const variant = ['noir', 'light', 'bold', 'minimal', 'warm', 'tech'].includes(d.variant) ? d.variant : 'noir';
+    const variant = ['noir', 'light', 'bold', 'minimal', 'warm', 'tech', 'boutique'].includes(d.variant) ? d.variant : 'noir';
+    // Boutique style has its own header (framed monogram in the centre), centred hero with a framed photo,
+    // and an Instagram button in the works gallery.
+    const igIcon = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>';
+    const navOut = variant !== 'boutique' ? nav : '<header class="nav nav-boutique"><a class="nb-mark" href="#top"><span>' + esc(d.monogram) + '</span><b>' + esc(d.name) + '</b></a>'
+      + (igHref ? '<a class="nb-ig-pill" href="' + esc(igHref) + '" target="_blank" rel="noopener" aria-label="Instagram">' + igIcon + '</a>' : '') + '</header>';
+    const heroOut = variant !== 'boutique' ? hero : '<section class="hero hero-boutique" id="top"><p class="kicker">' + esc(d.eyebrow) + '</p><h1>' + esc(d.name) + '</h1>'
+      + '<p class="sub">' + esc(d.headline) + '</p><p class="lede">' + esc(d.subheadline) + '</p><div class="actions">'
+      + (waHref ? '<a class="btn" href="' + esc(waHref) + '" target="_blank" rel="noopener">' + t('לקביעת תור בוואטסאפ', 'Book on WhatsApp') + '</a>' : '<a class="btn" href="' + href + '"' + ext + '>' + button + '</a>')
+      + '<a class="btn btn-outline" href="' + (galleryImages.length ? '#gallery' : '#services') + '">' + (galleryImages.length ? t('לצפייה בעבודות', 'See our work') : t('לגלות עוד', 'Discover more')) + '</a></div>'
+      + (img.hero ? '<figure class="hero-frame"><img src="' + esc(img.hero) + '" alt="' + esc(d.name) + '" fetchpriority="high"><span aria-hidden="true">' + esc(d.monogram) + '</span></figure>' : '')
+      + '</section>';
+    const galleryOut = (variant === 'boutique' && igHref && galleryHtml) ? galleryHtml.replace('</h2></div>', '</h2><a class="btn btn-outline" href="' + esc(igHref) + '" target="_blank" rel="noopener">' + igIcon + ' ' + t('עוד עבודות באינסטגרם', 'More work on Instagram') + '</a></div>') : galleryHtml;
     const STYLE_CSS = FLOAT_CSS + (variant === 'noir' || variant === 'tech' ? DARK_LUXE_CSS : '') + (VARIANT_CSS[variant] || '');
     const css = `
 :root{--paper:${v.paper};--surface:${v.surface};--ink:${v.ink};--muted:${v.muted};--accent:${v.accent};--dark:${v.dark};--soft:${v.soft};--display:${display};--body:${body};--line:color-mix(in srgb,var(--ink),transparent 86%)}
@@ -375,7 +440,7 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
       + '<meta name="generator" content="NovaBuild AI · Luxe · ' + variant + '">'
       + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="' + fonts + '" rel="stylesheet">'
       + (img.hero ? '<link rel="preload" as="image" href="' + esc(img.hero) + '">' : '')
-      + '\n<style>' + css + STYLE_CSS + '</style>\n</head>\n<body class="v-' + variant + ((waHref || igHref) ? ' has-float' : '') + '">\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + marquee + about + servicesHtml + galleryHtml + whyHtml + reviewsHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
+      + '\n<style>' + css + STYLE_CSS + '</style>\n</head>\n<body class="v-' + variant + ((waHref || igHref) ? ' has-float' : '') + '">\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + navOut + '\n<main id="main" tabindex="-1">' + heroOut + marquee + about + servicesHtml + galleryOut + whyHtml + reviewsHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
   }
 
   window.NovaBuildLuxe = { build };
