@@ -20,7 +20,7 @@
     return n;
   };
   const sv = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
-  const state = { signedIn: false, leads: [], metrics: [], error: '', loading: false };
+  const state = { signedIn: false, leads: [], metrics: [], sites: [], error: '', loading: false, updated: null };
   const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
   async function load() {
@@ -30,11 +30,13 @@
     state.loading = true; render();
     try {
       const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
-      const [l, m] = await Promise.all([
-        c.from('leads').select('source,stage,value,created_at').order('created_at', { ascending: false }).limit(1000),
-        c.from('ad_metrics').select('spend,leads,metric_date').gte('metric_date', since).limit(500)]);
+      const [l, m, ps] = await Promise.all([
+        c.from('leads').select('id,name,contact,source,stage,value,created_at,updated_at').order('created_at', { ascending: false }).limit(1000),
+        c.from('ad_metrics').select('spend,leads,metric_date').gte('metric_date', since).limit(500),
+        c.from('published_sites').select('slug,title,updated_at').order('updated_at', { ascending: false }).limit(10)]);
       if (l.error || m.error) throw new Error((l.error || m.error).message);
-      state.leads = l.data || []; state.metrics = m.data || [];
+      state.leads = l.data || []; state.metrics = m.data || []; state.sites = ps.error ? [] : (ps.data || []);
+      state.updated = new Date();
     } catch (_) { state.error = t('לא הצלחתי לטעון את הנתונים. נסה לרענן.', 'Could not load your data. Try refreshing.'); }
     state.loading = false; render();
   }
@@ -71,6 +73,79 @@
     return { box, top: rows[0].n ? rows[0] : null };
   }
 
+  // ---- Today: what needs attention right now (real leads only) ----
+  const phoneDigits = c => { const d = String(c || '').replace(/[\s().-]/g, '').replace(/^\+/, ''); return /^\d{9,15}$/.test(d) ? d.replace(/^0(?=5\d{8}$)/, '972') : ''; };
+  function todayCard() {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const today = state.leads.filter(l => new Date(l.created_at) >= start);
+    const waiting = state.leads.filter(l => l.stage === 'new' && Date.now() - new Date(l.created_at).getTime() > 24 * 3600000);
+    const hour = new Date().getHours();
+    const hello = hour < 12 ? t('בוקר טוב', 'Good morning') : hour < 18 ? t('צהריים טובים', 'Good afternoon') : t('ערב טוב', 'Good evening');
+    const name = auth()?.getBusinessProfileCached?.()?.business_name || '';
+    const item = (icon, label, value, view, warn) => el('button', { type: 'button', class: 'hd-today-item' + (warn ? ' warn' : ''), onclick: () => go(view) },
+      el('span', { class: 'hd-ti-icon', text: icon }), el('div', {}, el('strong', { text: String(value) }), el('small', { text: label })));
+    const urgent = waiting.slice(0, 3).map(l => {
+      const wa = phoneDigits(l.contact);
+      return el('li', {}, el('div', {}, el('b', { text: l.name }), el('small', { text: (h => h < 48 ? t('מחכה ' + h + ' שעות', 'Waiting ' + h + ' hours') : t('מחכה ' + Math.floor(h / 24) + ' ימים', 'Waiting ' + Math.floor(h / 24) + ' days'))(Math.floor((Date.now() - new Date(l.created_at)) / 3600000)) })),
+        wa ? el('a', { class: 'hd-wa', href: 'https://wa.me/' + wa + '?text=' + encodeURIComponent(t('היי ' + l.name + ', ', 'Hi ' + l.name + ', ')), target: '_blank', rel: 'noopener', text: t('לענות', 'Reply') }) : null);
+    });
+    return el('div', { class: 'hd-today' },
+      el('div', { class: 'hd-today-head' }, el('h3', { text: hello + (name ? ', ' + name : '') }),
+        el('span', { class: 'hd-live' }, el('i'), t('מתעדכן חי', 'Live'), state.updated ? ' · ' + state.updated.toLocaleTimeString(lang() === 'en' ? 'en-GB' : 'he-IL', { hour: '2-digit', minute: '2-digit' }) : '')),
+      el('div', { class: 'hd-today-grid' },
+        item('✦', t('לידים היום', 'Leads today'), today.length, 'crm'),
+        item('⏳', t('מחכים לתשובה', 'Waiting for reply'), waiting.length, 'crm', waiting.length > 0),
+        item('🌐', t('אתרים באוויר', 'Live websites'), state.sites.length, 'builder'),
+        item('◈', t('קמפיינים', 'Campaigns'), state.metrics.length ? new Set(state.metrics.map(m => m.metric_date)).size + t(' ימי נתונים', ' days of data') : '—', 'promote')),
+      urgent.length ? el('div', { class: 'hd-urgent' }, el('h4', { text: t('כדאי לחזור אליהם עכשיו', 'Get back to them now') }), el('ul', {}, urgent)) : null);
+  }
+
+  // ---- Live sales chart: value of won deals (real numbers the owner entered), last 30 days ----
+  function salesChart() {
+    const days = 30, now = new Date(); now.setHours(0, 0, 0, 0);
+    const daily = Array.from({ length: days }, () => 0), leadsDaily = Array.from({ length: days }, () => 0);
+    state.leads.forEach(l => {
+      const idx = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return days - 1 - Math.round((now - x) / 86400000); };
+      const li = idx(l.created_at); if (li >= 0 && li < days) leadsDaily[li]++;
+      if (l.stage === 'won' && num(l.value) > 0) { const wi = idx(l.updated_at || l.created_at); if (wi >= 0 && wi < days) daily[wi] += num(l.value); }
+    });
+    let run = 0; const cum = daily.map(v => (run += v));
+    const total = run, W = 360, H = 140, P = 6;
+    const max = Math.max(1, ...cum), lmax = Math.max(1, ...leadsDaily);
+    const x = i => P + i * (W - 2 * P) / (days - 1), y = v => H - 8 - v / max * (H - 26);
+    const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + (H + 18), class: 'hd-svg hd-line', role: 'img', 'aria-label': t('מכירות ב-30 הימים האחרונים', 'Sales in the last 30 days') });
+    const defs = sv('defs'); const g = sv('linearGradient', { id: 'hdArea', x1: 0, y1: 0, x2: 0, y2: 1 });
+    g.append(sv('stop', { offset: '0', 'stop-color': '#d4af6a', 'stop-opacity': '.45' }), sv('stop', { offset: '1', 'stop-color': '#d4af6a', 'stop-opacity': '0' }));
+    defs.append(g); svg.append(defs);
+    [0.25, 0.5, 0.75].forEach(f => svg.append(sv('line', { x1: 0, x2: W, y1: y(max * f), y2: y(max * f), class: 'hd-grid' })));
+    leadsDaily.forEach((n, i) => { if (n) svg.append(sv('rect', { x: x(i) - 3, y: H - 8 - n / lmax * 34, width: 6, height: n / lmax * 34, rx: 2, class: 'hd-leadbar' })); });
+    const pts = cum.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1));
+    svg.append(sv('path', { d: 'M' + pts.join(' L') + ' L' + x(days - 1) + ',' + (H - 8) + ' L' + x(0) + ',' + (H - 8) + ' Z', fill: 'url(#hdArea)' }));
+    svg.append(sv('path', { d: 'M' + pts.join(' L'), class: 'hd-path' }));
+    svg.append(sv('circle', { cx: x(days - 1), cy: y(cum[days - 1]), r: 4.5, class: 'hd-dot' }));
+    [0, 10, 20, 29].forEach(i => { const d = new Date(now); d.setDate(d.getDate() - (days - 1 - i)); svg.append(sv('text', { x: x(i), y: H + 12, 'text-anchor': i === 0 ? 'start' : i === 29 ? 'end' : 'middle', class: 'hd-axis' }, d.getDate() + '/' + (d.getMonth() + 1))); });
+    const week = daily.slice(-7).reduce((a, b) => a + b, 0), prevWeek = daily.slice(-14, -7).reduce((a, b) => a + b, 0);
+    const change = prevWeek ? Math.round((week - prevWeek) / prevWeek * 100) : null;
+    return el('div', { class: 'hd-card hd-sales' },
+      el('div', { class: 'hd-sales-head' },
+        el('div', {}, el('h4', { text: t('מכירות שנסגרו · 30 יום', 'Closed sales · 30 days') }),
+          el('strong', { class: 'hd-big', text: '₪' + total.toLocaleString('he-IL') }),
+          change !== null ? el('span', { class: 'hd-chg ' + (change >= 0 ? 'up' : 'down'), text: (change >= 0 ? '▲ ' : '▼ ') + Math.abs(change) + '% ' + t('מהשבוע שעבר', 'vs last week') }) : null),
+        el('span', { class: 'hd-live' }, el('i'), 'LIVE')),
+      svg,
+      el('p', { class: 'hd-legend' }, el('span', { class: 'lg-line' }), t('מכירות מצטברות (₪)', 'Cumulative sales (₪)'), el('span', { class: 'lg-bar' }), t('לידים ביום', 'Leads per day')),
+      el('p', { class: 'hd-src', text: total ? t('✓ נתונים אמיתיים: לידים שסימנת "נסגר" עם שווי.', '✓ Real data: leads you marked "Won" with a value.') : t('עדיין אין מכירות. סמן ליד כ"נסגר" והוסף שווי — הגרף יתעדכן מיד.', 'No sales yet. Mark a lead "Won" with a value and the chart updates right away.') }));
+  }
+
+  function sitesCard() {
+    if (!state.sites.length) return el('div', { class: 'hd-card hd-sites' }, el('h4', { text: t('האתרים שלי', 'My websites') }),
+      el('p', { class: 'muted', text: t('עוד אין אתר באוויר. בנה אתר תוך דקות — עם וואטסאפ, אינסטגרם וטופס לידים.', 'No live website yet. Build one in minutes — with WhatsApp, Instagram and a lead form.') }),
+      el('button', { class: 'primary', type: 'button', onclick: () => go('builder'), text: t('בנה אתר', 'Build a website') }));
+    return el('div', { class: 'hd-card hd-sites' }, el('h4', { text: t('האתרים שלי', 'My websites') }),
+      el('ul', {}, state.sites.slice(0, 4).map(s => el('li', {}, el('a', { href: location.origin + '/s/' + s.slug, target: '_blank', rel: 'noopener', dir: 'ltr', text: '/s/' + s.slug }), el('small', { text: s.title || '' }),
+        el('button', { type: 'button', class: 'secondary', text: t('העתק', 'Copy'), onclick: async e => { try { await navigator.clipboard.writeText(location.origin + '/s/' + s.slug); e.target.textContent = '✓'; } catch (_) {} } })))));
+  }
+
   function render() {
     mount.replaceChildren(); mount.hidden = !state.signedIn;
     const now = Date.now(), L = state.leads;
@@ -81,9 +156,11 @@
     const kp = (label, value) => el('div', { class: 'hd-kpi' }, el('span', { text: label }), el('strong', { text: value }));
     const net = networkChart();
     const parts = [
+      state.signedIn ? todayCard() : null,
       el('div', { class: 'hd-head' }, el('div', {}, el('h3', { text: t('המדדים של העסק שלך', 'Your business at a glance') }), el('p', { class: 'muted', text: t('נתונים אמיתיים מהלידים שהוספת. שום דבר לא מומצא.', 'Real numbers from the leads you saved. Nothing is made up.') })),
         el('button', { class: 'secondary', type: 'button', onclick: () => go('crm'), text: t('+ הוסף ליד', '+ Add lead') })),
       el('div', { class: 'hd-kpis' }, kp(t('סה״כ לידים', 'Total leads'), String(L.length)), kp(t('השבוע', 'This week'), String(week)), kp(t('אחוז סגירה', 'Close rate'), conv), kp(t('הוצאת פרסום (30 יום)', 'Ad spend (30d)'), spend ? '₪' + spend.toLocaleString('he-IL') : '—')),
+      state.signedIn ? el('div', { class: 'hd-charts hd-charts-top' }, salesChart(), sitesCard()) : null,
       el('div', { class: 'hd-charts' },
         el('div', { class: 'hd-card' }, el('h4', { text: t('לידים ב-14 הימים האחרונים', 'Leads, last 14 days') }), dayChart()),
         el('div', { class: 'hd-card' }, el('h4', { text: t('מאיפה מגיעים הלידים? (כל הרשתות)', 'Where do leads come from? (all networks)') }), net.box,
@@ -95,6 +172,8 @@
   }
 
   render(); load();
+  window.addEventListener('novabuild:new-leads', load); // a new website lead just popped up
+  setInterval(() => { if (state.signedIn && !document.hidden) load(); }, 60000); // keep the numbers live
   ['novabuild:subscription', 'novabuild:business-profile'].forEach(e => window.addEventListener(e, load));
   window.addEventListener('novabuild:language', render);
   let last = null; setInterval(() => { const id = auth()?.getCurrentUser?.()?.id || null; if (id !== last) { last = id; load(); } }, 1500);

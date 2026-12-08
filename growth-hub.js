@@ -144,18 +144,51 @@
     if (box) { box.textContent = text; box.dataset.kind = isError ? 'error' : 'ok'; }
   }
 
+  // Leads list: search, filter by stage, "waiting too long" flag, one-tap WhatsApp / call / email, value and notes.
+  const lx = { q: '', stage: 'all' };
+  const phoneDigits = c => { const d = String(c || '').replace(/[\s().-]/g, '').replace(/^\+/, ''); return /^\d{9,15}$/.test(d) ? d.replace(/^0(?=5\d{8}$)/, '972') : ''; };
+  const ago = d => { const h = Math.floor((Date.now() - new Date(d).getTime()) / 3600000); const dd = Math.floor(h / 24); return h < 1 ? t('עכשיו', 'just now') : h === 1 ? t('לפני שעה', '1h ago') : h < 24 ? t('לפני ' + h + ' שעות', h + 'h ago') : dd === 1 ? t('אתמול', 'yesterday') : t('לפני ' + dd + ' ימים', dd + 'd ago'); };
+  function leadCard(lead) {
+    const late = lead.stage === 'new' && Date.now() - new Date(lead.created_at).getTime() > 24 * 3600000;
+    const wa = phoneDigits(lead.contact);
+    const mail = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(lead.contact || '') ? lead.contact : '';
+    const notes = String(lead.notes || '').replace(/\n*מהאתר \/s\/[a-z0-9-]+\s*$/, '').trim();
+    const select = el('select', { 'aria-label': t('שלב הליד', 'Lead stage'), onchange: e => setStage(lead.id, e.target.value) },
+      STAGES.map(s => el('option', { value: s[0], selected: s[0] === lead.stage, text: t(s[1], s[2]) })));
+    return el('article', { class: 'lx-card' + (late ? ' late' : '') },
+      el('div', { class: 'lx-top' }, el('b', { text: lead.name }), lead.value != null ? el('span', { class: 'lx-value', text: money(lead.value) }) : null),
+      el('div', { class: 'lx-meta' }, el('span', { class: 'lx-tag', text: sourceLabel(lead.source) }), el('span', { text: ago(lead.created_at) }),
+        lead.contact ? el('span', { dir: 'ltr', text: lead.contact }) : null, late ? el('span', { class: 'lx-late', text: t('⏳ מחכה לתשובה', '⏳ Waiting for reply') }) : null),
+      notes ? el('p', { class: 'lx-notes', text: notes }) : null,
+      el('div', { class: 'lx-actions' }, select,
+        wa ? el('a', { class: 'lx-wa', href: 'https://wa.me/' + wa + '?text=' + encodeURIComponent(t('היי ' + lead.name + ', ', 'Hi ' + lead.name + ', ')), target: '_blank', rel: 'noopener', text: t('וואטסאפ', 'WhatsApp') }) : null,
+        wa ? el('a', { class: 'lx-call', href: 'tel:+' + wa, text: t('חיוג', 'Call') }) : null,
+        mail ? el('a', { class: 'lx-call', href: 'mailto:' + mail, text: t('מייל', 'Email') }) : null,
+        el('button', { class: 'lx-del', type: 'button', 'aria-label': t('מחיקה', 'Delete'), onclick: () => removeLead(lead.id), text: '✕' })));
+  }
   function leadsTable() {
     if (!state.leads.length) return el('p', { class: 'muted', text: t('עוד אין לידים. הוסף את הראשון בטופס למעלה, או העתק אליו פניות מוואטסאפ ומהרשתות.', 'No leads yet. Add your first one above, or copy in inquiries from WhatsApp and social media.') });
-    const head = el('tr', {}, ...[t('שם', 'Name'), t('מקור', 'Source'), t('שלב', 'Stage'), t('פרטי קשר', 'Contact'), t('שווי', 'Value'), ''].map(h => el('th', { text: h })));
-    const rows = state.leads.slice(0, 100).map(lead => {
-      const select = el('select', { 'aria-label': t('שלב הליד', 'Lead stage'), onchange: e => setStage(lead.id, e.target.value) },
-        STAGES.map(s => el('option', { value: s[0], selected: s[0] === lead.stage, text: t(s[1], s[2]) })));
-      return el('tr', {},
-        el('td', { text: lead.name }), el('td', { text: sourceLabel(lead.source) }), el('td', {}, select),
-        el('td', { text: lead.contact || '—' }), el('td', { text: lead.value === null || lead.value === undefined ? '—' : money(lead.value) }),
-        el('td', {}, el('button', { class: 'gh-link-danger', type: 'button', 'aria-label': t('מחיקה', 'Delete'), onclick: () => removeLead(lead.id), text: '✕' })));
-    });
-    return el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, head), el('tbody', {}, rows)));
+    const box = el('div');
+    const list = el('div', { class: 'lx-list' });
+    const count = k => k === 'all' ? state.leads.length : k === 'late' ? state.leads.filter(l => l.stage === 'new' && Date.now() - new Date(l.created_at).getTime() > 86400000).length : state.leads.filter(l => l.stage === k).length;
+    const chips = el('div', { class: 'lx-chips' });
+    const draw = () => {
+      chips.replaceChildren(...[['all', 'הכול', 'All'], ['late', 'מחכים לתשובה', 'Waiting'], ...STAGES].map(([k, he, en]) =>
+        el('button', { type: 'button', class: 'lx-chip' + (lx.stage === k ? ' on' : ''), onclick: () => { lx.stage = k; draw(); } }, t(he, en), el('b', { text: String(count(k)) }))));
+      const q = lx.q.toLowerCase();
+      const shown = state.leads.filter(l => (lx.stage === 'all' || (lx.stage === 'late' ? l.stage === 'new' && Date.now() - new Date(l.created_at).getTime() > 86400000 : l.stage === lx.stage))
+        && (!q || [l.name, l.contact, l.notes, sourceLabel(l.source)].some(v => String(v || '').toLowerCase().includes(q))));
+      list.replaceChildren(...(shown.length ? shown.slice(0, 150).map(leadCard) : [el('p', { class: 'lx-empty', text: t('לא נמצאו לידים.', 'No leads found.') })]));
+    };
+    const search = el('input', { type: 'search', value: lx.q, placeholder: t('חיפוש לפי שם, טלפון או הערה…', 'Search name, phone or note…'), 'aria-label': t('חיפוש לידים', 'Search leads'), oninput: e => { lx.q = e.target.value; draw(); } });
+    const csv = () => {
+      const rows = [['name', 'contact', 'source', 'stage', 'value', 'notes', 'created_at'], ...state.leads.map(l => [l.name, l.contact, l.source, l.stage, l.value ?? '', l.notes, l.created_at])];
+      const text = '﻿' + rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+      const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })), download: 'novabuild-leads.csv' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    box.append(el('div', { class: 'lx-bar' }, search, el('button', { type: 'button', class: 'secondary', onclick: csv, text: t('⬇ ייצוא לאקסל', '⬇ Export to Excel') })), chips, list);
+    draw();
+    return box;
   }
 
   /* ---------- ad metrics ---------- */
@@ -217,9 +250,9 @@
       field(t('שווי משוער (₪, לא חובה)', 'Estimated value (₪, optional)'), el('input', { name: 'value', type: 'number', min: '0', step: '1' })),
       field(t('הערות', 'Notes'), el('input', { name: 'notes', maxlength: '1000' })),
       el('button', { class: 'primary', type: 'submit', text: t('שמור ליד', 'Save lead') }), el('p', { class: 'gh-msg', role: 'status' }));
-    root.append(el('div', { class: 'panel' }, el('h3', { text: t('הוספת ליד', 'Add a lead') }), leadForm));
-    root.append(el('div', { class: 'panel' }, el('h3', { text: t('לידים לפי מקור', 'Leads by source') }), bySourceBars()));
     root.append(el('div', { class: 'panel' }, el('h3', { text: t('הלידים שלי', 'My leads') }), leadsTable()));
+    root.append(el('details', { class: 'panel' }, el('summary', {}, el('h3', { style: 'display:inline', text: t('+ הוספת ליד ידנית', '+ Add a lead manually') })), leadForm));
+    root.append(el('div', { class: 'panel' }, el('h3', { text: t('לידים לפי מקור', 'Leads by source') }), bySourceBars()));
 
     const channelSelect = el('select', { name: 'channel' }, CHANNELS.map(c => el('option', { value: c, text: c })));
     const metricForm = el('form', { class: 'gh-form', onsubmit: addMetric },
@@ -326,6 +359,7 @@
 
   window.addEventListener('novabuild:subscription', load);
   window.addEventListener('novabuild:business-profile', load);
+  window.addEventListener('novabuild:new-leads', load); // a lead just arrived from a published site (lead-alerts.js)
   window.addEventListener('novabuild:language', renderAll);
   document.querySelectorAll('.nav-item[data-view="crm"],.nav-item[data-view="journey"]').forEach(b => b.addEventListener('click', () => { if ((client() && user()) !== state.signedIn) load(); else if (state.signedIn) load(); }));
   document.addEventListener('DOMContentLoaded', renderAll);
