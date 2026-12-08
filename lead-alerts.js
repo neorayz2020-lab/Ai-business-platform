@@ -69,7 +69,7 @@
     open = true;
     const close = () => { pop.remove(); open = false; document.removeEventListener('keydown', onKey); show(); };
     const onKey = e => { if (e.key === 'Escape') close(); };
-    const message = String(lead.notes || '').replace(/\n*מהאתר \/s\/[a-z0-9-]+\s*$/, '').trim();
+    const message = String(lead.notes || '').replace(/\n*(מהאתר|מוואטסאפ Nova)[^\n]*$/, '').trim();
     const site = (/מהאתר (\/s\/[a-z0-9-]+)/.exec(lead.notes || '') || [])[1] || '';
     const wa = phoneDigits(lead.contact);
     const mail = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(lead.contact || '') ? lead.contact : '';
@@ -77,7 +77,7 @@
     const reply = t('היי ' + name + ', קיבלנו את הפנייה שלך מהאתר. ', 'Hi ' + name + ', we got your message from our website. ');
     const pop = el('div', { class: 'nb-lead-pop', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('ליד חדש', 'New lead'), onclick: e => { if (e.target === pop) close(); } },
       el('div', { class: 'nb-lead-card', dir: en() ? 'ltr' : 'rtl' },
-        el('span', { class: 'nb-lead-badge' }, el('i'), t('ליד חדש מהאתר', 'New lead from your website')),
+        el('span', { class: 'nb-lead-badge' }, el('i'), lead.source === 'whatsapp' ? t('ליד חדש מוואטסאפ', 'New WhatsApp lead') : t('ליד חדש מהאתר', 'New lead from your website')),
         el('h3', { text: name }),
         el('p', { class: 'nb-src', text: (site ? site.replace(/^\/s\//, '') + ' · ' : '') + new Date(lead.created_at).toLocaleString(en() ? 'en-GB' : 'he-IL', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric' }) }),
         el('div', { class: 'nb-lead-row' }, el('span', { text: t('פרטי קשר', 'Contact') }), el('b', { text: lead.contact || '—' })),
@@ -110,7 +110,7 @@
         return;
       }
       const { data, error } = await c.from('leads').select('id,name,contact,notes,source,created_at')
-        .eq('source', 'website').gt('created_at', since).order('created_at', { ascending: true }).limit(5);
+        .in('source', ['website', 'whatsapp']).gt('created_at', since).order('created_at', { ascending: true }).limit(5);
       if (error || !data?.length) return;
       try { localStorage.setItem(key, data[data.length - 1].created_at); } catch (_) {}
       if (pref('popup')) { queue.push(...data); show(); }

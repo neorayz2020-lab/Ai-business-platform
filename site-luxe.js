@@ -83,8 +83,10 @@
       + faqs.map((f, i) => '<details' + (i === 0 ? ' open' : '') + '><summary>' + esc(f.question) + '</summary><p>' + esc(f.answer) + '</p></details>').join('') + '</div></div></section>' : '';
 
     // WhatsApp: the owner's own number (not only when the main button is WhatsApp), opening with a ready message.
-    const waNum = String(d.whatsapp || '').replace(/\D/g, '');
-    const waMsg = d.whatsappMessage || t('היי, אני מתעניין ב' + (services[0]?.title || d.name || 'השירות שלכם'), "Hi, I'm interested in " + (services[0]?.title || d.name || 'your services'));
+    // Through the Nova bot: Nova's number, and the opening message carries the site code so Nova knows which business it is.
+    const viaNova = /^\d{9,15}$/.test(String(d.novaWhatsapp || ''));
+    const waNum = viaNova ? String(d.novaWhatsapp) : String(d.whatsapp || '').replace(/\D/g, '');
+    const waMsg = (d.whatsappMessage || t('היי, אני מתעניין ב' + (services[0]?.title || d.name || 'השירות שלכם'), "Hi, I'm interested in " + (services[0]?.title || d.name || 'your services'))) + (viaNova ? ' [#__NB_SLUG__]' : '');
     const waHref = /^\d{9,15}$/.test(waNum) ? 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(waMsg) : (/wa\.me/i.test(d.contactHref || '') ? String(d.contactHref).split('?')[0] + '?text=' + encodeURIComponent(waMsg) : '');
     const igUser = String(d.instagram || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '');
     const igHref = /^[A-Za-z0-9._]{1,30}$/.test(igUser) ? 'https://www.instagram.com/' + igUser + '/' : '';

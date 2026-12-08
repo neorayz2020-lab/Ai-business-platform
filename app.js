@@ -124,6 +124,14 @@ function updateWaPreview() {
   box.append(a);
 }
 ['siteWhatsapp', 'siteWaMessage', 'siteName'].forEach(id => document.getElementById(id)?.addEventListener('input', updateWaPreview));
+// "Nova bot answers for me": shown only once the Nova WhatsApp number is configured (config.js).
+const NOVA_WA = String(window.NOVABUILD_CONFIG?.novaWhatsapp || '').replace(/\D/g, '');
+if (/^\d{9,15}$/.test(NOVA_WA)) {
+  document.getElementById('waNovaRow')?.removeAttribute('hidden');
+  const box = document.getElementById('siteViaNova');
+  try { if (box) box.checked = localStorage.getItem('nb-siteViaNova') === '1'; } catch (_) {}
+  box?.addEventListener('change', () => { try { localStorage.setItem('nb-siteViaNova', box.checked ? '1' : '0'); } catch (_) {} });
+}
 setTimeout(updateWaPreview, 0);
 // International WhatsApp digits from what the owner typed (Israeli 05x → 9725x). '' when it is not a phone number.
 function whatsappDigits(value) {
@@ -325,6 +333,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         contactHref: contact, detailsHtml,
         whatsapp: whatsappDigits(document.getElementById('siteWhatsapp')?.value) || whatsappDigits(findContact(reachValue, brief).phone),
         whatsappMessage: document.getElementById('siteWaMessage')?.value.trim() || '',
+        novaWhatsapp: document.getElementById('siteViaNova')?.checked ? String(window.NOVABUILD_CONFIG?.novaWhatsapp || '').replace(/\D/g, '') : '',
         instagram: document.getElementById('siteInstagram')?.value.trim() || '',
         address: document.getElementById('siteAddress')?.value.trim() || '',
         hours: (document.getElementById('siteHours')?.value || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 7),
