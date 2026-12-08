@@ -100,7 +100,7 @@ function fillBusinessProfile(profile) {
   if (siteWa && profile.whatsapp_phone && !siteWa.value.trim()) siteWa.value = profile.whatsapp_phone;
 }
 // WhatsApp number, Instagram and the WhatsApp opening message are remembered on this device.
-['siteWhatsapp','siteInstagram','siteWaMessage'].forEach(id => {
+['siteWhatsapp','siteInstagram','siteWaMessage','siteAddress','siteHours','siteTestimonials'].forEach(id => {
   const field = document.getElementById(id); if (!field) return;
   try { const saved = localStorage.getItem('nb-' + id); if (saved && !field.value) field.value = saved; } catch (_) {}
   field.addEventListener('change', () => { try { localStorage.setItem('nb-' + id, field.value.trim()); } catch (_) {} });
@@ -306,6 +306,10 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         whatsapp: whatsappDigits(document.getElementById('siteWhatsapp')?.value) || whatsappDigits(findContact(reachValue, brief).phone),
         whatsappMessage: document.getElementById('siteWaMessage')?.value.trim() || '',
         instagram: document.getElementById('siteInstagram')?.value.trim() || '',
+        address: document.getElementById('siteAddress')?.value.trim() || '',
+        hours: (document.getElementById('siteHours')?.value || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 7),
+        // Only reviews the owner typed in. The renderer never invents reviews.
+        testimonials: (document.getElementById('siteTestimonials')?.value || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6).map(line => { const m = line.split(/\s[-–—:]\s|:\s/); return m.length > 1 ? { name: m[0].trim(), text: m.slice(1).join(' - ').trim() } : { name: '', text: line }; }),
         services: cards, benefits, reasons: rs, highlights: hl, steps, faqs, badges: badgeList,
         servicesTitle: text(ai?.servicesTitle, t('השירותים שלנו','Our services')), benefitsTitle: text(ai?.benefitsTitle, t('למה לבחור בנו','Why choose us')),
         processTitle: text(ai?.processTitle, t('תהליך ברור. תוצאה מדויקת.','A clear process. A considered result.')), faqTitle: text(ai?.faqTitle, t('שאלות נפוצות','Frequently asked questions')),

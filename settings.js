@@ -66,6 +66,29 @@
 
   const go = view => () => document.querySelector('.nav-item[data-view="' + view + '"]')?.click();
 
+  // Account & security: who is signed in, plan, password reset email, sign out, delete account.
+  function accountGroup() {
+    const a = window.NovaBuildAuth, user = a?.getCurrentUser?.();
+    if (!user) return el('section', { class: 'nb-set-group' }, el('h4', { text: t('🔒 חשבון ואבטחה', '🔒 Account & security') }),
+      el('p', { text: t('התחבר כדי לנהל את החשבון.', 'Sign in to manage your account.') }));
+    const plan = a.getPlan?.() || 'free';
+    const msg = el('span', { class: 'nb-saved', 'aria-live': 'polite' });
+    const reset = async () => {
+      try { const { error } = await a.getClient().auth.resetPasswordForEmail(user.email, { redirectTo: location.origin }); if (error) throw error; msg.textContent = t('שלחנו לך מייל להחלפת סיסמה ✓', 'We sent you a password reset email ✓'); }
+      catch (_) { msg.style.color = '#ff8a8a'; msg.textContent = t('לא הצלחתי לשלוח. נסה שוב בעוד דקה.', 'Could not send. Try again in a minute.'); }
+    };
+    return el('section', { class: 'nb-set-group' },
+      el('h4', { text: t('🔒 חשבון ואבטחה', '🔒 Account & security') }),
+      el('div', { class: 'nb-row' }, el('div', {}, el('b', { text: t('מחובר כ־', 'Signed in as') }), el('small', { dir: 'ltr', text: user.email || '' }))),
+      el('div', { class: 'nb-row' }, el('div', {}, el('b', { text: t('החבילה שלך', 'Your plan') }), el('small', { text: plan === 'free' ? t('חינם', 'Free') : plan })),
+        el('button', { type: 'button', class: 'secondary', text: t('חבילות', 'Plans'), onclick: go('pricing') })),
+      el('div', { class: 'nb-btns' },
+        el('button', { type: 'button', class: 'secondary', text: t('החלפת סיסמה', 'Change password'), onclick: reset }),
+        el('button', { type: 'button', class: 'secondary', text: t('התנתקות', 'Sign out'), onclick: () => document.getElementById('signOutButton')?.click() }),
+        el('button', { type: 'button', class: 'secondary', style: 'color:#ff8a8a', text: t('מחיקת חשבון', 'Delete account'), onclick: () => { const box = document.getElementById('deleteAccountBox'); if (box) { box.classList.remove('hidden'); box.open = true; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } })),
+      msg);
+  }
+
   let box = null;
   function render() {
     const next = el('div', { class: 'nb-set' },
@@ -84,6 +107,7 @@
         field('siteWhatsapp', t('מספר וואטסאפ', 'WhatsApp number'), '050-1234567', 'tel'),
         field('siteInstagram', t('אינסטגרם', 'Instagram'), '@my_business'),
         field('siteWaMessage', t('הודעה שתיפתח בוואטסאפ', 'WhatsApp opening message'), t('היי, אני מתעניין ב…', "Hi, I'm interested in…"))),
+      accountGroup(),
       el('section', { class: 'nb-set-group' },
         el('h4', { text: t('⚙️ קיצורי דרך', '⚙️ Shortcuts') }),
         el('div', { class: 'nb-btns' },
@@ -95,5 +119,5 @@
     box = next;
   }
   render();
-  window.addEventListener('novabuild:language', render);
+  ['novabuild:language', 'novabuild:auth-state', 'novabuild:subscription'].forEach(e => window.addEventListener(e, render));
 })();
