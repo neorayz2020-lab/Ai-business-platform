@@ -57,7 +57,7 @@
       + '<div class="about-copy"><p class="kicker dark">' + t('הסיפור שלנו', 'Our story') + '</p><h2>' + esc(d.aboutTitle) + '</h2><p class="big">' + esc(d.aboutText) + '</p>' + hl + '</div></div></section>';
 
     const servicesHtml = services.length ? '<section class="services" id="services"><div class="wrap"><div class="head"><p class="kicker dark">' + t('מה אנחנו עושים', 'What we do') + '</p><h2>' + esc(d.servicesTitle) + '</h2></div>'
-      + '<div class="cards">' + services.map((s, i) => '<article class="card"><span class="num">' + two(i) + '</span><h3>' + esc(s.title) + '</h3><p>' + esc(s.text) + '</p><a href="' + href + '"' + ext + ' class="more">' + t('לפרטים', 'Enquire') + ' <span aria-hidden="true">' + (he ? '←' : '→') + '</span></a></article>').join('') + '</div></div></section>' : '';
+      + '<div class="cards">' + services.map((s, i) => { const si = (Array.isArray(img.services) ? img.services : [])[i]; const ok = /^https:\/\//i.test(String(si || '')); return '<article class="card' + (ok ? ' has-img' : '') + '">' + (ok ? '<div class="card-img"><img src="' + esc(si) + '" alt="' + esc(s.title) + '" loading="lazy" decoding="async"></div>' : '') + '<span class="num">' + two(i) + '</span><h3>' + esc(s.title) + '</h3><p>' + esc(s.text) + '</p><a href="' + href + '"' + ext + ' class="more">' + t('לפרטים', 'Enquire') + ' <span aria-hidden="true">' + (he ? '←' : '→') + '</span></a></article>'; }).join('') + '</div></div></section>' : '';
 
     const galleryHtml = galleryImages.length ? '<section class="gallery" id="gallery"><div class="wrap"><div class="head"><p class="kicker dark">' + t('העבודות שלנו', 'Our work') + '</p><h2>' + t('גלריית עבודות', 'Project gallery') + '</h2></div><div class="gallery-grid">' + galleryImages.map((u, i) => '<figure><img src="' + esc(u) + '" alt="' + esc(t('תמונה מגלריית העסק ', 'Business gallery image ') + (i + 1)) + '" loading="lazy" decoding="async"></figure>').join('') + '</div></div></section>' : '';
 
@@ -134,8 +134,16 @@ body{--deep:color-mix(in srgb,var(--dark) 52%,#060606);--deep2:color-mix(in srgb
 .about::before,.services::before,.reviews::before,.process::before,.faq::before{content:"";position:absolute;z-index:-1;width:70vmax;height:70vmax;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent),transparent 74%),transparent 70%);top:-30vmax;inset-inline-end:-30vmax;pointer-events:none;animation:orb 16s ease-in-out infinite alternate}
 .services::before,.process::before{inset-inline-end:auto;inset-inline-start:-32vmax;top:auto;bottom:-34vmax;animation-duration:19s}
 @keyframes orb{to{transform:translate(5vmax,6vmax) scale(1.15)}}
-.about::after,.services::after,.gallery::after,.reviews::after,.process::after,.faq::after{content:"";position:absolute;top:0;inset-inline:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);background-size:200% 100%;opacity:.55;animation:sheen 6s linear infinite}
-@keyframes sheen{from{background-position:200% 0}to{background-position:-200% 0}}
+.services,.reviews,.faq,.why{background:linear-gradient(180deg,var(--deep) 0%,var(--deep2) 22%,var(--deep2) 78%,var(--deep) 100%)}
+.why{--ink:#f5f0e9;color:#fff;position:relative;overflow:hidden}
+.contact{background:linear-gradient(180deg,var(--deep) 0%,var(--deep2) 40%)}
+.marquee{background:var(--deep);border-color:rgba(255,255,255,.06)}
+.card.has-img{padding-top:0;overflow:hidden}.card-img{margin:0 -38px 26px;aspect-ratio:16/10;overflow:hidden;border-radius:14px 14px 0 0;position:relative}
+.card-img img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.card-img:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.45))}
+.card:hover .card-img img{transform:scale(1.07)}
+.card.has-img .num{position:absolute;margin:0;top:18px;inset-inline-end:22px;z-index:2;font-size:40px;-webkit-text-stroke:1px #fff;opacity:.9}
+.card{position:relative}
 .about h2,.services h2,.gallery h2,.reviews h2,.process h2,.faq h2{background:linear-gradient(115deg,#fff 35%,var(--gold) 75%,#fff);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s ease-in-out infinite alternate}
 @keyframes shine{to{background-position:100% 0}}
 .kicker.dark{color:var(--gold)}
@@ -148,7 +156,7 @@ body{--deep:color-mix(in srgb,var(--dark) 52%,#060606);--deep2:color-mix(in srgb
 .gallery-grid img{border-radius:14px;transition:transform .7s cubic-bezier(.2,.7,.2,1),filter .7s;filter:saturate(.92)}.gallery-grid img:hover{transform:scale(1.03);filter:saturate(1.1)}
 .dot{background:var(--deep);border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent),transparent 85%),0 0 28px color-mix(in srgb,var(--accent),transparent 55%)}
 .qa details{border-color:rgba(255,255,255,.1)}.qa summary:after{color:var(--gold)}
-@media (prefers-reduced-motion:reduce){.about::before,.services::before,.reviews::before,.process::before,.faq::before,.about::after,.services::after,.gallery::after,.reviews::after,.process::after,.faq::after,.about h2,.services h2,.gallery h2,.reviews h2,.process h2,.faq h2{animation:none}}
+@media (prefers-reduced-motion:reduce){.about::before,.services::before,.reviews::before,.process::before,.faq::before,.about h2,.services h2,.gallery h2,.reviews h2,.process h2,.faq h2{animation:none}}
 /* small WhatsApp + Instagram buttons on the side */
 .wa,.ig{inset-block-end:22px;inset-inline-start:16px;width:52px;height:52px}.wa svg{width:26px;height:26px}
 .wa{background:var(--accent);border-color:color-mix(in srgb,var(--accent),white 25%);box-shadow:0 10px 26px -8px rgba(0,0,0,.55)}
