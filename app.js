@@ -97,7 +97,7 @@ function fillBusinessProfile(profile) {
   const reach = profile.whatsapp_phone || profile.public_phone || '';
   if (siteContact && reach && !siteContact.value.trim()) siteContact.value = reach;
   const siteWa = document.getElementById('siteWhatsapp');
-  if (siteWa && profile.whatsapp_phone && !siteWa.value.trim()) siteWa.value = profile.whatsapp_phone;
+  if (siteWa && profile.whatsapp_phone && !siteWa.value.trim()) { siteWa.value = profile.whatsapp_phone; updateWaPreview(); }
 }
 // WhatsApp number, Instagram and the WhatsApp opening message are remembered on this device.
 ['siteWhatsapp','siteInstagram','siteWaMessage','siteAddress','siteHours','siteTestimonials'].forEach(id => {
@@ -105,6 +105,26 @@ function fillBusinessProfile(profile) {
   try { const saved = localStorage.getItem('nb-' + id); if (saved && !field.value) field.value = saved; } catch (_) {}
   field.addEventListener('change', () => { try { localStorage.setItem('nb-' + id, field.value.trim()); } catch (_) {} });
 });
+// Live check under the WhatsApp fields: shows where inquiries will go and lets the owner test the button.
+function updateWaPreview() {
+  const box = document.getElementById('waPreview'); if (!box) return;
+  const en = (document.documentElement.lang || '').startsWith('en');
+  const raw = document.getElementById('siteWhatsapp')?.value.trim() || '';
+  const num = whatsappDigits(raw);
+  const msg = document.getElementById('siteWaMessage')?.value.trim() || (en ? "Hi, I'm interested in " : 'היי, אני מתעניין ב') + (document.getElementById('siteName')?.value.trim() || '');
+  box.replaceChildren();
+  const line = (text, cls) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; box.append(p); };
+  if (!raw) return line(en ? 'Add your WhatsApp number so customers can message you straight from the website.' : 'הוסף מספר וואטסאפ כדי שלקוחות יוכלו לכתוב לך ישירות מהאתר.', 'wa-hint');
+  if (!num) return line(en ? 'This does not look like a phone number. Example: 050-1234567' : 'זה לא נראה כמו מספר טלפון. דוגמה: 050-1234567', 'wa-bad');
+  line(en ? '✓ Inquiries will go to ' : '✓ הפניות יגיעו למספר ', 'wa-ok');
+  const bdi = document.createElement('bdi'); bdi.dir = 'ltr'; bdi.textContent = '+' + num; box.lastChild.append(bdi);
+  const a = document.createElement('a'); a.className = 'wa-test'; a.target = '_blank'; a.rel = 'noopener';
+  a.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg);
+  a.textContent = en ? 'Test the button (opens WhatsApp)' : 'בדוק את הכפתור (נפתח וואטסאפ)';
+  box.append(a);
+}
+['siteWhatsapp', 'siteWaMessage', 'siteName'].forEach(id => document.getElementById(id)?.addEventListener('input', updateWaPreview));
+setTimeout(updateWaPreview, 0);
 // International WhatsApp digits from what the owner typed (Israeli 05x → 9725x). '' when it is not a phone number.
 function whatsappDigits(value) {
   const digits = String(value || '').replace(/[\s().-]/g, '').replace(/^\+/, '');

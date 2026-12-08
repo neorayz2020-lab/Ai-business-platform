@@ -62,3 +62,10 @@
 .hd-new li button:hover{color:#f3e3bf}
 .hd-signin{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;margin-bottom:14px;border-radius:14px;border:1px dashed rgba(212,175,106,.45)}
 .hd-signin b{display:block}.hd-signin small{color:var(--pro-muted,#9aa3bd)}
+/* ---- builder: WhatsApp & Instagram section ---- */
+.wa-setup{margin:14px 0;padding:16px;border:1px solid rgba(31,170,89,.45);border-radius:16px;background:linear-gradient(160deg,rgba(31,170,89,.10),rgba(31,170,89,.02))}
+.wa-setup legend{padding:0 8px;font-weight:800;font-size:15px;color:#9fe6c3}
+.wa-setup .tiny{margin:0 0 6px}
+.wa-preview{margin-top:10px}.wa-preview p{margin:0 0 8px;font-size:13px}
+.wa-setup .wa-preview p.wa-ok{color:#3fd68b!important;font-weight:700}.wa-setup .wa-preview p.wa-bad{color:#ffb86b!important;font-weight:700}.wa-setup .wa-preview p.wa-hint{color:var(--pro-muted,#9aa3bd)!important}
+.wa-setup a.wa-test,.wa-setup a.wa-test:visited{color:#fff!important}.wa-test{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:12px;background:#1faa59;color:#fff!important;font-weight:700;text-decoration:none}

@@ -212,9 +212,14 @@
               <label for="siteGoal">מה האתר צריך להשיג?</label><select id="siteGoal"><option value="leads">לקבל פניות ולידים</option><option value="bookings">לקבוע שיחות או פגישות</option><option value="sales">למכור מוצרים או שירותים</option><option value="trust">לבנות אמון ולהציג מומחיות</option><option value="portfolio">להציג עבודות ופרויקטים</option></select>
               <label for="siteBrief">ספר ל־AI על העסק</label><textarea id="siteBrief" rows="5" maxlength="1800" placeholder="What do you offer? Who are your customers? What should visitors do? What style do you like?"></textarea>
               <label for="siteContact">איך לקוחות יפנו אליך? (וואטסאפ, טלפון, מייל או קישור)</label><input id="siteContact" type="text" inputmode="text" maxlength="200" placeholder="למשל: 050-1234567 או name@gmail.com">
-              <label for="siteWhatsapp">מספר וואטסאפ לכפתור באתר</label><input id="siteWhatsapp" type="tel" inputmode="tel" maxlength="24" dir="ltr" placeholder="למשל: 050-1234567">
-              <label for="siteInstagram">אינסטגרם של העסק (שם משתמש או קישור)</label><input id="siteInstagram" type="text" maxlength="120" dir="ltr" autocapitalize="off" spellcheck="false" placeholder="@my_business">
-              <label for="siteWaMessage">הודעה שתיפתח בוואטסאפ (אפשר לשנות)</label><input id="siteWaMessage" maxlength="160" placeholder="היי, אני מתעניין ב…">
+              <fieldset class="wa-setup" id="waSetup">
+                <legend>📲 וואטסאפ ואינסטגרם של העסק</legend>
+                <p class="muted tiny">כל פנייה מהאתר תגיע ישירות לוואטסאפ שלך. הלקוח לוחץ על הכפתור או כותב הודעה באתר, והיא נפתחת אצלו בוואטסאפ מוכנה לשליחה אליך.</p>
+                <label for="siteWhatsapp">מספר וואטסאפ לכפתור באתר</label><input id="siteWhatsapp" type="tel" inputmode="tel" maxlength="24" dir="ltr" placeholder="למשל: 050-1234567">
+                <label for="siteInstagram">אינסטגרם של העסק (שם משתמש או קישור)</label><input id="siteInstagram" type="text" maxlength="120" dir="ltr" autocapitalize="off" spellcheck="false" placeholder="@my_business">
+                <label for="siteWaMessage">הודעה שתיפתח בוואטסאפ (אפשר לשנות)</label><input id="siteWaMessage" maxlength="160" placeholder="היי, אני מתעניין ב…">
+                <div class="wa-preview" id="waPreview" aria-live="polite"></div>
+              </fieldset>
               <label for="siteAddress">כתובת העסק (לניווט בוויז ובגוגל מפות)</label><input id="siteAddress" maxlength="140" placeholder="למשל: הרצל 10, ראשון לציון">
               <label for="siteHours">שעות פתיחה (שורה לכל יום או טווח)</label><textarea id="siteHours" rows="3" maxlength="400" placeholder="א׳–ה׳ 09:00–18:00&#10;ו׳ 09:00–13:00"></textarea>
               <label for="siteTestimonials">המלצות אמיתיות של לקוחות (שורה לכל המלצה: שם - מה אמר)</label><textarea id="siteTestimonials" rows="3" maxlength="1200" placeholder="דני כהן - עבודה מדויקת ומהירה, ממליץ בחום"></textarea>
