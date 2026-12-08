@@ -69,3 +69,10 @@
 .wa-preview{margin-top:10px}.wa-preview p{margin:0 0 8px;font-size:13px}
 .wa-setup .wa-preview p.wa-ok{color:#3fd68b!important;font-weight:700}.wa-setup .wa-preview p.wa-bad{color:#ffb86b!important;font-weight:700}.wa-setup .wa-preview p.wa-hint{color:var(--pro-muted,#9aa3bd)!important}
 .wa-setup a.wa-test,.wa-setup a.wa-test:visited{color:#fff!important}.wa-test{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:12px;background:#1faa59;color:#fff!important;font-weight:700;text-decoration:none}
+/* ---- builder: quick style buttons above the preview ---- */
+.style-chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}.style-chips::-webkit-scrollbar{display:none}
+.style-chips button{flex:none;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:#11151d;color:#b5bccb;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.style-chips button[aria-pressed=true]{background:linear-gradient(120deg,#c9a45c,#e3c58a);color:#151b2e;border-color:transparent}
+/* ---- photo upload panel: always visible and clear ---- */
+.photo-panel>summary{font-size:16px;font-weight:800;color:#f3e3bf}
+.ml-upload{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 14px}

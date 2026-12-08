@@ -125,6 +125,32 @@ function updateWaPreview() {
 }
 ['siteWhatsapp', 'siteWaMessage', 'siteName'].forEach(id => document.getElementById(id)?.addEventListener('input', updateWaPreview));
 setTimeout(updateWaPreview, 0);
+// Site style (layout look). "auto" picks one from the colour theme / business field.
+const VARIANT_BY_THEME = { noir: 'noir', emerald: 'noir', bronze: 'warm', blush: 'warm', terracotta: 'warm', sage: 'minimal', 'nova-lavender': 'minimal', ink: 'tech', aurora: 'tech', copper: 'bold', sunrise: 'bold', mint: 'bold' };
+function siteVariant(themeKey) {
+  const chosen = document.getElementById('siteVariant')?.value || 'auto';
+  return chosen !== 'auto' ? chosen : (VARIANT_BY_THEME[themeKey] || 'noir');
+}
+(() => {
+  const sel = document.getElementById('siteVariant'); if (!sel) return;
+  try { const saved = localStorage.getItem('nb-siteVariant'); if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved; } catch (_) {}
+  // Quick style buttons above the live preview: one tap re-draws the site in another style (no AI call, no waiting).
+  const bar = document.createElement('div'); bar.className = 'style-chips'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'סגנון האתר');
+  const draw = () => bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === sel.value)));
+  [...sel.options].forEach(o => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.v = o.value; b.textContent = o.value === 'auto' ? 'אוטומטי' : o.textContent;
+    b.addEventListener('click', () => { sel.value = o.value; sel.dispatchEvent(new Event('change')); });
+    bar.append(b);
+  });
+  sel.addEventListener('change', () => {
+    try { localStorage.setItem('nb-siteVariant', sel.value); } catch (_) {}
+    draw();
+    if (typeof generatedSiteHtml !== 'undefined' && generatedSiteHtml) { generateWebsite(true); if (typeof autoSaveProject === 'function') autoSaveProject(800); }
+  });
+  draw();
+  const wrap = document.querySelector('#view-builder .preview-frame-wrap');
+  wrap?.parentNode.insertBefore(bar, wrap);
+})();
 // International WhatsApp digits from what the owner typed (Israeli 05x → 9725x). '' when it is not a phone number.
 function whatsappDigits(value) {
   const digits = String(value || '').replace(/[\s().-]/g, '').replace(/^\+/, '');
@@ -319,6 +345,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
       return window.NovaBuildLuxe.build({
         lang, name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
         colors: theme ? theme.v : palette, serif: theme ? theme.serif : '',
+        variant: siteVariant(themeKey),
         eyebrow: text(ai?.eyebrow, t('פתרונות בהתאמה אישית','Thoughtfully tailored')),
         headline: text(ai?.headline, headline || t('פתרונות מקצועיים שמקדמים את העסק שלך','Professional solutions that move your business forward')),
         subheadline: text(ai?.subheadline, brief), button: text(ai?.buttonText, buttonText || t('דברו איתנו','Get in touch')),

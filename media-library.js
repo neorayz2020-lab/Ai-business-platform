@@ -31,6 +31,51 @@
 
   const publicUrl = path => client().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 
+  // Upload photos straight from the phone (camera roll / camera). Resized in the browser to max 2000px JPEG
+  // (this also converts iPhone HEIC photos), saved in the owner's own folder.
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('לא הצלחתי לקרוא את התמונה. נסה תמונה אחרת.')); i.src = url; });
+      const scale = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * scale); cv.height = Math.round(img.naturalHeight * scale);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.84));
+      if (!blob || blob.size > 4.8 * 1024 * 1024) throw new Error('התמונה גדולה מדי.');
+      return blob;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  const fileInput = el('input', { type: 'file', accept: 'image/*', class: 'visually-hidden', tabindex: '-1', 'aria-hidden': 'true' });
+  fileInput.multiple = true;
+  document.body.append(fileInput);
+  fileInput.addEventListener('change', async () => {
+    const files = [...fileInput.files].slice(0, 10); fileInput.value = '';
+    const u = user(), c = client();
+    if (!files.length) return;
+    if (!u || !c?.storage) { render('צריך להתחבר לחשבון כדי להעלות תמונות.'); return; }
+    let done = 0, err = '';
+    for (const f of files) {
+      render('מעלה תמונה ' + (done + 1) + ' מתוך ' + files.length + '…');
+      try {
+        const blob = await shrink(f);
+        const path = u.id + '/upload-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7) + '.jpg';
+        const { error } = await c.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
+        if (error) throw error;
+        done++;
+      } catch (e) { err = e.message || String(e); }
+    }
+    render(done ? done + ' תמונות הועלו לספרייה ✓' + (err ? ' (חלק נכשלו: ' + err + ')' : '') : 'ההעלאה נכשלה: ' + err);
+  });
+  function addToGallery(url) {
+    const field = document.getElementById('siteGallery'); if (!field) return;
+    let list = []; try { list = JSON.parse(field.value || '[]'); } catch (_) {}
+    if (!Array.isArray(list)) list = [];
+    if (list.includes(url)) { render('התמונה כבר בגלריה של האתר.'); return; }
+    if (list.length >= 8) { render('בגלריה יש כבר 8 תמונות (המקסימום).'); return; }
+    field.value = JSON.stringify([...list, url]); field.dispatchEvent(new Event('input', { bubbles: true }));
+    render('נוספה לגלריית האתר ✓ (תופיע אחרי "צור אתר" או בתצוגה)');
+  }
+
   async function render(message) {
     const u = user(), c = client();
     if (!u || !c?.storage) { panel.classList.add('hidden'); return; }
@@ -44,13 +89,15 @@
     panel.replaceChildren(...[
       el('div', { class: 'section-heading' }, el('div', {}, el('h3', { text: 'ספריית המדיה שלי' }),
         el('p', { class: 'muted', text: files.length ? 'לוגואים ותמונות ששמרת. אפשר להוריד, למחוק או להשתמש בתמונה כתמונה הראשית של האתר.' : 'עוד אין תמונות שמורות. אחרי שיוצרים עיצוב, לוחצים "שמירה לספרייה".' }))),
+      el('div', { class: 'ml-upload' }, el('button', { class: 'primary', type: 'button', text: '⬆ העלאת תמונות מהטלפון', onclick: () => fileInput.click() }), el('span', { class: 'muted', text: 'עד 10 בכל פעם · לוגו, מוצרים, עבודות' })),
       files.length ? el('div', { class: 'ml-grid' }, files.map(f => {
         const path = u.id + '/' + f.name, url = publicUrl(path);
         return el('figure', { class: 'ml-item' },
           el('img', { src: url, alt: 'עיצוב שמור', loading: 'lazy' }),
           el('figcaption', {},
             el('a', { href: url, download: f.name, target: '_blank', rel: 'noopener', text: 'הורדה' }),
-            el('button', { type: 'button', text: 'לאתר', title: 'להשתמש כתמונה הראשית של האתר', onclick: () => useOnSite(url) }),
+            el('button', { type: 'button', text: 'ראשית', title: 'להשתמש כתמונה הראשית של האתר', onclick: () => useOnSite(url) }),
+            el('button', { type: 'button', text: 'לגלריה', title: 'להוסיף לגלריית העבודות באתר', onclick: () => addToGallery(url) }),
             el('button', { type: 'button', class: 'ml-delete', text: 'מחק', onclick: () => remove(path) })));
       })) : null,
       message ? el('p', { class: 'fine-print', role: 'status', text: message }) : null

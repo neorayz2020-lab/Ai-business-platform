@@ -24,16 +24,16 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://ai-business-platform.neorayz2020.workers.dev/">
   <title>NovaBuild AI — סביבת עבודה עסקית</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-3">
-  <link rel="stylesheet" href="help-bot.css?v=20261208-3">
-  <link rel="stylesheet" href="i18n.css?v=20261208-3">
-  <link rel="stylesheet" href="friendly-mode.css?v=20261208-3">
-  <link rel="stylesheet" href="creative-studio.css?v=20261208-3">
-  <link rel="stylesheet" href="social-benchmarks.css?v=20261208-3">
-  <link rel="stylesheet" href="polish.css?v=20261208-3">
-  <link rel="stylesheet" href="theme-pro.css?v=20261208-3">
-  <link rel="stylesheet" href="motion.css?v=20261208-3">
-  <link rel="stylesheet" href="app-plus.css?v=20261208-3">
+  <link rel="stylesheet" href="styles.css?v=20261208-5">
+  <link rel="stylesheet" href="help-bot.css?v=20261208-5">
+  <link rel="stylesheet" href="i18n.css?v=20261208-5">
+  <link rel="stylesheet" href="friendly-mode.css?v=20261208-5">
+  <link rel="stylesheet" href="creative-studio.css?v=20261208-5">
+  <link rel="stylesheet" href="social-benchmarks.css?v=20261208-5">
+  <link rel="stylesheet" href="polish.css?v=20261208-5">
+  <link rel="stylesheet" href="theme-pro.css?v=20261208-5">
+  <link rel="stylesheet" href="motion.css?v=20261208-5">
+  <link rel="stylesheet" href="app-plus.css?v=20261208-5">
 </head>
 <body>
   <!-- Opening screen: the NovaBuild mark draws itself, glows, then fades into the sign-in screen (splash.js removes it). -->
@@ -207,6 +207,7 @@
               <label for="siteName">Business or project name</label><input id="siteName" placeholder="e.g. Northstar Fitness" maxlength="80">
               <label for="siteType">איזה סוג אתר העסק צריך?</label><select id="siteType"><option>Business website</option><option>Online store</option><option>Portfolio</option><option>Landing page</option><option>Web application</option></select>
               <label for="siteStyle">שפה עיצובית מועדפת</label><select id="siteStyle"><option value="ai">תן ל־AI לבחור לפי העסק</option><option value="luxury">יוקרתי ומדויק</option><option value="editorial">מגזיני ואלגנטי</option><option value="minimal">מינימליסטי ונקי</option><option value="corporate">עסקי וטכנולוגי</option><option value="architectural">אדריכלי ופרימיום</option></select>
+              <label for="siteVariant">סגנון האתר</label><select id="siteVariant"><option value="auto">אוטומטי לפי התחום (מומלץ)</option><option value="noir">יוקרתי כהה</option><option value="light">קלאסי בהיר</option><option value="bold">מודרני נועז</option><option value="minimal">מינימליסטי נקי</option><option value="warm">חם ובוטיק</option><option value="tech">טכנולוגי זוהר</option></select>
               <label for="siteTheme">סגנון עיצוב לפי תחום העיסוק</label><select id="siteTheme"><option value="" selected>התאמה אוטומטית לתחום העסק (מומלץ)</option><option value="nova-lavender">Nova Lavender · סגול מודרני ונקי</option><option value="aurora">אורורה · מודרני כהה (טכנולוגיה ושירותים)</option><option value="sunrise">זריחה · מודרני חם (עסקים מקומיים)</option><option value="mint">מנטה · מודרני רענן (חנויות ומוצרים)</option><option value="bronze">ברונזה · יופי וטיפוח</option><option value="noir">נואר וזהב · משפט ופיננסים</option><option value="sage">מרווה · בריאות ושלווה</option><option value="blush">בלאש · אופנה וחתונות</option><option value="ink">דיו · טכנולוגיה וייעוץ</option><option value="terracotta">טרקוטה · אוכל ועיצוב</option><option value="emerald">אמרלד · נדל״ן ואדריכלות</option><option value="copper">נחושת · כושר וספורט</option></select>
               <label for="siteImage">תמונה ראשית משלך (אופציונלי, קישור https)</label><input id="siteImage" type="url" placeholder="https://…/photo.jpg" maxlength="600"><label for="siteImageAbout">תמונה לאזור "אודות" (אופציונלי, קישור https)</label><input id="siteImageAbout" type="url" placeholder="https://…/about.jpg" maxlength="600"><label for="siteImageAmbience">תמונת רקע לקריאה לפעולה (אופציונלי, קישור https)</label><input id="siteImageAmbience" type="url" placeholder="https://…/background.jpg" maxlength="600"><input id="siteGallery" type="hidden" value="[]"><p class="fine-print">טיפ: אפשר להעלות תמונות מהטלפון דרך אזור התמונות שמתחת לבונה האתר. אחרי שינוי, לחצו "פרסם עכשיו" באותה כתובת כדי לעדכן את האתר החי.</p>
               <label for="siteGoal">מה האתר צריך להשיג?</label><select id="siteGoal"><option value="leads">לקבל פניות ולידים</option><option value="bookings">לקבוע שיחות או פגישות</option><option value="sales">למכור מוצרים או שירותים</option><option value="trust">לבנות אמון ולהציג מומחיות</option><option value="portfolio">להציג עבודות ופרויקטים</option></select>
@@ -433,31 +434,31 @@
     </main>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="splash.js?v=20261208-3"></script>
-  <script src="config.js?v=20261208-3"></script><script src="error-monitor.js?v=20261208-3"></script>
-  <script src="site-luxe.js?v=20261208-3"></script><script src="site-themes.js?v=20261208-3"></script>
-  <script src="app.js?v=20261208-3"></script>
-  <script src="supabase-auth.js?v=20261208-3"></script>
-  <script src="agents.js?v=20261208-3"></script>
-  <script src="i18n-he-en.js?v=20261208-3"></script>
-  <script src="i18n.js?v=20261208-3"></script>
-  <script src="help-bot.js?v=20261208-3"></script>
-  <script src="friendly-mode.js?v=20261208-3"></script>
-  <script src="creative-studio.js?v=20261208-3"></script>
-  <script src="growth-hub.js?v=20261208-3"></script>
-  <script src="welcome-gate.js?v=20261208-3"></script>
-  <script src="simple-start.js?v=20261208-3"></script>
-  <script src="ad-strategist.js?v=20261208-3"></script>
-  <script src="home-dashboard.js?v=20261208-3"></script>
-  <script src="publish-site.js?v=20261208-3"></script>
-  <script src="social-connect.js?v=20261208-3"></script>
-  <script src="builder-simple.js?v=20261208-3"></script><script src="site-photos.js?v=20261208-3"></script>
-  <script src="promote.js?v=20261208-3"></script>
-  <script src="my-projects.js?v=20261208-3"></script>
-  <script src="media-library.js?v=20261208-3"></script>
-  <script src="system-check.js?v=20261208-3"></script><script src="account-delete.js?v=20261208-3"></script><script src="admin.js?v=20261208-3"></script>
-  <script src="social-benchmarks.js?v=20261208-3"></script>
-  <script src="lead-alerts.js?v=20261208-3"></script><script src="settings.js?v=20261208-3"></script><script src="bots-sidebar.js?v=20261208-3"></script>
-  <script src="layout.js?v=20261208-3"></script>
+  <script src="splash.js?v=20261208-5"></script>
+  <script src="config.js?v=20261208-5"></script><script src="error-monitor.js?v=20261208-5"></script>
+  <script src="site-luxe.js?v=20261208-5"></script><script src="site-themes.js?v=20261208-5"></script>
+  <script src="app.js?v=20261208-5"></script>
+  <script src="supabase-auth.js?v=20261208-5"></script>
+  <script src="agents.js?v=20261208-5"></script>
+  <script src="i18n-he-en.js?v=20261208-5"></script>
+  <script src="i18n.js?v=20261208-5"></script>
+  <script src="help-bot.js?v=20261208-5"></script>
+  <script src="friendly-mode.js?v=20261208-5"></script>
+  <script src="creative-studio.js?v=20261208-5"></script>
+  <script src="growth-hub.js?v=20261208-5"></script>
+  <script src="welcome-gate.js?v=20261208-5"></script>
+  <script src="simple-start.js?v=20261208-5"></script>
+  <script src="ad-strategist.js?v=20261208-5"></script>
+  <script src="home-dashboard.js?v=20261208-5"></script>
+  <script src="publish-site.js?v=20261208-5"></script>
+  <script src="social-connect.js?v=20261208-5"></script>
+  <script src="builder-simple.js?v=20261208-5"></script><script src="site-photos.js?v=20261208-5"></script>
+  <script src="promote.js?v=20261208-5"></script>
+  <script src="my-projects.js?v=20261208-5"></script>
+  <script src="media-library.js?v=20261208-5"></script>
+  <script src="system-check.js?v=20261208-5"></script><script src="account-delete.js?v=20261208-5"></script><script src="admin.js?v=20261208-5"></script>
+  <script src="social-benchmarks.js?v=20261208-5"></script>
+  <script src="lead-alerts.js?v=20261208-5"></script><script src="settings.js?v=20261208-5"></script><script src="bots-sidebar.js?v=20261208-5"></script>
+  <script src="layout.js?v=20261208-5"></script>
 </body>
 </html>

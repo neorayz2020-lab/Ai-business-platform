@@ -106,8 +106,8 @@ function novaBuildSitePhotos() {
   }
   galleryField.addEventListener('input', renderGallery);
 
-  const panel = el('details', { class: 'photo-panel' },
-    el('summary', { text: '📸 תמונות לאתר: AI ותמונות שלכם' }),
+  const panel = el('details', { class: 'photo-panel', open: true }, // open by default so owners see the upload buttons
+    el('summary', { text: '📸 העלאת תמונות של העסק לאתר' }),
     el('p', { class: 'muted', text: 'אפשר ליצור תמונות AI לאזורים הראשיים של האתר ולהעלות תמונות אמיתיות מהטלפון — הן מחליפות את תמונות ה-AI באותו מקום, ובגלריה מופיעות ראשונות. השתמשו רק בתמונות שלכם או כאלה שיש לכם רשות לפרסם.' }),
     el('div', { class: 'photo-ai' }, aiBtn, aiStatus),
     slots.map(slotCard),
