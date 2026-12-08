@@ -121,10 +121,42 @@
       + (/^https:\/\//.test(String(c.source || '')) ? '<a href="' + esc(c.source) + '" rel="noopener nofollow" target="_blank">' + esc(c.license) + '</a>' : esc(c.license)) + '</small>').join('');
     const footer = '<footer class="foot"><div class="wrap foot-grid"><a class="brand" href="#top">' + esc(d.name) + '</a><nav><a href="#about">' + t('אודות', 'About') + '</a><a href="#services">' + t('שירותים', 'Services') + '</a><a href="#contact">' + t('צור קשר', 'Contact') + '</a></nav>' + a11y + '<small>© ' + new Date().getFullYear() + ' ' + esc(d.name) + ' · ' + t('כל הזכויות שמורות', 'All rights reserved') + '</small>' + creditsHtml + '</div></footer>';
 
-    const floating = '<a class="sticky" href="' + href + '"' + ext + '>' + button + '</a>'
+    const floating = ((waHref || igHref) ? '' : '<a class="sticky" href="' + href + '"' + ext + '>' + button + '</a>')
       + (waHref ? '<a class="wa" href="' + esc(waHref) + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + waSvg + '</a>' : '')
       + (igHref ? '<a class="ig' + (waHref ? '' : ' ig-solo') + '" href="' + esc(igHref) + '" target="_blank" rel="noopener" aria-label="Instagram">' + igSvg + '</a>' : '');
 
+    const DARK_LUXE_CSS = `
+/* ===== Dark luxe all the way down: the sections under the hero keep the hero's dark, premium look ===== */
+body{--deep:color-mix(in srgb,var(--dark) 52%,#060606);--deep2:color-mix(in srgb,var(--dark) 74%,#0c0c0c);--gold:color-mix(in srgb,var(--accent),white 28%);background:var(--deep)}
+.about,.services,.gallery,.reviews,.process,.faq{--paper:var(--deep);--surface:rgba(255,255,255,.05);--soft:var(--deep2);--ink:#f5f0e9;--muted:rgba(245,240,233,.68);--line:rgba(255,255,255,.11);color:var(--ink);position:relative;overflow:hidden;isolation:isolate}
+.about,.gallery,.process{background:var(--deep)}.services,.reviews,.faq{background:var(--deep2)}
+.contact{background:linear-gradient(180deg,var(--deep2),var(--deep))}
+.about::before,.services::before,.reviews::before,.process::before,.faq::before{content:"";position:absolute;z-index:-1;width:70vmax;height:70vmax;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent),transparent 74%),transparent 70%);top:-30vmax;inset-inline-end:-30vmax;pointer-events:none;animation:orb 16s ease-in-out infinite alternate}
+.services::before,.process::before{inset-inline-end:auto;inset-inline-start:-32vmax;top:auto;bottom:-34vmax;animation-duration:19s}
+@keyframes orb{to{transform:translate(5vmax,6vmax) scale(1.15)}}
+.about::after,.services::after,.gallery::after,.reviews::after,.process::after,.faq::after{content:"";position:absolute;top:0;inset-inline:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);background-size:200% 100%;opacity:.55;animation:sheen 6s linear infinite}
+@keyframes sheen{from{background-position:200% 0}to{background-position:-200% 0}}
+.about h2,.services h2,.gallery h2,.reviews h2,.process h2,.faq h2{background:linear-gradient(115deg,#fff 35%,var(--gold) 75%,#fff);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s ease-in-out infinite alternate}
+@keyframes shine{to{background-position:100% 0}}
+.kicker.dark{color:var(--gold)}
+.card,.rv{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.1);border-top:2px solid var(--accent);border-radius:16px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 30px 60px -34px rgba(0,0,0,.8)}
+.card:hover,.rv:hover{transform:translateY(-8px);box-shadow:0 40px 80px -34px color-mix(in srgb,var(--accent),transparent 35%);border-color:color-mix(in srgb,var(--accent),transparent 40%)}
+.rv{transition:transform .5s cubic-bezier(.2,.7,.2,1),box-shadow .5s}
+.num{-webkit-text-stroke:1px var(--gold)}
+.about-photo img{border-radius:16px;box-shadow:0 40px 90px -40px color-mix(in srgb,var(--accent),transparent 30%)}
+.about-photo:after{border-radius:18px;border-color:color-mix(in srgb,var(--accent),transparent 30%)}
+.gallery-grid img{border-radius:14px;transition:transform .7s cubic-bezier(.2,.7,.2,1),filter .7s;filter:saturate(.92)}.gallery-grid img:hover{transform:scale(1.03);filter:saturate(1.1)}
+.dot{background:var(--deep);border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent),transparent 85%),0 0 28px color-mix(in srgb,var(--accent),transparent 55%)}
+.qa details{border-color:rgba(255,255,255,.1)}.qa summary:after{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){.about::before,.services::before,.reviews::before,.process::before,.faq::before,.about::after,.services::after,.gallery::after,.reviews::after,.process::after,.faq::after,.about h2,.services h2,.gallery h2,.reviews h2,.process h2,.faq h2{animation:none}}
+/* small WhatsApp + Instagram buttons on the side */
+.wa,.ig{inset-block-end:22px;inset-inline-start:16px;width:52px;height:52px}.wa svg{width:26px;height:26px}
+.wa{background:var(--accent);border-color:color-mix(in srgb,var(--accent),white 25%);box-shadow:0 10px 26px -8px rgba(0,0,0,.55)}
+.wa::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:waRing 2.6s ease-out infinite;pointer-events:none}
+@keyframes waRing{0%{opacity:.7;transform:scale(.85)}100%{opacity:0;transform:scale(1.35)}}
+.ig{inset-block-end:86px;inset-inline-start:20px;width:44px;height:44px;background:var(--deep2,var(--dark));border:1px solid var(--gold,var(--accent));color:var(--gold,#fff)}.ig svg{width:22px;height:22px}.ig.ig-solo{inset-block-end:22px}
+@media (max-width:700px){.wa{inset-block-end:18px}.ig{inset-block-end:80px}.ig.ig-solo{inset-block-end:18px}body.has-float{padding-bottom:0}}
+`;
     const css = `
 :root{--paper:${v.paper};--surface:${v.surface};--ink:${v.ink};--muted:${v.muted};--accent:${v.accent};--dark:${v.dark};--soft:${v.soft};--display:${display};--body:${body};--line:color-mix(in srgb,var(--ink),transparent 86%)}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px}body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.8 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -212,7 +244,7 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
       + '<meta name="generator" content="NovaBuild AI · Luxe">'
       + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="' + fonts + '" rel="stylesheet">'
       + (img.hero ? '<link rel="preload" as="image" href="' + esc(img.hero) + '">' : '')
-      + '\n<style>' + css + '</style>\n</head>\n<body>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + marquee + about + servicesHtml + galleryHtml + whyHtml + reviewsHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
+      + '\n<style>' + css + DARK_LUXE_CSS + '</style>\n</head>\n<body' + ((waHref || igHref) ? ' class="has-float"' : '') + '>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + marquee + about + servicesHtml + galleryHtml + whyHtml + reviewsHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
   }
 
   window.NovaBuildLuxe = { build };
