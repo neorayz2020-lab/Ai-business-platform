@@ -240,6 +240,8 @@ window.NOVABUILD_HE_EN = {
 "ספר ל־AI על העסק": "Tell the AI about your business",
 "איך לקוחות יפנו אליך? (וואטסאפ, טלפון, מייל או קישור)": "How will customers reach you? (WhatsApp, phone, email or link)",
 "מספר וואטסאפ לכפתור באתר": "WhatsApp number for the website button",
+"📲 וואטסאפ ואינסטגרם של העסק": "📲 Business WhatsApp & Instagram",
+"כל פנייה מהאתר תגיע ישירות לוואטסאפ שלך. הלקוח לוחץ על הכפתור או כותב הודעה באתר, והיא נפתחת אצלו בוואטסאפ מוכנה לשליחה אליך.": "Every inquiry from the website comes straight to your WhatsApp. The customer taps the button or writes a message on the site, and it opens in their WhatsApp ready to send to you.",
 "אינסטגרם של העסק (שם משתמש או קישור)": "Business Instagram (username or link)",
 "הודעה שתיפתח בוואטסאפ (אפשר לשנות)": "Message that opens in WhatsApp (you can edit it)",
 "כתובת העסק (לניווט בוויז ובגוגל מפות)": "Business address (for Waze and Google Maps)",

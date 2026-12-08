@@ -97,7 +97,7 @@ function fillBusinessProfile(profile) {
   const reach = profile.whatsapp_phone || profile.public_phone || '';
   if (siteContact && reach && !siteContact.value.trim()) siteContact.value = reach;
   const siteWa = document.getElementById('siteWhatsapp');
-  if (siteWa && profile.whatsapp_phone && !siteWa.value.trim()) siteWa.value = profile.whatsapp_phone;
+  if (siteWa && profile.whatsapp_phone && !siteWa.value.trim()) { siteWa.value = profile.whatsapp_phone; updateWaPreview(); }
 }
 // WhatsApp number, Instagram and the WhatsApp opening message are remembered on this device.
 ['siteWhatsapp','siteInstagram','siteWaMessage','siteAddress','siteHours','siteTestimonials'].forEach(id => {
@@ -105,6 +105,26 @@ function fillBusinessProfile(profile) {
   try { const saved = localStorage.getItem('nb-' + id); if (saved && !field.value) field.value = saved; } catch (_) {}
   field.addEventListener('change', () => { try { localStorage.setItem('nb-' + id, field.value.trim()); } catch (_) {} });
 });
+// Live check under the WhatsApp fields: shows where inquiries will go and lets the owner test the button.
+function updateWaPreview() {
+  const box = document.getElementById('waPreview'); if (!box) return;
+  const en = (document.documentElement.lang || '').startsWith('en');
+  const raw = document.getElementById('siteWhatsapp')?.value.trim() || '';
+  const num = whatsappDigits(raw);
+  const msg = document.getElementById('siteWaMessage')?.value.trim() || (en ? "Hi, I'm interested in " : 'היי, אני מתעניין ב') + (document.getElementById('siteName')?.value.trim() || '');
+  box.replaceChildren();
+  const line = (text, cls) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; box.append(p); };
+  if (!raw) return line(en ? 'Add your WhatsApp number so customers can message you straight from the website.' : 'הוסף מספר וואטסאפ כדי שלקוחות יוכלו לכתוב לך ישירות מהאתר.', 'wa-hint');
+  if (!num) return line(en ? 'This does not look like a phone number. Example: 050-1234567' : 'זה לא נראה כמו מספר טלפון. דוגמה: 050-1234567', 'wa-bad');
+  line(en ? '✓ Inquiries will go to ' : '✓ הפניות יגיעו למספר ', 'wa-ok');
+  const bdi = document.createElement('bdi'); bdi.dir = 'ltr'; bdi.textContent = '+' + num; box.lastChild.append(bdi);
+  const a = document.createElement('a'); a.className = 'wa-test'; a.target = '_blank'; a.rel = 'noopener';
+  a.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg);
+  a.textContent = en ? 'Test the button (opens WhatsApp)' : 'בדוק את הכפתור (נפתח וואטסאפ)';
+  box.append(a);
+}
+['siteWhatsapp', 'siteWaMessage', 'siteName'].forEach(id => document.getElementById(id)?.addEventListener('input', updateWaPreview));
+setTimeout(updateWaPreview, 0);
 // International WhatsApp digits from what the owner typed (Israeli 05x → 9725x). '' when it is not a phone number.
 function whatsappDigits(value) {
   const digits = String(value || '').replace(/[\s().-]/g, '').replace(/^\+/, '');
@@ -317,7 +337,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         contactHeading: text(ai?.contactHeading, contactHeading || t('בואו נדבר על הצעד הבא','Let’s discuss your next step')), contactText: text(ai?.contactText, contactCopy || brief),
         ctaTitle: text(ai?.ctaTitle, t('מוכנים לצעד הבא?','Ready for the next step?')), ctaText: text(ai?.ctaText, ''),
         credits: ai && ai.imageCredits && typeof ai.imageCredits === 'object' ? Object.values(ai.imageCredits) : [],
-        images: { hero: heroImg || safe(aiImages.hero), about: safe(document.getElementById('siteImageAbout')?.value) || safe(aiImages.about), ambience: safe(document.getElementById('siteImageAmbience')?.value) || safe(aiImages.ambience), gallery: (() => { let own = []; try { own = JSON.parse(document.getElementById('siteGallery')?.value || '[]').map(safe).filter(Boolean); } catch (_) {} const aiGallery = Array.isArray(aiImages.gallery) ? aiImages.gallery.map(safe).filter(Boolean) : []; return [...own, ...aiGallery].slice(0, 8); })() }
+        images: { hero: heroImg || safe(aiImages.hero), about: safe(document.getElementById('siteImageAbout')?.value) || safe(aiImages.about), ambience: safe(document.getElementById('siteImageAmbience')?.value) || safe(aiImages.ambience), services: [1, 2, 3].map(n => safe(aiImages['service' + n])), gallery: (() => { let own = []; try { own = JSON.parse(document.getElementById('siteGallery')?.value || '[]').map(safe).filter(Boolean); } catch (_) {} const aiGallery = Array.isArray(aiImages.gallery) ? aiImages.gallery.map(safe).filter(Boolean) : []; return [...own, ...aiGallery].slice(0, 8); })() }
       });
     } catch (error) { console.warn('Luxe renderer failed; using the classic template.', error); }
   }
@@ -452,6 +472,10 @@ async function addSiteImages(website, status) {
     about: 'Vertical, intimate detail photograph for the about section',
     ambience: 'Calm atmospheric wide photograph behind a closing call to action, soft even areas'
   };
+  // One photo per service card too, so the whole site feels alive and matches the business (AI images, not "our work").
+  (Array.isArray(website?.sections) ? website.sections.slice(0, 3) : []).forEach((sec, i) => {
+    if (sec?.title) roles['service' + (i + 1)] = 'Close-up photograph that shows this service: ' + String(sec.title).slice(0, 80) + (sec.text ? ' — ' + String(sec.text).slice(0, 120) : '');
+  });
   const missing = Object.keys(roles).filter(k => !images[k]);
   if (missing.length && window.NovaBuildAuth.imageViaWorker) {
     status.textContent = 'מצלמים לאתר תמונות מקוריות (עוד רגע)…';
@@ -464,7 +488,7 @@ async function addSiteImages(website, status) {
     made.forEach(r => { if (r.status === 'fulfilled') images[r.value[0]] = r.value[1]; else console.warn('Worker image failed', r.reason); });
   }
   // Last resort: real, freely licensed stock photos for whatever is still missing.
-  const stillMissing = Object.keys(roles).filter(k => !images[k]);
+  const stillMissing = ['hero', 'about', 'ambience'].filter(k => !images[k]); // stock photos only for the three main slots
   let credits = result.credits && typeof result.credits === 'object' ? result.credits : {};
   if (stillMissing.length) {
     try {
@@ -479,7 +503,7 @@ async function addSiteImages(website, status) {
   website.imageCredits = credits;
   generateWebsite(true);
   autoSaveProject();
-  status.textContent = count < 3 ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות. בדקו וערכו לפני פרסום.';
+  status.textContent = ['hero','about','ambience'].some(k => !images[k]) ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות. בדקו וערכו לפני פרסום.';
 }
 $('#makeBrief').addEventListener('click', () => {
   if (!($('#siteBrief').value.trim() || $('#siteName').value.trim())) { generateWebsite(); return; }
