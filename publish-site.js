@@ -33,6 +33,8 @@
   function attachLeadForm(html, slug) {
     const safeSlug = String(slug || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
     if (!html || !safeSlug) return html;
+    // Nova WhatsApp links carry the site code so the bot knows which business the customer wants.
+    html = html.split('__NB_SLUG__').join(safeSlug);
     // Sites from the Luxe renderer already carry the form (in the site's own colours): connect it to this site.
     if (html.includes('data-nb-lead')) {
       return html.replace(/<form data-nb-lead action="[^"]*"/g, '<form data-nb-lead action="' + LEAD_ENDPOINT + '"')

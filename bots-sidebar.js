@@ -34,7 +34,7 @@
     ['בוט מדריך', 'Guide bot', 'מסביר מה לעשות עכשיו, צעד אחרי צעד', 'Tells you what to do next, step by step', 'guide', 'guide', 'עזרה שאלה הסבר מדריך help question guide how', true],
     ['בוט אבטחה', 'Security bot', 'בודק סיכונים ומציע תיקון', 'Checks risks and suggests fixes', 'security', 'shield', 'אבטחה סיסמה פריצה security password risk', true],
     ['מנהל ה-AI', 'AI manager', 'מחלק משימות לכל הצוות', 'Splits a goal into tasks for the team', 'agents', 'boss', 'מנהל יעד משימות צוות manager goal tasks team', true],
-    ['בוט WhatsApp ורשתות', 'WhatsApp & social bot', 'עונה ללקוחות ומפרסם — אחרי חיבור', 'Answers customers and posts — after connecting', 'connections', 'chat', 'וואטסאפ פייסבוק אינסטגרם חיבור whatsapp facebook instagram connect', false]
+    ['בוט WhatsApp ורשתות', 'WhatsApp & social bot', 'עונה ללקוחות ומפרסם — אחרי חיבור', 'Answers customers and posts — after connecting', 'connections', 'chat', 'וואטסאפ פייסבוק אינסטגרם חיבור בוט nova whatsapp facebook instagram connect', /^\d{9,15}$/.test(String(window.NOVABUILD_CONFIG?.novaWhatsapp || '').replace(/\D/g, ''))]
   ];
   // Screens and everyday tasks, so the search also works as "go to…"
   const PLACES = [

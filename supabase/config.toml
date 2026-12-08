@@ -13,3 +13,8 @@ verify_jwt = false
 # submit-site-lead receives anonymous contact-form posts from published customer sites; it validates input itself.
 [functions.submit-site-lead]
 verify_jwt = false
+
+# whatsapp-bot is Meta's WhatsApp webhook (no user JWT possible). It checks Meta's X-Hub-Signature-256 itself
+# with WHATSAPP_APP_SECRET and rejects anything unsigned.
+[functions.whatsapp-bot]
+verify_jwt = false
