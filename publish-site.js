@@ -2,6 +2,17 @@
    Sites are stored in Supabase table `published_sites` (RLS: owner only; public read of published rows via the Worker). */
 (() => {
   const btn = document.getElementById('publishLiveBtn'), panel = document.getElementById('publishPanel');
+  // Preview only: the same contact form the published site gets, shown inside the builder's preview so the owner
+  // sees it before publishing. It cannot send anything from the preview (no action, button disabled) and says so.
+  window.NovaBuildLeadForm = {
+    preview(html) {
+      const out = attachLeadForm(html, 'preview-site');
+      if (out === html) return html;
+      return out
+        .replace(/<form method="post" action="[^"]*"/, '<form onsubmit="return false"')
+        .replace(/<button type="submit"([^>]*)>[^<]*<\/button>/, '<button type="button" disabled$1>שליחת פנייה ←</button><small style="color:var(--accent,#7257e8);font-weight:700">תצוגה מקדימה: הטופס יתחיל לקבל פניות אחרי שתפרסמו את האתר.</small>');
+    }
+  };
   if (!btn || !panel) return;
   const auth = () => window.NovaBuildAuth;
   const el = (tag, props, ...kids) => {
@@ -30,7 +41,9 @@
     await loadSites(); say('בחר כתובת לאתר ולחץ "פרסם עכשיו".', 'info');
   }
   function attachLeadForm(html, slug) {
-    if (!html || html.includes('data-novabuild-lead-form')) return html;
+    // Look for the form element itself, not the text: the Luxe design's CSS mentions [data-novabuild-lead-form],
+    // and checking the plain text made published Luxe sites skip the contact form.
+    if (!html || /<[a-z]+\s[^>]*data-novabuild-lead-form/i.test(html)) return html;
     const safeSlug = String(slug || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
     if (!safeSlug) return html;
     const form = `

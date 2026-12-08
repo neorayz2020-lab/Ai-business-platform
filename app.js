@@ -96,6 +96,9 @@ function fillBusinessProfile(profile) {
   const siteContact = document.getElementById('siteContact');
   const reach = profile.whatsapp_phone || profile.public_phone || '';
   if (siteContact && reach && !siteContact.value.trim()) siteContact.value = reach;
+  // The green WhatsApp button on the customer's site uses the profile's WhatsApp number unless the owner typed another one.
+  const siteWa = document.getElementById('siteWhatsapp');
+  if (siteWa && !siteWa.value.trim() && (profile.whatsapp_phone || waNumber(profile.public_phone, false))) siteWa.value = profile.whatsapp_phone || profile.public_phone;
 }
 window.addEventListener('novabuild:business-profile', event => fillBusinessProfile(event.detail?.profile));
 $('#businessProfileForm')?.addEventListener('submit', async event => {
@@ -115,6 +118,11 @@ $('#businessProfileForm')?.addEventListener('submit', async event => {
 });
 
 let generatedSiteHtml = '';
+// The preview also shows the contact form that is added to the site when it is published (publish-site.js).
+// Only the preview gets it; the saved / downloaded HTML stays as it was.
+function previewHtml(html) {
+  try { return window.NovaBuildLeadForm?.preview?.(html) || html; } catch (_) { return html; }
+}
 let generatedSiteDesign = null;
 
 function escapeHtml(value) {
@@ -135,6 +143,25 @@ function contactLink(value) {
   }
   return '#contact';
 }
+// WhatsApp number in international form (digits only) or ''. `anyCountry` accepts any international number
+// (used for the dedicated WhatsApp field); otherwise only Israeli mobiles, so a landline never gets a WhatsApp button.
+function waNumber(value, anyCountry) {
+  let d = String(value || '').trim();
+  const m = /wa\.me\/(\d{8,15})/i.exec(d); if (m) return m[1];
+  d = d.replace(/[\s().-]/g, '');
+  if (!/^(\+|00)?\d{8,15}$/.test(d)) return '';
+  if (/^05\d{8}$/.test(d)) return '972' + d.slice(1);
+  if (/^0(?!0)/.test(d)) return anyCountry ? '972' + d.slice(1) : '';
+  d = d.replace(/^\+|^00/, '');
+  if (/^9725\d{8}$/.test(d)) return d;
+  return anyCountry && d.length >= 9 ? d : '';
+}
+// Link for the floating WhatsApp button: the dedicated field first, then the contact field, then a mobile in the description.
+// Opens the chat with a short ready-made first message.
+function whatsappHref(waField, contactValue, brief, isHe) {
+  const n = waNumber(waField, true) || waNumber(contactValue, false) || waNumber(findContact(brief).phone, false);
+  return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(isHe ? 'היי, הגעתי מהאתר שלכם ואשמח לפרטים' : 'Hi, I found you on your website and would like more details') : '';
+}
 // Phone / email the owner gave (in the contact field, or written inside the business description).
 function findContact(...texts) {
   const all = texts.map(t => String(t || '')).join(' ');
@@ -143,7 +170,7 @@ function findContact(...texts) {
   return { phone, email };
 }
 // Visible contact details for the customer's site: real numbers and buttons, not just a scroll link.
-function contactDetailsHtml(contactValue, brief, isHe) {
+function contactDetailsHtml(contactValue, brief, isHe, waHref) {
   const own = String(contactValue || '').trim();
   const found = findContact(own, brief);
   const items = [];
@@ -153,6 +180,7 @@ function contactDetailsHtml(contactValue, brief, isHe) {
     if (wa.startsWith('https://wa.me/')) items.push(['WhatsApp', found.phone, wa]);
     items.push([isHe ? 'טלפון' : 'Phone', found.phone, 'tel:' + digits]);
   }
+  if (waHref && !items.some(i => i[0] === 'WhatsApp')) { const n = (/wa\.me\/(\d+)/.exec(waHref) || [])[1]; if (n) items.unshift(['WhatsApp', '+' + n, waHref]); }
   if (found.email) items.push([isHe ? 'מייל' : 'Email', found.email, 'mailto:' + found.email]);
   if (/^https?:\/\//i.test(own)) items.push([isHe ? 'אתר' : 'Website', own.replace(/^https?:\/\//i, '').replace(/\/$/, '').slice(0, 40), own]);
   if (!items.length) return '';
@@ -226,14 +254,15 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
   const safeContactCopy = esc(text(ai?.contactText,contactCopy || brief));
   const reachValue = String(contactUrl || '').trim() || (() => { const f = findContact(brief); return f.phone || f.email; })();
   const contact = contactLink(reachValue);
-  const detailsHtml = contactDetailsHtml(reachValue, brief, lang === 'he');
+  const waHref = whatsappHref(document.getElementById('siteWhatsapp')?.value, reachValue, brief, lang === 'he');
+  const detailsHtml = contactDetailsHtml(reachValue, brief, lang === 'he', waHref);
   const contactHref = esc(contact);
   const TH = window.NovaBuildThemes || null;
   const themeKey = TH ? TH.resolve({ name, type, brief, ai, choice: document.getElementById('siteTheme')?.value }) : '';
   const themeCss = TH ? TH.css(themeKey) : '';
   const heroImg = TH ? TH.safeImage(document.getElementById('siteImage')?.value) : '';
   const stickyCta = '<a class="sticky-cta" href="'+contactHref+'">'+safeButton+'</a>';
-  const waBtn = /wa\.me|whatsapp/i.test(contact) ? '<a class="wa-float" href="'+contactHref+'" aria-label="WhatsApp">WA</a>' : '';
+  const waBtn = waHref ? '<a class="wa-float" href="'+esc(waHref)+'" target="_blank" rel="noopener" aria-label="WhatsApp">WA</a>' : '';
   const services = Array.isArray(ai?.sections) && ai.sections.length >= 3 ? ai.sections.slice(0,3) : [];
   const cards = services.length ? services : [0,1,2].map(i => ({
     title: sectionEdits?.[i]?.title || [t('תכנון מדויק','Clear strategy'),t('ביצוע מקצועי','Professional delivery'),t('ליווי אישי','Personal guidance')][i],
@@ -286,7 +315,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         eyebrow: text(ai?.eyebrow, t('פתרונות בהתאמה אישית','Thoughtfully tailored')),
         headline: text(ai?.headline, headline || t('פתרונות מקצועיים שמקדמים את העסק שלך','Professional solutions that move your business forward')),
         subheadline: text(ai?.subheadline, brief), button: text(ai?.buttonText, buttonText || t('דברו איתנו','Get in touch')),
-        contactHref: contact, detailsHtml,
+        contactHref: contact, detailsHtml, waHref,
         services: cards, benefits, reasons: rs, highlights: hl, steps, faqs, badges: badgeList,
         servicesTitle: text(ai?.servicesTitle, t('השירותים שלנו','Our services')), benefitsTitle: text(ai?.benefitsTitle, t('למה לבחור בנו','Why choose us')),
         processTitle: text(ai?.processTitle, t('תהליך ברור. תוצאה מדויקת.','A clear process. A considered result.')), faqTitle: text(ai?.faqTitle, t('שאלות נפוצות','Frequently asked questions')),
@@ -313,7 +342,7 @@ function generateWebsite(silent = false) {
   }
   const sectionEdits = [1, 2, 3].map(index => ({ title: $('#service' + index + 'Title').value, text: $('#service' + index + 'Text').value }));
   generatedSiteHtml = buildPremiumBusinessWebsite(name, type, brief, contact, $('#siteHeadline').value.trim(), $('#siteButton').value.trim(), $('#siteAccent').value, sectionEdits, $('#contactHeadline').value.trim(), $('#contactText').value.trim(), generatedSiteDesign);
-  $('#sitePreview').srcdoc = generatedSiteHtml;
+  $('#sitePreview').srcdoc = previewHtml(generatedSiteHtml);
   $('#previewStatus').textContent = (/[֐-׿]/.test(brief) ? 'התצוגה המקדימה מוכנה · ' : 'Preview generated · ') + type;
   $('#downloadSite').disabled = false;
   const output = $('#siteOutput');
@@ -335,7 +364,7 @@ function generateWebsite(silent = false) {
   if (!silent) output.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
-const liveEditIds = ['siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteGallery','siteName','siteType','siteBrief','siteContact','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
+const liveEditIds = ['siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteGallery','siteName','siteType','siteBrief','siteContact','siteWhatsapp','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
 let previewEditTimer = null;
 liveEditIds.forEach(id => {
   const field = $('#' + id);
@@ -494,6 +523,7 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
         contactText: $('#contactText').value.trim(),
         design: generatedSiteDesign || null,
         publishedSlug: currentPublishedSlug || '',
+        whatsapp: $('#siteWhatsapp')?.value.trim() || '',
         images: { hero: $('#siteImage')?.value.trim() || '', about: $('#siteImageAbout')?.value.trim() || '', ambience: $('#siteImageAmbience')?.value.trim() || '', gallery: (() => { try { return JSON.parse($('#siteGallery')?.value || '[]'); } catch (_) { return []; } })() }
       },
       html: generatedSiteHtml
@@ -536,6 +566,7 @@ window.NovaBuildSite = {
     set('siteHeadline', st.headline || ''); set('siteButton', st.buttonText || ''); if (/^#[0-9a-f]{6}$/i.test(st.accent || '')) set('siteAccent', st.accent);
     (st.sections || []).slice(0, 3).forEach((sec, i) => { set('service' + (i + 1) + 'Title', sec?.title || ''); set('service' + (i + 1) + 'Text', sec?.text || ''); });
     set('contactHeadline', st.contactHeading || ''); set('contactText', st.contactText || '');
+    if (typeof st.whatsapp === 'string' && st.whatsapp) set('siteWhatsapp', st.whatsapp);
     const typeSel = $('#siteType'); if (typeSel && [...typeSel.options].some(o => o.value === project.site_type)) typeSel.value = project.site_type;
     generatedSiteHtml = project.html;
     generatedSiteDesign = st.design && typeof st.design === 'object' ? st.design : null;
@@ -544,7 +575,7 @@ window.NovaBuildSite = {
     set('siteGallery', JSON.stringify(Array.isArray(st.images?.gallery) ? st.images.gallery : []));
     currentProjectId = project.id || '';
     window.dispatchEvent(new Event('novabuild:project-loaded'));
-    $('#sitePreview').srcdoc = generatedSiteHtml;
+    $('#sitePreview').srcdoc = previewHtml(generatedSiteHtml);
     $('#previewStatus').textContent = 'נפתח מהאתרים השמורים · ' + (project.name || '');
     $('#downloadSite').disabled = false;
     $('#resultActions')?.classList.remove('hidden');
@@ -571,6 +602,7 @@ $('#clearSite').addEventListener('click', () => {
   if ($('#siteGoal')) $('#siteGoal').value = 'leads';
   $('#siteBrief').value = '';
   $('#siteContact').value = '';
+  if ($('#siteWhatsapp')) $('#siteWhatsapp').value = '';
   $('#siteHeadline').value = '';
   $('#siteButton').value = '';
   $('#siteAccent').value = '#6d5dfc';
