@@ -158,10 +158,22 @@ function waNumber(value, anyCountry) {
 }
 // Link for the floating WhatsApp button: the dedicated field first, then the contact field, then a mobile in the description.
 // Opens the chat with a short ready-made first message.
-function whatsappHref(waField, contactValue, brief, isHe) {
+function whatsappHref(waField, contactValue, brief, isHe, message, interest) {
   const n = waNumber(waField, true) || waNumber(contactValue, false) || waNumber(findContact(brief).phone, false);
-  return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(isHe ? 'היי, הגעתי מהאתר שלכם ואשמח לפרטים' : 'Hi, I found you on your website and would like more details') : '';
+  if (!n) return '';
+  // The owner's own message if they wrote one; otherwise "Hi, I'm interested in <first service / business name>".
+  const topic = String(interest || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const text = String(message || '').replace(/\s+/g, ' ').trim().slice(0, 160)
+    || (isHe ? 'היי, אני מתעניין ב' + (topic ? topic : 'שירותים שלכם') : "Hi, I'm interested in " + (topic || 'your services'));
+  return 'https://wa.me/' + n + '?text=' + encodeURIComponent(text);
 }
+// Instagram profile link from "@name", "name" or an instagram.com link; '' if it is not a valid username.
+function instagramHref(value) {
+  const v = String(value || '').trim();
+  const m = /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]{1,30})\/?(?:[?#].*)?$/i.exec(v) || /^@?([A-Za-z0-9._]{1,30})$/.exec(v);
+  return m && !/^\.|\.$|\.\./.test(m[1]) ? 'https://www.instagram.com/' + m[1] + '/' : '';
+}
+const INSTAGRAM_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zM17.3 5.4a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM12 2c-2.7 0-3.1 0-4.1.1-1.1 0-1.8.2-2.5.5-.7.3-1.2.6-1.8 1.2S2.9 5 2.6 5.7c-.3.6-.5 1.4-.5 2.5C2 9.2 2 9.5 2 12.2s0 3.1.1 4.1c0 1.1.2 1.8.5 2.5.3.7.6 1.2 1.2 1.8s1.1.9 1.8 1.2c.6.3 1.4.5 2.5.5 1 .1 1.4.1 4.1.1s3.1 0 4.1-.1c1.1 0 1.8-.2 2.5-.5.7-.3 1.2-.6 1.8-1.2s.9-1.1 1.2-1.8c.3-.6.5-1.4.5-2.5.1-1 .1-1.4.1-4.1s0-3.1-.1-4.1c0-1.1-.2-1.8-.5-2.5-.3-.7-.6-1.2-1.2-1.8S19 2.9 18.3 2.6c-.6-.3-1.4-.5-2.5-.5C14.9 2 14.6 2 12 2zm0 1.8c2.6 0 2.9 0 4 .1 1 0 1.5.2 1.8.3.5.2.8.4 1.2.8.4.4.6.7.8 1.2.1.4.3.9.3 1.8.1 1 .1 1.3.1 4s0 2.9-.1 4c0 1-.2 1.5-.3 1.8-.2.5-.4.8-.8 1.2-.4.4-.7.6-1.2.8-.4.1-.9.3-1.8.3-1 .1-1.3.1-4 .1s-2.9 0-4-.1c-1 0-1.5-.2-1.8-.3-.5-.2-.8-.4-1.2-.8-.4-.4-.6-.7-.8-1.2-.1-.4-.3-.9-.3-1.8-.1-1-.1-1.3-.1-4s0-2.9.1-4c0-1 .2-1.5.3-1.8.2-.5.4-.8.8-1.2.4-.4.7-.6 1.2-.8.4-.1.9-.3 1.8-.3 1.1-.1 1.4-.1 4-.1z"/></svg>';
 // Phone / email the owner gave (in the contact field, or written inside the business description).
 function findContact(...texts) {
   const all = texts.map(t => String(t || '')).join(' ');
@@ -170,7 +182,7 @@ function findContact(...texts) {
   return { phone, email };
 }
 // Visible contact details for the customer's site: real numbers and buttons, not just a scroll link.
-function contactDetailsHtml(contactValue, brief, isHe, waHref) {
+function contactDetailsHtml(contactValue, brief, isHe, waHref, igHref) {
   const own = String(contactValue || '').trim();
   const found = findContact(own, brief);
   const items = [];
@@ -182,6 +194,7 @@ function contactDetailsHtml(contactValue, brief, isHe, waHref) {
   }
   if (waHref && !items.some(i => i[0] === 'WhatsApp')) { const n = (/wa\.me\/(\d+)/.exec(waHref) || [])[1]; if (n) items.unshift(['WhatsApp', '+' + n, waHref]); }
   if (found.email) items.push([isHe ? 'מייל' : 'Email', found.email, 'mailto:' + found.email]);
+  if (igHref) items.push(['Instagram', '@' + igHref.split('/')[3], igHref]);
   if (/^https?:\/\//i.test(own)) items.push([isHe ? 'אתר' : 'Website', own.replace(/^https?:\/\//i, '').replace(/\/$/, '').slice(0, 40), own]);
   if (!items.length) return '';
   return '<ul class="contact-details">' + items.map(([label, value, href]) =>
@@ -254,15 +267,18 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
   const safeContactCopy = esc(text(ai?.contactText,contactCopy || brief));
   const reachValue = String(contactUrl || '').trim() || (() => { const f = findContact(brief); return f.phone || f.email; })();
   const contact = contactLink(reachValue);
-  const waHref = whatsappHref(document.getElementById('siteWhatsapp')?.value, reachValue, brief, lang === 'he');
-  const detailsHtml = contactDetailsHtml(reachValue, brief, lang === 'he', waHref);
+  const firstService = (Array.isArray(ai?.sections) && ai.sections[0]?.title) || sectionEdits?.[0]?.title || name || '';
+  const waHref = whatsappHref(document.getElementById('siteWhatsapp')?.value, reachValue, brief, lang === 'he', document.getElementById('siteWaMessage')?.value, firstService);
+  const igHref = instagramHref(document.getElementById('siteInstagram')?.value);
+  const detailsHtml = contactDetailsHtml(reachValue, brief, lang === 'he', waHref, igHref);
   const contactHref = esc(contact);
   const TH = window.NovaBuildThemes || null;
   const themeKey = TH ? TH.resolve({ name, type, brief, ai, choice: document.getElementById('siteTheme')?.value }) : '';
   const themeCss = TH ? TH.css(themeKey) : '';
   const heroImg = TH ? TH.safeImage(document.getElementById('siteImage')?.value) : '';
   const stickyCta = '<a class="sticky-cta" href="'+contactHref+'">'+safeButton+'</a>';
-  const waBtn = waHref ? '<a class="wa-float" href="'+esc(waHref)+'" target="_blank" rel="noopener" aria-label="WhatsApp">WA</a>' : '';
+  const waBtn = (waHref ? '<a class="wa-float" href="'+esc(waHref)+'" target="_blank" rel="noopener" aria-label="WhatsApp">WA</a>' : '')
+    + (igHref ? '<a class="wa-float ig-float" href="'+esc(igHref)+'" target="_blank" rel="noopener" aria-label="Instagram" style="inset-block-end:92px">'+INSTAGRAM_ICON+'</a>' : '');
   const services = Array.isArray(ai?.sections) && ai.sections.length >= 3 ? ai.sections.slice(0,3) : [];
   const cards = services.length ? services : [0,1,2].map(i => ({
     title: sectionEdits?.[i]?.title || [t('תכנון מדויק','Clear strategy'),t('ביצוע מקצועי','Professional delivery'),t('ליווי אישי','Personal guidance')][i],
@@ -315,7 +331,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         eyebrow: text(ai?.eyebrow, t('פתרונות בהתאמה אישית','Thoughtfully tailored')),
         headline: text(ai?.headline, headline || t('פתרונות מקצועיים שמקדמים את העסק שלך','Professional solutions that move your business forward')),
         subheadline: text(ai?.subheadline, brief), button: text(ai?.buttonText, buttonText || t('דברו איתנו','Get in touch')),
-        contactHref: contact, detailsHtml, waHref,
+        contactHref: contact, detailsHtml, waHref, igHref, igIcon: INSTAGRAM_ICON,
         services: cards, benefits, reasons: rs, highlights: hl, steps, faqs, badges: badgeList,
         servicesTitle: text(ai?.servicesTitle, t('השירותים שלנו','Our services')), benefitsTitle: text(ai?.benefitsTitle, t('למה לבחור בנו','Why choose us')),
         processTitle: text(ai?.processTitle, t('תהליך ברור. תוצאה מדויקת.','A clear process. A considered result.')), faqTitle: text(ai?.faqTitle, t('שאלות נפוצות','Frequently asked questions')),
@@ -364,7 +380,19 @@ function generateWebsite(silent = false) {
   if (!silent) output.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
-const liveEditIds = ['siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteGallery','siteName','siteType','siteBrief','siteContact','siteWhatsapp','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
+// Remember the owner's WhatsApp number, WhatsApp message and Instagram on this device, so the next website is prefilled.
+// (Each saved project also keeps its own values in settings.)
+(() => {
+  const KEY = 'novabuild:site-contact-buttons', ids = ['siteWhatsapp', 'siteWaMessage', 'siteInstagram'];
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    ids.forEach(id => { const f = document.getElementById(id); if (f && !f.value && typeof saved[id] === 'string') f.value = saved[id].slice(0, 160); });
+  } catch (_) {}
+  ids.forEach(id => document.getElementById(id)?.addEventListener('change', () => {
+    try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(ids.map(k => [k, document.getElementById(k)?.value.trim() || ''])))); } catch (_) {}
+  }));
+})();
+const liveEditIds = ['siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteGallery','siteName','siteType','siteBrief','siteContact','siteWhatsapp','siteWaMessage','siteInstagram','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
 let previewEditTimer = null;
 liveEditIds.forEach(id => {
   const field = $('#' + id);
@@ -524,6 +552,8 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
         design: generatedSiteDesign || null,
         publishedSlug: currentPublishedSlug || '',
         whatsapp: $('#siteWhatsapp')?.value.trim() || '',
+        whatsappMessage: $('#siteWaMessage')?.value.trim() || '',
+        instagram: $('#siteInstagram')?.value.trim() || '',
         images: { hero: $('#siteImage')?.value.trim() || '', about: $('#siteImageAbout')?.value.trim() || '', ambience: $('#siteImageAmbience')?.value.trim() || '', gallery: (() => { try { return JSON.parse($('#siteGallery')?.value || '[]'); } catch (_) { return []; } })() }
       },
       html: generatedSiteHtml
@@ -567,6 +597,8 @@ window.NovaBuildSite = {
     (st.sections || []).slice(0, 3).forEach((sec, i) => { set('service' + (i + 1) + 'Title', sec?.title || ''); set('service' + (i + 1) + 'Text', sec?.text || ''); });
     set('contactHeadline', st.contactHeading || ''); set('contactText', st.contactText || '');
     if (typeof st.whatsapp === 'string' && st.whatsapp) set('siteWhatsapp', st.whatsapp);
+    set('siteWaMessage', typeof st.whatsappMessage === 'string' ? st.whatsappMessage : '');
+    set('siteInstagram', typeof st.instagram === 'string' ? st.instagram : '');
     const typeSel = $('#siteType'); if (typeSel && [...typeSel.options].some(o => o.value === project.site_type)) typeSel.value = project.site_type;
     generatedSiteHtml = project.html;
     generatedSiteDesign = st.design && typeof st.design === 'object' ? st.design : null;
@@ -602,7 +634,7 @@ $('#clearSite').addEventListener('click', () => {
   if ($('#siteGoal')) $('#siteGoal').value = 'leads';
   $('#siteBrief').value = '';
   $('#siteContact').value = '';
-  if ($('#siteWhatsapp')) $('#siteWhatsapp').value = '';
+  ['siteWhatsapp', 'siteWaMessage', 'siteInstagram'].forEach(id => { if ($('#' + id)) $('#' + id).value = ''; });
   $('#siteHeadline').value = '';
   $('#siteButton').value = '';
   $('#siteAccent').value = '#6d5dfc';
