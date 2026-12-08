@@ -106,6 +106,7 @@
         throw new Error(/duplicate|unique/i.test(m) ? 'הכתובת הזו תפוסה. נסה כתובת אחרת.' : /limit/i.test(m) ? 'אפשר לפרסם עד 10 אתרים. הסר אחד קודם.' : 'הפרסום נכשל. נסה שוב.');
       }
       window.NovaBuildSite.setPublishedSlug?.(slug);
+      state.manual = '';
       const issues = a11yCheck(html);
       await loadSites(); state.busy = false; state.done = slug;
       say((mine ? 'האתר עודכן באוויר! ' : 'האתר באוויר! אפשר לשלוח את הקישור לכל אחד. ') + (issues.length ? 'בדיקת נגישות: ' + issues.join(' · ') + '.' : 'בדיקת נגישות בסיסית עברה ✓'), issues.length ? 'info' : 'ok');
@@ -117,7 +118,12 @@
     if (error) { say('ההסרה נכשלה. נסה שוב.', 'error'); return; }
     await loadSites(); state.done = ''; say('האתר הוסר.', 'info');
   }
-  async function copy(text) { try { await navigator.clipboard.writeText(text); say('הקישור הועתק.', 'ok'); } catch (_) { say(text, 'info'); } }
+  // Copy the link. On iPhone the clipboard can be refused, so fall back to the share sheet, then to a box with the link selected.
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); say('הקישור הועתק ✓ אפשר להדביק אותו בגוגל, באינסטגרם ובוואטסאפ.', 'ok'); return; } catch (_) {}
+    try { if (navigator.share) { await navigator.share({ url: text }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+    state.manual = text; say('לחצו לחיצה ארוכה על הקישור למטה ובחרו "העתק".', 'info');
+  }
 
   function render() {
     panel.replaceChildren();
@@ -127,6 +133,7 @@
       el('div', { class: 'pub-row' }, el('span', { class: 'pub-prefix', dir: 'ltr', text: location.host + '/s/' }), input,
         el('button', { class: 'primary', type: 'button', disabled: state.busy, onclick: confirmPublish, text: 'פרסם עכשיו' })),
       state.msg ? el('p', { class: 'pub-msg ' + state.kind, role: 'status', text: state.msg }) : null,
+      state.manual ? el('input', { class: 'pub-manual', value: state.manual, readonly: true, dir: 'ltr', 'aria-label': 'הקישור לאתר', onfocus: e => e.target.select() }) : null,
       state.done ? el('div', { class: 'pub-done' }, el('a', { href: link(state.done), target: '_blank', rel: 'noopener', dir: 'ltr', text: link(state.done) }), el('button', { class: 'secondary', type: 'button', onclick: () => copy(link(state.done)), text: 'העתק קישור' })) : null,
       state.sites.length ? el('div', { class: 'pub-list' }, el('h4', { text: 'האתרים שלי' }), state.sites.map(s => el('div', { class: 'pub-item' },
         el('a', { href: link(s.slug), target: '_blank', rel: 'noopener', dir: 'ltr', text: '/s/' + s.slug }), el('span', { class: 'muted', text: s.title }),
@@ -134,5 +141,14 @@
         el('button', { class: 'secondary', type: 'button', title: 'מחליף את האתר החי בגרסה שבעורך עכשיו', onclick: () => { if (confirm('לעדכן את /s/' + s.slug + ' לגרסה שבעורך עכשיו?')) { state.slug = s.slug; confirmPublish(); } }, text: 'עדכן מהעורך' }),
         el('button', { class: 'secondary', type: 'button', onclick: () => remove(s.slug), text: 'הסר' })))) : null].filter(Boolean));
   }
-  btn.addEventListener('click', async () => { await publish(); render(); });
+  btn.addEventListener('click', async () => { state.manual = ''; await publish(); render(); });
+  // "Copy website link": the live address (/s/<slug>) of the site open in the builder — this is what goes into Google,
+  // Instagram bio and WhatsApp. A site that was never published is published first.
+  document.getElementById('copySiteLink')?.addEventListener('click', async () => {
+    state.manual = '';
+    const slug = window.NovaBuildSite?.getPublishedSlug?.() || state.done || '';
+    if (!slug) { await publish(); if (auth()?.getCurrentUser?.()) say('האתר עוד לא באוויר, ולכן אין לו קישור. בחרו כתובת ולחצו "פרסם עכשיו" — אחר כך הקישור יועתק.', 'info'); return; }
+    panel.classList.remove('hidden'); state.done = slug; state.slug = slug;
+    await copy(link(slug)); render();
+  });
 })();

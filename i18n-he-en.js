@@ -242,6 +242,8 @@ window.NOVABUILD_HE_EN = {
 "התאמות נוספות לתוכן (לא חובה)": "More content options (optional)",
 "טיוטה בסיסית זמינה מיד. יצירה באמצעות AI דורשת התחברות והגדרה.": "A basic draft is available right away. AI generation requires signing in and setup.",
 "🌐 פרסם באינטרנט": "🌐 Publish online",
+"🔗 העתק קישור לאתר": "🔗 Copy website link",
+"↓ הורדת קובץ (למתקדמים)": "↓ Download file (advanced)",
 "יוצרים לוגו ותמונות פרסום לעסק שלך. ה-AI מייצר את התמונה, ואת הטקסט אפשר לערוך לפני שמורידים.": "Create a logo and ad images for your business. The AI makes the image, and you can edit the text before downloading.",
 "פוסט פרסומי": "Ad post",
 "לוגו לעסק": "Business logo",
