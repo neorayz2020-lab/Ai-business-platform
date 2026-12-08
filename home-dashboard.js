@@ -190,7 +190,7 @@
 
   render(); load();
   window.addEventListener('novabuild:new-leads', load); // a new website lead just popped up
-  setInterval(() => { if (state.signedIn && !document.hidden) load(); }, 60000); // keep the numbers live
+  setInterval(() => { if (state.signedIn && !document.hidden) load(); }, 180000); // refresh every 3 minutes (and right away when a lead arrives)
   ['novabuild:subscription', 'novabuild:business-profile'].forEach(e => window.addEventListener(e, load));
   window.addEventListener('novabuild:language', render);
   let last = null; setInterval(() => { const id = auth()?.getCurrentUser?.()?.id || null; if (id !== last) { last = id; load(); } }, 1500);

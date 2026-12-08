@@ -1,12 +1,12 @@
 /* NovaBuild AI: pop-up inside the app when a new lead arrives from one of the owner's published websites.
-   Checks the owner's own `leads` rows (RLS: owner only) every 25 seconds while the app is open, and right away
+   Checks the owner's own `leads` rows (RLS: owner only) every minute while the app is open, and right away
    when the app comes back to the screen. Only leads newer than the last one already shown pop up.
    Lead text comes from anonymous visitors, so it is only ever set with textContent. */
 (() => {
   const auth = () => window.NovaBuildAuth;
   const en = () => (document.documentElement.lang || '').startsWith('en');
   const t = (he, e) => en() ? e : he;
-  const POLL_MS = 25000;
+  const POLL_MS = 60000; // once a minute per open app: light enough for thousands of users on the database
   let timer = null, busy = false, queue = [], open = false;
 
   const el = (tag, props, ...kids) => {
