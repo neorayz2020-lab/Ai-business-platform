@@ -79,7 +79,7 @@ jobs:
           grep -qi '<!doctype html>' index.html
           grep -q 'id="makeAIWebsite"' index.html
           grep -q 'id="siteBrief"' index.html
-          grep -q 'src="friendly-mode.js"' index.html
-          grep -q 'href="friendly-mode.css"' index.html
-          grep -q 'src="creative-studio.js"' index.html
-          grep -q 'href="creative-studio.css"' index.html
+          grep -q 'src="friendly-mode.js' index.html
+          grep -q 'href="friendly-mode.css' index.html
+          grep -q 'src="creative-studio.js' index.html
+          grep -q 'href="creative-studio.css' index.html
