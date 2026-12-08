@@ -157,14 +157,202 @@ body{--deep:color-mix(in srgb,var(--dark) 52%,#060606);--deep2:color-mix(in srgb
 .dot{background:var(--deep);border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent),transparent 85%),0 0 28px color-mix(in srgb,var(--accent),transparent 55%)}
 .qa details{border-color:rgba(255,255,255,.1)}.qa summary:after{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){.about::before,.services::before,.reviews::before,.process::before,.faq::before,.about h2,.services h2,.gallery h2,.reviews h2,.process h2,.faq h2{animation:none}}
-/* small WhatsApp + Instagram buttons on the side */
+`;
+    // Google: canonical address + business details (schema.org LocalBusiness) so search results can show name, phone,
+    // address and social profile. __NB_SITE_URL__ becomes the real /s/<slug> address when the site is published.
+    const ldPhone = /^\d{9,15}$/.test(String(d.whatsapp || '')) ? '+' + d.whatsapp : (/^tel:/i.test(String(d.contactHref || '')) ? String(d.contactHref).slice(4) : '');
+    const ldIg = (() => { const u = String(d.instagram || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, ''); return /^[A-Za-z0-9._]{1,30}$/.test(u) ? 'https://www.instagram.com/' + u + '/' : ''; })();
+    const ld = { '@context': 'https://schema.org', '@type': 'LocalBusiness', name: String(d.name || ''), description: String(d.subheadline || d.headline || '').slice(0, 300), url: '__NB_SITE_URL__' };
+    if (ldPhone) ld.telephone = ldPhone;
+    if (d.address) ld.address = String(d.address).slice(0, 140);
+    if (/^https:\/\//i.test(String((d.images || {}).hero || ''))) ld.image = String(d.images.hero);
+    if (ldIg) ld.sameAs = [ldIg];
+    const seoHead = '<link rel="canonical" href="__NB_SITE_URL__"><meta property="og:url" content="__NB_SITE_URL__"><meta property="og:title" content="' + esc(d.name) + '"><meta property="og:description" content="' + esc(String(d.subheadline || '').slice(0, 170)) + '">'
+      + (ld.image ? '<meta property="og:image" content="' + esc(ld.image) + '">' : '')
+      + '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>';
+    const FLOAT_CSS = `
+/* small WhatsApp + Instagram buttons on the side (all styles) */
 .wa,.ig{inset-block-end:22px;inset-inline-start:16px;width:52px;height:52px}.wa svg{width:26px;height:26px}
 .wa{background:var(--accent);border-color:color-mix(in srgb,var(--accent),white 25%);box-shadow:0 10px 26px -8px rgba(0,0,0,.55)}
 .wa::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:waRing 2.6s ease-out infinite;pointer-events:none}
 @keyframes waRing{0%{opacity:.7;transform:scale(.85)}100%{opacity:0;transform:scale(1.35)}}
-.ig{inset-block-end:86px;inset-inline-start:20px;width:44px;height:44px;background:var(--deep2,var(--dark));border:1px solid var(--gold,var(--accent));color:var(--gold,#fff)}.ig svg{width:22px;height:22px}.ig.ig-solo{inset-block-end:22px}
+.ig{inset-block-end:86px;inset-inline-start:20px;width:44px;height:44px;background:var(--dark);border:1px solid color-mix(in srgb,var(--accent),white 28%);color:#fff}.ig svg{width:22px;height:22px}.ig.ig-solo{inset-block-end:22px}
 @media (max-width:700px){.wa{inset-block-end:18px}.ig{inset-block-end:80px}.ig.ig-solo{inset-block-end:18px}body.has-float{padding-bottom:0}}
+@media (prefers-reduced-motion:reduce){.wa::after{animation:none}}
 `;
+    const VARIANT_CSS = {
+      light: `
+/* ===== Style: classic light (bright editorial, soft and airy) ===== */
+.services,.reviews{background:linear-gradient(180deg,var(--paper),var(--soft) 22%,var(--soft) 78%,var(--paper))}
+.card,.rv{border-radius:18px;box-shadow:0 24px 50px -32px rgba(0,0,0,.28);border-top:0;border:1px solid var(--line)}
+.card:hover,.rv:hover{transform:translateY(-6px);box-shadow:0 34px 60px -30px color-mix(in srgb,var(--accent),transparent 55%)}
+.about-photo img,.gallery-grid img{border-radius:18px}
+.card.has-img{padding-top:0;overflow:hidden}.card-img{margin:0 -38px 26px;aspect-ratio:16/10;overflow:hidden;border-radius:18px 18px 0 0}
+.card-img img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}.card:hover .card-img img{transform:scale(1.06)}
+.card{position:relative}.card.has-img .num{position:absolute;margin:0;top:16px;inset-inline-end:20px;font-size:38px;-webkit-text-stroke:1px #fff}
+`,
+      bold: `
+/* ===== Style: bold modern (big type, colour blocks, rounded, energetic) ===== */
+body.v-bold{--r:28px}
+.v-bold h1,.v-bold h2,.v-bold h3{font-family:var(--body);font-weight:800;letter-spacing:-.035em;line-height:1.02}
+.v-bold .hero h1{font-size:clamp(46px,8.4vw,120px)}
+.v-bold .hero{background-blend-mode:multiply}
+.v-bold .hero.has-photo::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(120deg,color-mix(in srgb,var(--accent),transparent 15%),transparent 65%)}
+.v-bold .kicker{font-weight:800;letter-spacing:.2em}
+.v-bold .btn{border-radius:14px;font-weight:800;letter-spacing:.02em;text-transform:none;box-shadow:0 14px 30px -14px color-mix(in srgb,var(--accent),transparent 20%)}
+.v-bold .marquee{background:var(--accent);color:#fff}.v-bold .track i{color:#fff}
+.v-bold .services{background:var(--paper)}
+.v-bold .card{border:0;border-radius:var(--r);background:var(--surface);box-shadow:0 30px 60px -36px rgba(0,0,0,.35)}
+.v-bold .card:nth-child(2){background:var(--accent);color:#fff}.v-bold .card:nth-child(2) p,.v-bold .card:nth-child(2) .more{color:rgba(255,255,255,.85)}
+.v-bold .card:nth-child(2) .num{-webkit-text-stroke:1px #fff}
+.v-bold .card:hover{transform:translateY(-10px) rotate(-.4deg)}
+.v-bold .num{font-family:var(--body);font-weight:900;color:var(--accent);-webkit-text-stroke:0}
+.v-bold .card.has-img{padding-top:0;overflow:hidden}.v-bold .card-img{margin:0 -38px 24px;aspect-ratio:4/3;overflow:hidden;border-radius:var(--r) var(--r) 0 0}
+.v-bold .card-img img{width:100%;height:100%;object-fit:cover;transition:transform 1s}.v-bold .card:hover .card-img img{transform:scale(1.08)}
+.v-bold .card{position:relative}.v-bold .card.has-img .num{position:absolute;margin:0;top:14px;inset-inline-end:18px;color:#fff;font-size:44px;text-shadow:0 4px 18px rgba(0,0,0,.4)}
+.v-bold .about-photo img{border-radius:var(--r)}.v-bold .about-photo:after{border-radius:calc(var(--r) + 6px);border-width:3px;border-color:var(--accent)}
+.v-bold .why{background:var(--accent)}.v-bold .why .kicker{color:#fff}
+.v-bold .why-list li{border-color:rgba(255,255,255,.25)}
+.v-bold .rv{border-radius:var(--r);border:0;box-shadow:0 26px 50px -34px rgba(0,0,0,.35)}.v-bold .rv-stars{font-size:18px}
+.v-bold .dot{background:var(--accent);color:#fff;border:0;font-family:var(--body);font-weight:900}
+.v-bold .gallery-grid img{border-radius:20px}
+.v-bold .qa details{border:0;background:var(--surface);border-radius:18px;padding:22px 24px;margin-bottom:12px}.v-bold .qa details:first-child{border-top:0}
+.v-bold .contact,.v-bold .foot{background:var(--dark)}
+.v-bold .lead,.v-bold .wa-box{border-radius:22px}
+`,
+      minimal: `
+/* ===== Style: minimal clean (white, thin lines, calm, lots of air) ===== */
+body.v-minimal{background:#fff;--paper:#fff;--soft:#fafaf8;--surface:#fff}
+.v-minimal h1,.v-minimal h2,.v-minimal h3{font-family:var(--body);font-weight:300;letter-spacing:-.02em}
+.v-minimal .hero h1{font-weight:200}
+.v-minimal .kicker,.v-minimal .kicker.dark{color:var(--muted);letter-spacing:.4em;font-weight:500}
+.v-minimal .kicker:before{background:var(--muted)!important}
+.v-minimal .btn{border-radius:0;background:var(--ink);border-color:var(--ink);letter-spacing:.18em;font-weight:500;font-size:12px}
+.v-minimal .btn-light{background:#fff;color:var(--ink);border-color:#fff}
+.v-minimal .marquee{background:#fff;color:var(--ink);border-block:1px solid var(--line)}
+.v-minimal .services,.v-minimal .reviews,.v-minimal .process{background:#fff}
+.v-minimal .cards{gap:0;border-top:1px solid var(--line)}
+.v-minimal .card{background:#fff;border:0;border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line);border-radius:0;box-shadow:none;padding:44px 34px}
+.v-minimal .card:hover{transform:none;background:var(--soft)}
+.v-minimal .num{-webkit-text-stroke:0;color:var(--muted);font-family:var(--body);font-weight:300;font-size:14px;letter-spacing:.3em}
+.v-minimal .card.has-img{padding-top:34px}.v-minimal .card-img{margin:0 0 26px;aspect-ratio:3/2;overflow:hidden}
+.v-minimal .card-img img{width:100%;height:100%;object-fit:cover;filter:grayscale(.25);transition:filter .6s}.v-minimal .card:hover .card-img img{filter:none}
+.v-minimal .about-photo:after{display:none}.v-minimal .about-photo img{filter:grayscale(.15)}
+.v-minimal .why{background:#fff;color:var(--ink)}.v-minimal .why h2,.v-minimal .why h3{color:var(--ink)}.v-minimal .why p{color:var(--muted)}
+.v-minimal .why-list li{border-color:var(--line)}
+.v-minimal .rv{background:#fff;border:1px solid var(--line);border-radius:0;box-shadow:none}
+.v-minimal .dot{background:#fff;border-color:var(--ink);color:var(--ink);font-family:var(--body)}
+.v-minimal .cta-photo{background:var(--ink)}
+.v-minimal .contact,.v-minimal .foot{background:#111}
+.v-minimal .lead,.v-minimal .wa-box{border-radius:0}
+@media (max-width:900px){.v-minimal .card{border-inline-end:0}}
+`,
+      warm: `
+/* ===== Style: warm boutique (cream, rounded, arches, soft and personal) ===== */
+body.v-warm{--paper:color-mix(in srgb,var(--soft),#fff 55%);background:var(--paper)}
+.v-warm h1,.v-warm h2{font-style:italic;font-weight:400}
+.v-warm .kicker,.v-warm .kicker.dark{color:var(--accent);letter-spacing:.24em}
+.v-warm .btn{border-radius:999px;padding:0 34px}
+.v-warm .marquee{background:var(--soft);color:var(--ink)}
+.v-warm .services{background:var(--paper)}
+.v-warm .card{border-radius:32px;border:0;background:var(--surface);box-shadow:0 26px 60px -40px color-mix(in srgb,var(--accent),transparent 35%);text-align:center;align-items:center}
+.v-warm .card:hover{transform:translateY(-8px)}
+.v-warm .card.has-img{padding-top:26px}.v-warm .card-img{width:72%;aspect-ratio:1;border-radius:999px 999px 24px 24px;overflow:hidden;margin:0 auto 22px}
+.v-warm .card-img img{width:100%;height:100%;object-fit:cover;transition:transform 1s}.v-warm .card:hover .card-img img{transform:scale(1.06)}
+.v-warm .num{-webkit-text-stroke:1px var(--accent);font-size:34px;margin-bottom:12px}
+.v-warm .about-photo img{border-radius:400px 400px 28px 28px}.v-warm .about-photo:after{border-radius:400px 400px 34px 34px}
+.v-warm .why{background:linear-gradient(180deg,var(--paper),var(--soft));color:var(--ink)}.v-warm .why h2,.v-warm .why h3{color:var(--ink)}.v-warm .why p{color:var(--muted)}
+.v-warm .why-list li{border-color:color-mix(in srgb,var(--accent),transparent 70%)}
+.v-warm .reviews{background:var(--soft)}
+.v-warm .rv{border-radius:28px;border:0;text-align:center;align-items:center}.v-warm .rv blockquote{font-style:italic}
+.v-warm .dot{background:var(--soft);border:0;width:62px;height:62px}
+.v-warm .gallery-grid img{border-radius:24px}
+.v-warm .qa details{border-color:color-mix(in srgb,var(--accent),transparent 70%)}
+.v-warm .lead,.v-warm .wa-box{border-radius:26px}
+`,
+      boutique: `
+/* ===== Style: bright boutique (centered framed monogram, big serif name, sand-to-cream hero, framed photo,
+   full-width work photos, dark contact with spaced labels and underline fields) ===== */
+body.v-boutique{--paper:color-mix(in srgb,var(--soft),#fff 55%);--sand:color-mix(in srgb,var(--accent),#fff 18%);background:var(--paper);color:var(--ink)}
+.v-boutique h1,.v-boutique h2,.v-boutique h3{font-weight:400}
+.v-boutique .kicker,.v-boutique .kicker.dark{letter-spacing:.42em;font-weight:500;color:var(--accent)}
+.v-boutique .kicker:before{display:none}
+.v-boutique .btn{border-radius:999px;letter-spacing:.04em;font-weight:500;font-size:15px;min-height:58px;padding:0 36px;box-shadow:none}
+.v-boutique .btn-outline{background:transparent;color:var(--ink);border:1.5px solid color-mix(in srgb,var(--accent),transparent 45%)}
+/* header */
+.v-boutique .nav.nav-boutique{position:absolute;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;height:auto;padding:22px max(4vw,18px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;color:#fff}
+.nb-mark{grid-column:2;display:flex;flex-direction:column;align-items:center;gap:12px;text-decoration:none;color:#fff}
+.nb-mark span{display:grid;place-items:center;width:58px;height:58px;border:1px solid rgba(255,255,255,.75);font:400 18px/1 var(--display);letter-spacing:.12em}
+.nb-mark b{font:400 13px/1 var(--display);letter-spacing:.42em;text-transform:uppercase;white-space:nowrap}
+.nb-ig-pill{grid-column:3;justify-self:end;display:grid;place-items:center;width:62px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.6);color:#fff}
+.nb-ig-pill svg{width:20px;height:20px}
+/* hero */
+.v-boutique .hero.hero-boutique{min-height:auto;display:block;text-align:center;color:var(--ink);padding:230px max(5vw,22px) 70px;background:linear-gradient(180deg,var(--sand) 0%,color-mix(in srgb,var(--sand),var(--paper) 55%) 30%,var(--paper) 58%)}
+.v-boutique .hero-boutique .kicker{justify-content:center;color:color-mix(in srgb,var(--ink),transparent 35%);margin-bottom:26px}
+.v-boutique .hero-boutique h1{font-size:clamp(46px,9vw,120px);letter-spacing:.06em;line-height:1;margin:0 auto 24px;max-width:none}
+.v-boutique .hero-boutique .sub{font:400 clamp(20px,2.4vw,28px)/1.4 var(--display);color:color-mix(in srgb,var(--ink),transparent 20%);margin:0 auto 18px;max-width:720px}
+.v-boutique .hero-boutique .lede{max-width:640px;margin:0 auto;color:var(--muted)}
+.v-boutique .hero-boutique .actions{justify-content:center;margin-top:40px}
+.v-boutique .hero-frame{position:relative;max-width:900px;margin:64px auto 0;padding:0 18px}
+.v-boutique .hero-frame img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+.v-boutique .hero-frame:before{content:"";position:absolute;inset:-14px 0 14px 32px;border:1px solid color-mix(in srgb,var(--accent),transparent 35%);pointer-events:none}
+.v-boutique .hero-frame span{position:absolute;inset:auto 0 18%;text-align:center;font:400 clamp(40px,6vw,64px)/1 var(--display);letter-spacing:.2em;color:rgba(255,255,255,.92)}
+@media (min-width:900px){.v-boutique .hero-frame img{aspect-ratio:16/10}}
+/* sections */
+.v-boutique .marquee{background:var(--paper);color:var(--accent);border-block:1px solid color-mix(in srgb,var(--accent),transparent 75%)}
+.v-boutique .services,.v-boutique .reviews,.v-boutique .process,.v-boutique .about,.v-boutique .faq,.v-boutique .gallery{background:var(--paper)}
+.v-boutique .card,.v-boutique .rv{background:#fff;border:1px solid color-mix(in srgb,var(--accent),transparent 80%);border-radius:0;box-shadow:none;border-top:1px solid color-mix(in srgb,var(--accent),transparent 80%)}
+.v-boutique .card:hover{transform:translateY(-4px)}
+.v-boutique .card.has-img{padding-top:0;overflow:hidden}.v-boutique .card-img{margin:0 -38px 24px;aspect-ratio:4/5;overflow:hidden}
+.v-boutique .card-img img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s}.v-boutique .card:hover .card-img img{transform:scale(1.04)}
+.v-boutique .card{position:relative}.v-boutique .card.has-img .num{position:absolute;margin:0;top:16px;inset-inline-end:20px;-webkit-text-stroke:1px #fff;font-size:36px}
+.v-boutique .about-photo img{aspect-ratio:4/5}.v-boutique .about-photo:after{border-color:color-mix(in srgb,var(--accent),transparent 40%)}
+.v-boutique .gallery-grid{grid-template-columns:1fr;gap:26px;max-width:900px;margin-inline:auto}
+.v-boutique .gallery-grid img{aspect-ratio:4/5;object-fit:cover;width:100%}
+.v-boutique .gallery .head{max-width:900px;margin-inline:auto;text-align:start}
+.v-boutique .gallery .head .btn{margin-top:22px}
+.v-boutique .why{background:var(--dark)}
+.v-boutique .dot{background:var(--paper);font-family:var(--display)}
+/* contact: dark, spaced labels, gold note, underline fields */
+.v-boutique .contact{background:var(--dark)}
+.v-boutique .info-box span,.v-boutique .lead label{letter-spacing:.32em;font-size:12px;opacity:.6}
+.v-boutique .lead{background:transparent;border:0;padding:0}
+.v-boutique .lead input,.v-boutique .lead textarea{background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.3);border-radius:0;padding:12px 0}
+.v-boutique .lead input:focus,.v-boutique .lead textarea:focus{border-bottom-color:var(--accent)}
+.v-boutique .contact .lede,.v-boutique .contact-note{border-inline-start:3px solid var(--accent);padding-inline-start:16px;color:color-mix(in srgb,var(--accent),#fff 35%)}
+.v-boutique .social-row .soc{border-radius:999px}
+.v-boutique .wa-box{border-radius:0}
+`,
+      tech: `
+/* ===== Style: tech glow (deep navy, glass, neon gradient, grid) — on top of the dark base ===== */
+body.v-tech{--deep:color-mix(in srgb,var(--dark) 40%,#050816);--deep2:color-mix(in srgb,var(--dark) 55%,#0a1028);--gold:color-mix(in srgb,var(--accent),#7cf 35%)}
+.v-tech h1,.v-tech h2,.v-tech h3{font-family:var(--body);font-weight:700;letter-spacing:-.03em}
+.v-tech .about,.v-tech .services,.v-tech .process,.v-tech .reviews,.v-tech .faq{background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:44px 44px}
+.v-tech .services,.v-tech .reviews,.v-tech .faq{background-color:var(--deep2)}.v-tech .about,.v-tech .process{background-color:var(--deep)}
+.v-tech .btn{border-radius:12px;background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--accent),#7cf 45%));border:0;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 12px 34px -10px color-mix(in srgb,var(--accent),transparent 30%)}
+.v-tech .btn-light{background:#fff;color:#0b1020}
+.v-tech .card,.v-tech .rv{border-radius:18px;border:1px solid transparent;background:linear-gradient(var(--deep2),var(--deep2)) padding-box,linear-gradient(140deg,color-mix(in srgb,var(--accent),transparent 20%),transparent 45%,color-mix(in srgb,var(--accent),#7cf 40%)) border-box}
+.v-tech .num{font-family:var(--body);font-weight:800;-webkit-text-stroke:0;background:linear-gradient(120deg,var(--gold),#fff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.v-tech .card.has-img .num{-webkit-text-fill-color:#fff;color:#fff}
+.v-tech .marquee{background:#050816}
+.v-tech .dot{border-radius:12px}
+`
+    };
+    // Site style: noir (dark luxe), light, bold, minimal, warm, tech. Dark base for noir/tech, plus each style's own CSS.
+    const variant = ['noir', 'light', 'bold', 'minimal', 'warm', 'tech', 'boutique'].includes(d.variant) ? d.variant : 'noir';
+    // Boutique style has its own header (framed monogram in the centre), centred hero with a framed photo,
+    // and an Instagram button in the works gallery.
+    const igIcon = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>';
+    const navOut = variant !== 'boutique' ? nav : '<header class="nav nav-boutique"><a class="nb-mark" href="#top"><span>' + esc(d.monogram) + '</span><b>' + esc(d.name) + '</b></a>'
+      + (igHref ? '<a class="nb-ig-pill" href="' + esc(igHref) + '" target="_blank" rel="noopener" aria-label="Instagram">' + igIcon + '</a>' : '') + '</header>';
+    const heroOut = variant !== 'boutique' ? hero : '<section class="hero hero-boutique" id="top"><p class="kicker">' + esc(d.eyebrow) + '</p><h1>' + esc(d.name) + '</h1>'
+      + '<p class="sub">' + esc(d.headline) + '</p><p class="lede">' + esc(d.subheadline) + '</p><div class="actions">'
+      + (waHref ? '<a class="btn" href="' + esc(waHref) + '" target="_blank" rel="noopener">' + t('לקביעת תור בוואטסאפ', 'Book on WhatsApp') + '</a>' : '<a class="btn" href="' + href + '"' + ext + '>' + button + '</a>')
+      + '<a class="btn btn-outline" href="' + (galleryImages.length ? '#gallery' : '#services') + '">' + (galleryImages.length ? t('לצפייה בעבודות', 'See our work') : t('לגלות עוד', 'Discover more')) + '</a></div>'
+      + (img.hero ? '<figure class="hero-frame"><img src="' + esc(img.hero) + '" alt="' + esc(d.name) + '" fetchpriority="high"><span aria-hidden="true">' + esc(d.monogram) + '</span></figure>' : '')
+      + '</section>';
+    const galleryOut = (variant === 'boutique' && igHref && galleryHtml) ? galleryHtml.replace('</h2></div>', '</h2><a class="btn btn-outline" href="' + esc(igHref) + '" target="_blank" rel="noopener">' + igIcon + ' ' + t('עוד עבודות באינסטגרם', 'More work on Instagram') + '</a></div>') : galleryHtml;
+    const STYLE_CSS = FLOAT_CSS + (variant === 'noir' || variant === 'tech' ? DARK_LUXE_CSS : '') + (VARIANT_CSS[variant] || '');
     const css = `
 :root{--paper:${v.paper};--surface:${v.surface};--ink:${v.ink};--muted:${v.muted};--accent:${v.accent};--dark:${v.dark};--soft:${v.soft};--display:${display};--body:${body};--line:color-mix(in srgb,var(--ink),transparent 86%)}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px}body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.8 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -247,12 +435,12 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
 `;
     const desc = esc(String(d.subheadline || '').slice(0, 170));
     return '<!doctype html>\n<html lang="' + (he ? 'he' : 'en') + '" dir="' + (he ? 'rtl' : 'ltr') + '">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-      + '<title>' + esc(d.name) + ' | ' + esc(d.headline).slice(0, 70) + '</title><meta name="description" content="' + desc + '"><meta name="theme-color" content="' + esc(v.dark) + '">'
-      + '<meta property="og:title" content="' + esc(d.name) + '"><meta property="og:description" content="' + desc + '">' + (img.hero ? '<meta property="og:image" content="' + esc(img.hero) + '">' : '')
-      + '<meta name="generator" content="NovaBuild AI · Luxe">'
+      + '<title>' + esc(d.name) + ' | ' + esc(d.headline).slice(0, 70) + '</title><meta name="description" content="' + desc + '">' + seoHead + '<meta name="theme-color" content="' + esc(v.dark) + '">'
+      + '<meta property="og:title" content="' + esc(d.name) + '"><meta property="og:description" content="' + esc(String(d.subheadline || '').slice(0, 170)) + '">' + (img.hero ? '<meta property="og:image" content="' + esc(img.hero) + '">' : '')
+      + '<meta name="generator" content="NovaBuild AI · Luxe · ' + variant + '">'
       + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="' + fonts + '" rel="stylesheet">'
       + (img.hero ? '<link rel="preload" as="image" href="' + esc(img.hero) + '">' : '')
-      + '\n<style>' + css + DARK_LUXE_CSS + '</style>\n</head>\n<body' + ((waHref || igHref) ? ' class="has-float"' : '') + '>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + marquee + about + servicesHtml + galleryHtml + whyHtml + reviewsHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
+      + '\n<style>' + css + STYLE_CSS + '</style>\n</head>\n<body class="v-' + variant + ((waHref || igHref) ? ' has-float' : '') + '">\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + navOut + '\n<main id="main" tabindex="-1">' + heroOut + marquee + about + servicesHtml + galleryOut + whyHtml + reviewsHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
   }
 
   window.NovaBuildLuxe = { build };

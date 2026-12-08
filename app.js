@@ -125,6 +125,43 @@ function updateWaPreview() {
 }
 ['siteWhatsapp', 'siteWaMessage', 'siteName'].forEach(id => document.getElementById(id)?.addEventListener('input', updateWaPreview));
 setTimeout(updateWaPreview, 0);
+// Show the WhatsApp/Instagram section inside the simple 3-step builder, just before "press and wait"
+// (it used to sit in the closed "advanced settings", so most owners never filled it and sites had no buttons).
+function nbMoveWaSetup() {
+  const fs = document.getElementById('waSetup');
+  const quick = document.getElementById('nb-quickstart');
+  const steps = quick ? quick.querySelectorAll('.nb-q') : [];
+  if (!fs || !steps.length || quick.contains(fs)) return;
+  const last = steps[steps.length - 1];
+  last.parentNode.insertBefore(fs, last);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(nbMoveWaSetup, 50)); else setTimeout(nbMoveWaSetup, 50);
+// Site style (layout look). "auto" picks one from the colour theme / business field.
+const VARIANT_BY_THEME = { noir: 'noir', emerald: 'noir', bronze: 'boutique', blush: 'boutique', terracotta: 'warm', sage: 'minimal', 'nova-lavender': 'minimal', ink: 'tech', aurora: 'tech', copper: 'bold', sunrise: 'bold', mint: 'bold' };
+function siteVariant(themeKey) {
+  const chosen = document.getElementById('siteVariant')?.value || 'auto';
+  return chosen !== 'auto' ? chosen : (VARIANT_BY_THEME[themeKey] || 'noir');
+}
+(() => {
+  const sel = document.getElementById('siteVariant'); if (!sel) return;
+  try { const saved = localStorage.getItem('nb-siteVariant'); if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved; } catch (_) {}
+  // Quick style buttons above the live preview: one tap re-draws the site in another style (no AI call, no waiting).
+  const bar = document.createElement('div'); bar.className = 'style-chips'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'סגנון האתר');
+  const draw = () => bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === sel.value)));
+  [...sel.options].forEach(o => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.v = o.value; b.textContent = o.value === 'auto' ? 'אוטומטי' : o.textContent;
+    b.addEventListener('click', () => { sel.value = o.value; sel.dispatchEvent(new Event('change')); });
+    bar.append(b);
+  });
+  sel.addEventListener('change', () => {
+    try { localStorage.setItem('nb-siteVariant', sel.value); } catch (_) {}
+    draw();
+    if (typeof generatedSiteHtml !== 'undefined' && generatedSiteHtml) { generateWebsite(true); if (typeof autoSaveProject === 'function') autoSaveProject(800); }
+  });
+  draw();
+  const wrap = document.querySelector('#view-builder .preview-frame-wrap');
+  wrap?.parentNode.insertBefore(bar, wrap);
+})();
 // International WhatsApp digits from what the owner typed (Israeli 05x → 9725x). '' when it is not a phone number.
 function whatsappDigits(value) {
   const digits = String(value || '').replace(/[\s().-]/g, '').replace(/^\+/, '');
@@ -319,6 +356,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
       return window.NovaBuildLuxe.build({
         lang, name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
         colors: theme ? theme.v : palette, serif: theme ? theme.serif : '',
+        variant: siteVariant(themeKey),
         eyebrow: text(ai?.eyebrow, t('פתרונות בהתאמה אישית','Thoughtfully tailored')),
         headline: text(ai?.headline, headline || t('פתרונות מקצועיים שמקדמים את העסק שלך','Professional solutions that move your business forward')),
         subheadline: text(ai?.subheadline, brief), button: text(ai?.buttonText, buttonText || t('דברו איתנו','Get in touch')),
@@ -453,6 +491,28 @@ function autoSaveProject(delay = 600) {
   }, Math.max(0, Number(delay) || 0));
 }
 function startNewProject() { currentProjectId = ''; currentPublishedSlug = ''; }
+// Roles of the site photos and one AI photo for a slot (Cloudflare Workers AI through the app's Worker), saved to the
+// owner's media. Two tries: the business-specific prompt, then a simpler one. Returns the photo URL or ''.
+const SITE_IMAGE_ROLES = {
+  hero: 'Wide cinematic opening photograph for the website, calm darker area on one side for a headline',
+  about: 'Vertical, intimate detail photograph for the about section',
+  ambience: 'Calm atmospheric wide photograph behind a closing call to action, soft even areas'
+};
+async function makeSiteImage(website, key, role, brief) {
+  if (!window.NovaBuildAuth?.imageViaWorker) return '';
+  const field = website?.imageKeywords || brief || '';
+  const prompts = [
+    'Photorealistic, editorial, magazine-quality photograph. ' + role + '. ' + ((website?.imagePrompts || {})[key] || ('A real scene from the world of this business: ' + field)) + ' Business: ' + field + '. No text, no logos.',
+    'Professional realistic photo for a business website about: ' + field + '. ' + role + '. People or work that clearly shows this exact service. No text.'
+  ];
+  for (const prompt of prompts) {
+    try {
+      const img = await window.NovaBuildAuth.imageViaWorker(prompt);
+      return await window.NovaBuildAuth.saveImageToMedia(img.imageBase64, img.mimeType, key);
+    } catch (e) { console.warn('Site image failed', key, e); }
+  }
+  return '';
+}
 let siteImagesRun = 0;
 async function addSiteImages(website, status) {
   const run = ++siteImagesRun;
@@ -467,28 +527,25 @@ async function addSiteImages(website, status) {
   if (run !== siteImagesRun || generatedSiteDesign !== website) return; // a newer site was generated meanwhile
   // Any photo still missing is made by Cloudflare Workers AI through the app's own Worker, then stored in the user's media.
   const images = Object.assign({}, result.images || {});
-  const roles = {
-    hero: 'Wide cinematic opening photograph for the website, calm darker area on one side for a headline',
-    about: 'Vertical, intimate detail photograph for the about section',
-    ambience: 'Calm atmospheric wide photograph behind a closing call to action, soft even areas'
-  };
+  const roles = Object.assign({}, SITE_IMAGE_ROLES);
   // One photo per service card too, so the whole site feels alive and matches the business (AI images, not "our work").
   (Array.isArray(website?.sections) ? website.sections.slice(0, 3) : []).forEach((sec, i) => {
     if (sec?.title) roles['service' + (i + 1)] = 'Close-up photograph that shows this service: ' + String(sec.title).slice(0, 80) + (sec.text ? ' — ' + String(sec.text).slice(0, 120) : '');
   });
   const missing = Object.keys(roles).filter(k => !images[k]);
   if (missing.length && window.NovaBuildAuth.imageViaWorker) {
-    status.textContent = 'מצלמים לאתר תמונות מקוריות (עוד רגע)…';
-    const made = await Promise.allSettled(missing.map(async key => {
-      const brief2 = (website?.imagePrompts || {})[key] || ('A real scene from the world of this business: ' + (website?.imageKeywords || brief));
-      const prompt = 'Photorealistic, editorial, magazine-quality photograph. ' + roles[key] + '. ' + brief2 + ' Business: ' + (website?.imageKeywords || '') + '.';
-      const img = await window.NovaBuildAuth.imageViaWorker(prompt);
-      return [key, await window.NovaBuildAuth.saveImageToMedia(img.imageBase64, img.mimeType, key)];
-    }));
-    made.forEach(r => { if (r.status === 'fulfilled') images[r.value[0]] = r.value[1]; else console.warn('Worker image failed', r.reason); });
+    // One at a time (the image engine refuses many parallel requests), with one retry using a simpler prompt.
+    let n = 0;
+    for (const key of missing) {
+      if (run !== siteImagesRun || generatedSiteDesign !== website) return;
+      status.textContent = 'מצלמים לאתר תמונות מקוריות (' + (++n) + ' מתוך ' + missing.length + ')…';
+      const made = await makeSiteImage(website, key, roles[key], brief);
+      if (made) images[key] = made;
+    }
   }
-  // Last resort: real, freely licensed stock photos for whatever is still missing.
-  const stillMissing = ['hero', 'about', 'ambience'].filter(k => !images[k]); // stock photos only for the three main slots
+  // Stock photos are picked by keywords and are often unrelated (e.g. flowers for a tanning salon),
+  // so they are used only as a last resort for the main photo. Other empty slots keep the elegant monogram design.
+  const stillMissing = ['hero'].filter(k => !images[k]);
   let credits = result.credits && typeof result.credits === 'object' ? result.credits : {};
   if (stillMissing.length) {
     try {
@@ -564,6 +621,28 @@ window.NovaBuildSite = {
     if (!generatedSiteDesign) generatedSiteDesign = {};
     status.textContent = 'ה-AI יוצר תמונות לאתר…';
     return addSiteImages(generatedSiteDesign, status);
+  },
+  // Make a new AI photo for one slot (hero / about / ambience / service1-3), or remove it (the site then shows its design art).
+  async regenerateImage(key, status) {
+    if (!generatedSiteHtml) { if (status) status.textContent = 'קודם בונים את האתר.'; return false; }
+    if (!generatedSiteDesign) generatedSiteDesign = {};
+    const d = generatedSiteDesign, brief = $('#siteBrief').value.trim() || $('#siteName').value.trim();
+    const sec = /^service[1-3]$/.test(key) ? (d.sections || [])[Number(key.slice(-1)) - 1] : null;
+    const role = sec ? 'Close-up photograph that shows this service: ' + String(sec.title || '').slice(0, 80) : SITE_IMAGE_ROLES[key];
+    if (!role) return false;
+    if (status) status.textContent = 'ה-AI יוצר תמונה חדשה…';
+    const url = await makeSiteImage(d, key, role, brief);
+    if (!url) { if (status) status.textContent = 'לא הצלחתי ליצור תמונה כרגע. נסה שוב בעוד דקה או העלה תמונה משלך.'; return false; }
+    d.images = Object.assign({}, d.images || {}, { [key]: url });
+    generateWebsite(true); autoSaveProject();
+    if (status) status.textContent = 'התמונה הוחלפה ✓';
+    return true;
+  },
+  removeImage(key) {
+    if (!generatedSiteDesign?.images?.[key]) return false;
+    generatedSiteDesign.images = Object.assign({}, generatedSiteDesign.images, { [key]: '' });
+    generateWebsite(true); autoSaveProject();
+    return true;
   },
   // The live address (/s/<slug>) of this project, so "publish" after an edit updates the same site.
   getPublishedSlug: () => currentPublishedSlug,

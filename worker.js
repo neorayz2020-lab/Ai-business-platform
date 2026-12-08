@@ -61,9 +61,28 @@ async function aiText(request, env) {
   }
 }
 
+// Sitemap for Google: the app's public pages plus every published customer site (/s/<slug>), built live,
+// so a newly published site is listed automatically. Cached for an hour.
+async function sitemap() {
+  const base = 'https://ai-business-platform.neorayz2020.workers.dev';
+  const fixed = ['/', '/privacy.html', '/terms.html', '/accessibility.html'];
+  let sites = [];
+  try {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/published_sites?select=slug,updated_at&published=eq.true&order=updated_at.desc&limit=5000', { headers: { apikey: PUBLISHABLE_KEY, Accept: 'application/json' } });
+    if (r.ok) sites = await r.json();
+  } catch (_) { /* still serve the fixed pages */ }
+  const esc = s => String(s).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]);
+  const urls = fixed.map(p => '<url><loc>' + base + p + '</loc></url>')
+    .concat((Array.isArray(sites) ? sites : []).filter(s => /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(s.slug || ''))
+      .map(s => '<url><loc>' + base + '/s/' + s.slug + '</loc>' + (s.updated_at ? '<lastmod>' + esc(String(s.updated_at).slice(0, 10)) + '</lastmod>' : '') + '</url>'));
+  return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>\n', {
+    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/sitemap.xml') return sitemap();
     if (url.pathname === '/api/ai-image') return aiImage(request, env);
     if (url.pathname === '/api/ai-text') return aiText(request, env);
     const m = url.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])\/?$/);
