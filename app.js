@@ -491,6 +491,28 @@ function autoSaveProject(delay = 600) {
   }, Math.max(0, Number(delay) || 0));
 }
 function startNewProject() { currentProjectId = ''; currentPublishedSlug = ''; }
+// Roles of the site photos and one AI photo for a slot (Cloudflare Workers AI through the app's Worker), saved to the
+// owner's media. Two tries: the business-specific prompt, then a simpler one. Returns the photo URL or ''.
+const SITE_IMAGE_ROLES = {
+  hero: 'Wide cinematic opening photograph for the website, calm darker area on one side for a headline',
+  about: 'Vertical, intimate detail photograph for the about section',
+  ambience: 'Calm atmospheric wide photograph behind a closing call to action, soft even areas'
+};
+async function makeSiteImage(website, key, role, brief) {
+  if (!window.NovaBuildAuth?.imageViaWorker) return '';
+  const field = website?.imageKeywords || brief || '';
+  const prompts = [
+    'Photorealistic, editorial, magazine-quality photograph. ' + role + '. ' + ((website?.imagePrompts || {})[key] || ('A real scene from the world of this business: ' + field)) + ' Business: ' + field + '. No text, no logos.',
+    'Professional realistic photo for a business website about: ' + field + '. ' + role + '. People or work that clearly shows this exact service. No text.'
+  ];
+  for (const prompt of prompts) {
+    try {
+      const img = await window.NovaBuildAuth.imageViaWorker(prompt);
+      return await window.NovaBuildAuth.saveImageToMedia(img.imageBase64, img.mimeType, key);
+    } catch (e) { console.warn('Site image failed', key, e); }
+  }
+  return '';
+}
 let siteImagesRun = 0;
 async function addSiteImages(website, status) {
   const run = ++siteImagesRun;
@@ -505,28 +527,25 @@ async function addSiteImages(website, status) {
   if (run !== siteImagesRun || generatedSiteDesign !== website) return; // a newer site was generated meanwhile
   // Any photo still missing is made by Cloudflare Workers AI through the app's own Worker, then stored in the user's media.
   const images = Object.assign({}, result.images || {});
-  const roles = {
-    hero: 'Wide cinematic opening photograph for the website, calm darker area on one side for a headline',
-    about: 'Vertical, intimate detail photograph for the about section',
-    ambience: 'Calm atmospheric wide photograph behind a closing call to action, soft even areas'
-  };
+  const roles = Object.assign({}, SITE_IMAGE_ROLES);
   // One photo per service card too, so the whole site feels alive and matches the business (AI images, not "our work").
   (Array.isArray(website?.sections) ? website.sections.slice(0, 3) : []).forEach((sec, i) => {
     if (sec?.title) roles['service' + (i + 1)] = 'Close-up photograph that shows this service: ' + String(sec.title).slice(0, 80) + (sec.text ? ' — ' + String(sec.text).slice(0, 120) : '');
   });
   const missing = Object.keys(roles).filter(k => !images[k]);
   if (missing.length && window.NovaBuildAuth.imageViaWorker) {
-    status.textContent = 'מצלמים לאתר תמונות מקוריות (עוד רגע)…';
-    const made = await Promise.allSettled(missing.map(async key => {
-      const brief2 = (website?.imagePrompts || {})[key] || ('A real scene from the world of this business: ' + (website?.imageKeywords || brief));
-      const prompt = 'Photorealistic, editorial, magazine-quality photograph. ' + roles[key] + '. ' + brief2 + ' Business: ' + (website?.imageKeywords || '') + '.';
-      const img = await window.NovaBuildAuth.imageViaWorker(prompt);
-      return [key, await window.NovaBuildAuth.saveImageToMedia(img.imageBase64, img.mimeType, key)];
-    }));
-    made.forEach(r => { if (r.status === 'fulfilled') images[r.value[0]] = r.value[1]; else console.warn('Worker image failed', r.reason); });
+    // One at a time (the image engine refuses many parallel requests), with one retry using a simpler prompt.
+    let n = 0;
+    for (const key of missing) {
+      if (run !== siteImagesRun || generatedSiteDesign !== website) return;
+      status.textContent = 'מצלמים לאתר תמונות מקוריות (' + (++n) + ' מתוך ' + missing.length + ')…';
+      const made = await makeSiteImage(website, key, roles[key], brief);
+      if (made) images[key] = made;
+    }
   }
-  // Last resort: real, freely licensed stock photos for whatever is still missing.
-  const stillMissing = ['hero', 'about', 'ambience'].filter(k => !images[k]); // stock photos only for the three main slots
+  // Stock photos are picked by keywords and are often unrelated (e.g. flowers for a tanning salon),
+  // so they are used only as a last resort for the main photo. Other empty slots keep the elegant monogram design.
+  const stillMissing = ['hero'].filter(k => !images[k]);
   let credits = result.credits && typeof result.credits === 'object' ? result.credits : {};
   if (stillMissing.length) {
     try {
@@ -602,6 +621,28 @@ window.NovaBuildSite = {
     if (!generatedSiteDesign) generatedSiteDesign = {};
     status.textContent = 'ה-AI יוצר תמונות לאתר…';
     return addSiteImages(generatedSiteDesign, status);
+  },
+  // Make a new AI photo for one slot (hero / about / ambience / service1-3), or remove it (the site then shows its design art).
+  async regenerateImage(key, status) {
+    if (!generatedSiteHtml) { if (status) status.textContent = 'קודם בונים את האתר.'; return false; }
+    if (!generatedSiteDesign) generatedSiteDesign = {};
+    const d = generatedSiteDesign, brief = $('#siteBrief').value.trim() || $('#siteName').value.trim();
+    const sec = /^service[1-3]$/.test(key) ? (d.sections || [])[Number(key.slice(-1)) - 1] : null;
+    const role = sec ? 'Close-up photograph that shows this service: ' + String(sec.title || '').slice(0, 80) : SITE_IMAGE_ROLES[key];
+    if (!role) return false;
+    if (status) status.textContent = 'ה-AI יוצר תמונה חדשה…';
+    const url = await makeSiteImage(d, key, role, brief);
+    if (!url) { if (status) status.textContent = 'לא הצלחתי ליצור תמונה כרגע. נסה שוב בעוד דקה או העלה תמונה משלך.'; return false; }
+    d.images = Object.assign({}, d.images || {}, { [key]: url });
+    generateWebsite(true); autoSaveProject();
+    if (status) status.textContent = 'התמונה הוחלפה ✓';
+    return true;
+  },
+  removeImage(key) {
+    if (!generatedSiteDesign?.images?.[key]) return false;
+    generatedSiteDesign.images = Object.assign({}, generatedSiteDesign.images, { [key]: '' });
+    generateWebsite(true); autoSaveProject();
+    return true;
   },
   // The live address (/s/<slug>) of this project, so "publish" after an edit updates the same site.
   getPublishedSlug: () => currentPublishedSlug,

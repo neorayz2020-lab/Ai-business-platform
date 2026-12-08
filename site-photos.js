@@ -70,6 +70,11 @@ function novaBuildSitePhotos() {
     });
     const btn = el('button', { class: 'secondary', type: 'button', onclick: () => input.click() });
     const clear = el('button', { class: 'text-action', type: 'button', text: 'הסר', onclick: () => { s.field.value = ''; fire(s.field); render(); } });
+    // The AI photo in this spot is wrong (e.g. unrelated)? Make a new one, or remove it.
+    const redo = el('button', { class: 'text-action', type: 'button', text: '✨ תמונת AI אחרת', onclick: async () => {
+      redo.disabled = true; try { await window.NovaBuildSite?.regenerateImage?.(s.key, status); } finally { redo.disabled = false; } } });
+    const drop = el('button', { class: 'text-action', type: 'button', text: 'בלי תמונה', title: 'להסיר את תמונת ה-AI מהמקום הזה', onclick: () => {
+      if (window.NovaBuildSite?.removeImage?.(s.key)) say('תמונת ה-AI הוסרה מה' + s.label + '.'); else say('אין כאן תמונת AI להסרה.'); } });
     function render() {
       const url = isHttps(s.field.value) ? s.field.value : '';
       thumb.replaceChildren(url ? el('img', { src: url, alt: s.label }) : el('span', { text: '📷' }));
@@ -77,7 +82,7 @@ function novaBuildSitePhotos() {
       clear.hidden = !url;
     }
     s.field.addEventListener('input', render); s.render = render; render();
-    return el('div', { class: 'photo-slot' }, thumb, el('div', {}, el('strong', { text: s.label }), el('small', { class: 'muted', text: s.hint }), el('div', { class: 'photo-actions' }, btn, clear)));
+    return el('div', { class: 'photo-slot' }, thumb, el('div', {}, el('strong', { text: s.label }), el('small', { class: 'muted', text: s.hint }), el('div', { class: 'photo-actions' }, btn, clear, redo, drop)));
   }
 
   const grid = el('div', { class: 'photo-gallery' });
@@ -111,6 +116,9 @@ function novaBuildSitePhotos() {
     el('p', { class: 'muted', text: 'אפשר ליצור תמונות AI לאזורים הראשיים של האתר ולהעלות תמונות אמיתיות מהטלפון — הן מחליפות את תמונות ה-AI באותו מקום, ובגלריה מופיעות ראשונות. השתמשו רק בתמונות שלכם או כאלה שיש לכם רשות לפרסם.' }),
     el('div', { class: 'photo-ai' }, aiBtn, aiStatus),
     slots.map(slotCard),
+    el('div', { class: 'photo-services' }, el('strong', { text: 'תמונות השירותים (AI)' }), el('small', { class: 'muted', text: 'תמונה לא מתאימה? צרו חדשה לשירות:' }),
+      el('div', { class: 'photo-actions' }, [1, 2, 3].map(n => { const b = el('button', { class: 'secondary', type: 'button', text: '✨ שירות ' + n, onclick: async () => {
+        b.disabled = true; try { await window.NovaBuildSite?.regenerateImage?.('service' + n, status); } finally { b.disabled = false; } } }); return b; }))),
     el('div', { class: 'photo-gallery-head' }, el('strong', { text: 'גלריית עבודות (עד ' + MAX_GALLERY + ')' }), addBtn),
     grid, status);
   // Place it in the simple 3-step builder, just before step 3 ("press and wait"); otherwise above the build buttons.

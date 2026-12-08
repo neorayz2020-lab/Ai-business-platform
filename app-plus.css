@@ -79,3 +79,5 @@
 /* publish panel: add WhatsApp / Instagram before publishing */
 .pub-contact{display:grid;gap:8px;margin:10px 0 14px;padding:14px;border-radius:14px;border:1px solid rgba(31,170,89,.45);background:rgba(31,170,89,.08)}
 .pub-contact strong{color:#9fe6c3}.pub-contact button{justify-self:start}
+.photo-services{display:grid;gap:6px;margin:14px 0;padding:12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}
+.photo-actions{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
