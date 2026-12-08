@@ -35,6 +35,27 @@
 @media (prefers-reduced-motion:reduce){.nb-lead-pop,.nb-lead-card,.nb-lead-badge i{animation:none}}`;
   document.head.append(style);
 
+  // Settings (settings.js): popup on/off and sound on/off, both on by default.
+  const pref = k => { try { return localStorage.getItem('nb-set-' + k) !== 'off'; } catch (_) { return true; } };
+  // Notification sound: a short two-note chime made in the browser (no audio file to load).
+  // Phones only allow sound after the user has touched the app once, so the audio is unlocked on the first tap.
+  let ctx = null;
+  const audio = () => { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (_) {} return ctx; };
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, audio, { once: true, passive: true }));
+  function chime() {
+    const a = audio(); if (!a) return;
+    const now = a.currentTime;
+    [[880, 0], [1318.5, 0.16], [1760, 0.32]].forEach(([freq, at]) => {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, now + at);
+      g.gain.exponentialRampToValueAtTime(0.35, now + at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + at + 0.45);
+      o.connect(g).connect(a.destination); o.start(now + at); o.stop(now + at + 0.5);
+    });
+  }
+  window.NovaBuildLeadAlerts = { chime, test: () => { queue.push({ name: t('לקוח לדוגמה', 'Sample customer'), contact: '050-0000000', notes: t('זו בדיקה של ההתראה. ככה ייראה ליד אמיתי מהאתר.', 'This is a test. A real website lead will look like this.'), created_at: new Date().toISOString() }); show(); } };
+
   const seenKey = uid => 'nb-lead-seen-' + uid;
   const phoneDigits = contact => {
     const d = String(contact || '').replace(/[\s().-]/g, '').replace(/^\+/, '');
@@ -69,6 +90,7 @@
     document.body.append(pop);
     document.addEventListener('keydown', onKey);
     pop.querySelector('.nb-main')?.focus();
+    if (pref('sound')) chime();
     try { navigator.vibrate?.([120, 60, 120]); } catch (_) {}
     // Phone/desktop notification too, only if the owner already allowed notifications for the app.
     try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification(t('ליד חדש מהאתר', 'New website lead'), { body: name + ' · ' + (lead.contact || ''), icon: 'icons/icon-192.png' }); } catch (_) {}
@@ -91,8 +113,7 @@
         .eq('source', 'website').gt('created_at', since).order('created_at', { ascending: true }).limit(5);
       if (error || !data?.length) return;
       try { localStorage.setItem(key, data[data.length - 1].created_at); } catch (_) {}
-      queue.push(...data);
-      show();
+      if (pref('popup')) { queue.push(...data); show(); }
       window.dispatchEvent(new CustomEvent('novabuild:new-leads', { detail: { count: data.length } }));
     } catch (_) { /* offline or signed out: try again next round */ }
     finally { busy = false; }
