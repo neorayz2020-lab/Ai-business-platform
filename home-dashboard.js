@@ -146,8 +146,23 @@
         el('button', { type: 'button', class: 'secondary', text: t('העתק', 'Copy'), onclick: async e => { try { await navigator.clipboard.writeText(location.origin + '/s/' + s.slug); e.target.textContent = '✓'; } catch (_) {} } })))));
   }
 
+  // One-time "what's new" box so owners find the new features after an update.
+  const NEW_KEY = 'nb-whatsnew-20261208';
+  function whatsNew() {
+    try { if (localStorage.getItem(NEW_KEY)) return null; } catch (_) { return null; }
+    const box = el('div', { class: 'hd-new' },
+      el('div', { class: 'hd-new-head' }, el('b', { text: t('✨ חדש באפליקציה', '✨ New in the app') }),
+        el('button', { type: 'button', class: 'hd-new-x', 'aria-label': t('סגור', 'Close'), text: '✕', onclick: () => { try { localStorage.setItem(NEW_KEY, '1'); } catch (_) {} box.remove(); } })),
+      el('ul', {},
+        el('li', {}, el('button', { type: 'button', onclick: () => go('account'), text: t('🔔 התראה עם צליל כשנכנס ליד + מסך הגדרות', '🔔 Sound alert for new leads + settings screen') })),
+        el('li', {}, el('button', { type: 'button', onclick: () => go('crm'), text: t('🔎 עמוד לידים: חיפוש, סינון, וואטסאפ בלחיצה, ייצוא לאקסל', '🔎 Leads: search, filters, one-tap WhatsApp, Excel export') })),
+        el('li', {}, el('button', { type: 'button', onclick: () => go('builder'), text: t('🌐 באתרים: וואטסאפ, אינסטגרם, טופס לידים, המלצות, שעות וכתובת', '🌐 Websites: WhatsApp, Instagram, lead form, reviews, hours, address') })),
+        el('li', {}, el('span', { text: t('📈 למטה: גרף מכירות חי וסיכום היום', '📈 Below: live sales chart and today summary') }))));
+    return box;
+  }
+
   function render() {
-    mount.replaceChildren(); mount.hidden = !state.signedIn;
+    mount.replaceChildren(); mount.hidden = false; // always visible; signed out it shows an empty preview + sign-in button
     const now = Date.now(), L = state.leads;
     const week = L.filter(l => now - new Date(l.created_at).getTime() <= 7 * 86400000).length;
     const won = L.filter(l => l.stage === 'won').length;
@@ -156,11 +171,13 @@
     const kp = (label, value) => el('div', { class: 'hd-kpi' }, el('span', { text: label }), el('strong', { text: value }));
     const net = networkChart();
     const parts = [
-      state.signedIn ? todayCard() : null,
+      whatsNew(),
+      !state.signedIn ? el('div', { class: 'hd-signin' }, el('div', {}, el('b', { text: t('התחבר כדי לראות את הנתונים שלך', 'Sign in to see your data') }), el('small', { text: t('הלידים, המכירות והאתרים שלך יופיעו כאן בזמן אמת.', 'Your leads, sales and websites show up here live.') })), el('button', { class: 'primary', type: 'button', onclick: () => go('account'), text: t('התחברות', 'Sign in') })) : null,
+      todayCard(),
       el('div', { class: 'hd-head' }, el('div', {}, el('h3', { text: t('המדדים של העסק שלך', 'Your business at a glance') }), el('p', { class: 'muted', text: t('נתונים אמיתיים מהלידים שהוספת. שום דבר לא מומצא.', 'Real numbers from the leads you saved. Nothing is made up.') })),
         el('button', { class: 'secondary', type: 'button', onclick: () => go('crm'), text: t('+ הוסף ליד', '+ Add lead') })),
       el('div', { class: 'hd-kpis' }, kp(t('סה״כ לידים', 'Total leads'), String(L.length)), kp(t('השבוע', 'This week'), String(week)), kp(t('אחוז סגירה', 'Close rate'), conv), kp(t('הוצאת פרסום (30 יום)', 'Ad spend (30d)'), spend ? '₪' + spend.toLocaleString('he-IL') : '—')),
-      state.signedIn ? el('div', { class: 'hd-charts hd-charts-top' }, salesChart(), sitesCard()) : null,
+      el('div', { class: 'hd-charts hd-charts-top' }, salesChart(), sitesCard()),
       el('div', { class: 'hd-charts' },
         el('div', { class: 'hd-card' }, el('h4', { text: t('לידים ב-14 הימים האחרונים', 'Leads, last 14 days') }), dayChart()),
         el('div', { class: 'hd-card' }, el('h4', { text: t('מאיפה מגיעים הלידים? (כל הרשתות)', 'Where do leads come from? (all networks)') }), net.box,
