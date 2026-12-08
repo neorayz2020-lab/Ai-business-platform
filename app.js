@@ -96,6 +96,20 @@ function fillBusinessProfile(profile) {
   const siteContact = document.getElementById('siteContact');
   const reach = profile.whatsapp_phone || profile.public_phone || '';
   if (siteContact && reach && !siteContact.value.trim()) siteContact.value = reach;
+  const siteWa = document.getElementById('siteWhatsapp');
+  if (siteWa && profile.whatsapp_phone && !siteWa.value.trim()) siteWa.value = profile.whatsapp_phone;
+}
+// WhatsApp number, Instagram and the WhatsApp opening message are remembered on this device.
+['siteWhatsapp','siteInstagram','siteWaMessage'].forEach(id => {
+  const field = document.getElementById(id); if (!field) return;
+  try { const saved = localStorage.getItem('nb-' + id); if (saved && !field.value) field.value = saved; } catch (_) {}
+  field.addEventListener('change', () => { try { localStorage.setItem('nb-' + id, field.value.trim()); } catch (_) {} });
+});
+// International WhatsApp digits from what the owner typed (Israeli 05x → 9725x). '' when it is not a phone number.
+function whatsappDigits(value) {
+  const digits = String(value || '').replace(/[\s().-]/g, '').replace(/^\+/, '');
+  if (!/^\d{9,15}$/.test(digits)) return '';
+  return digits.replace(/^0(?=5\d{8}$)/, '972').replace(/^0(?=[2-9]\d{7}$)/, '972');
 }
 window.addEventListener('novabuild:business-profile', event => fillBusinessProfile(event.detail?.profile));
 $('#businessProfileForm')?.addEventListener('submit', async event => {
@@ -233,7 +247,9 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
   const themeCss = TH ? TH.css(themeKey) : '';
   const heroImg = TH ? TH.safeImage(document.getElementById('siteImage')?.value) : '';
   const stickyCta = '<a class="sticky-cta" href="'+contactHref+'">'+safeButton+'</a>';
-  const waBtn = /wa\.me|whatsapp/i.test(contact) ? '<a class="wa-float" href="'+contactHref+'" aria-label="WhatsApp">WA</a>' : '';
+  const waDigits = whatsappDigits(document.getElementById('siteWhatsapp')?.value) || (contact.startsWith('https://wa.me/') ? contact.slice(14) : '');
+  const waText = document.getElementById('siteWaMessage')?.value.trim() || t('היי, אני מתעניין ב','Hi, I am interested in ') + text(name,'');
+  const waBtn = waDigits ? '<a class="wa-float" href="'+esc('https://wa.me/'+waDigits+'?text='+encodeURIComponent(waText))+'" target="_blank" rel="noopener" aria-label="WhatsApp">WA</a>' : '';
   const services = Array.isArray(ai?.sections) && ai.sections.length >= 3 ? ai.sections.slice(0,3) : [];
   const cards = services.length ? services : [0,1,2].map(i => ({
     title: sectionEdits?.[i]?.title || [t('תכנון מדויק','Clear strategy'),t('ביצוע מקצועי','Professional delivery'),t('ליווי אישי','Personal guidance')][i],
@@ -287,6 +303,9 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         headline: text(ai?.headline, headline || t('פתרונות מקצועיים שמקדמים את העסק שלך','Professional solutions that move your business forward')),
         subheadline: text(ai?.subheadline, brief), button: text(ai?.buttonText, buttonText || t('דברו איתנו','Get in touch')),
         contactHref: contact, detailsHtml,
+        whatsapp: whatsappDigits(document.getElementById('siteWhatsapp')?.value) || whatsappDigits(findContact(reachValue, brief).phone),
+        whatsappMessage: document.getElementById('siteWaMessage')?.value.trim() || '',
+        instagram: document.getElementById('siteInstagram')?.value.trim() || '',
         services: cards, benefits, reasons: rs, highlights: hl, steps, faqs, badges: badgeList,
         servicesTitle: text(ai?.servicesTitle, t('השירותים שלנו','Our services')), benefitsTitle: text(ai?.benefitsTitle, t('למה לבחור בנו','Why choose us')),
         processTitle: text(ai?.processTitle, t('תהליך ברור. תוצאה מדויקת.','A clear process. A considered result.')), faqTitle: text(ai?.faqTitle, t('שאלות נפוצות','Frequently asked questions')),

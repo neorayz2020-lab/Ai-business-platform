@@ -326,6 +326,7 @@
 
   window.addEventListener('novabuild:subscription', load);
   window.addEventListener('novabuild:business-profile', load);
+  window.addEventListener('novabuild:new-leads', load); // a lead just arrived from a published site (lead-alerts.js)
   window.addEventListener('novabuild:language', renderAll);
   document.querySelectorAll('.nav-item[data-view="crm"],.nav-item[data-view="journey"]').forEach(b => b.addEventListener('click', () => { if ((client() && user()) !== state.signedIn) load(); else if (state.signedIn) load(); }));
   document.addEventListener('DOMContentLoaded', renderAll);

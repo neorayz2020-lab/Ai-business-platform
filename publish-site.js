@@ -29,12 +29,20 @@
     if (!state.slug) state.slug = window.NovaBuildSite.getPublishedSlug?.() || slugOf(window.NovaBuildSite.getName());
     await loadSites(); say('בחר כתובת לאתר ולחץ "פרסם עכשיו".', 'info');
   }
+  const LEAD_ENDPOINT = 'https://cpluijlgsuaamaycwojm.supabase.co/functions/v1/submit-site-lead';
   function attachLeadForm(html, slug) {
-    if (!html || html.includes('data-novabuild-lead-form')) return html;
     const safeSlug = String(slug || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
-    if (!safeSlug) return html;
+    if (!html || !safeSlug) return html;
+    // Sites from the Luxe renderer already carry the form (in the site's own colours): connect it to this site.
+    if (html.includes('data-nb-lead')) {
+      return html.replace(/<form data-nb-lead action="[^"]*"/g, '<form data-nb-lead action="' + LEAD_ENDPOINT + '"')
+        .replace(/(<form data-nb-lead[^>]*>\s*<input type="hidden" name="site_slug" value=")[^"]*"/g, '$1' + safeSlug + '"');
+    }
+    if (html.includes('data-novabuild-lead-form')) {
+      return html.replace(/(<input type="hidden" name="site_slug" value=")[^"]*"/g, '$1' + safeSlug + '"');
+    }
     const form = `
-<div data-novabuild-lead-form style="max-width:680px;margin:30px auto 0;padding:clamp(20px,4vw,32px);background:var(--surface,#fff);color:var(--ink,#202326);border:1px solid rgba(114,87,232,.16);border-radius:24px;text-align:start;box-shadow:0 18px 48px rgba(35,26,74,.08)">
+<div data-novabuild-lead-form style="position:relative;max-width:680px;margin:30px auto 0;padding:clamp(20px,4vw,32px);background:var(--surface,#fff);color:var(--ink,#202326);border:1px solid rgba(114,87,232,.16);border-radius:24px;text-align:start;box-shadow:0 18px 48px rgba(35,26,74,.08)">
   <div style="display:inline-block;margin-bottom:10px;padding:6px 10px;border-radius:999px;background:var(--soft,#eeeaff);color:var(--accent,#7257e8);font-size:12px;font-weight:800">יצירת קשר</div>
   <h3 style="margin:0 0 8px;font-size:clamp(22px,3vw,30px);line-height:1.25;color:var(--ink,#202326)">השאירו פרטים ונחזור אליכם</h3>
   <p style="margin:0 0 22px;color:var(--muted,#706b86);line-height:1.7">ספרו לנו בקצרה במה נוכל לעזור ונחזור אליכם בהקדם.</p>
@@ -46,7 +54,7 @@
     <input id="nb-lead-contact" name="contact" required minlength="5" maxlength="180" autocomplete="email" placeholder="איך אפשר לחזור אליכם?" style="width:100%;padding:14px 15px;background:var(--paper,#f8f7ff);color:var(--ink,#202326);border:1px solid rgba(114,87,232,.18);border-radius:12px;font:inherit;box-sizing:border-box">
     <label style="display:block;margin-top:6px;font-weight:700;font-size:14px" for="nb-lead-message">במה נוכל לעזור? (לא חובה)</label>
     <textarea id="nb-lead-message" name="message" maxlength="2000" rows="4" placeholder="כתבו כמה מילים על מה שאתם צריכים…" style="width:100%;padding:14px 15px;background:var(--paper,#f8f7ff);color:var(--ink,#202326);border:1px solid rgba(114,87,232,.18);border-radius:12px;font:inherit;box-sizing:border-box;resize:vertical"></textarea>
-    <div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label>השאירו ריק<input name="company_website" tabindex="-1" autocomplete="off"></label></div>
+    <div style="position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none" aria-hidden="true"><label>השאירו ריק<input name="company_website" tabindex="-1" autocomplete="off"></label></div>
     <button type="submit" style="display:inline-flex;justify-content:center;align-items:center;min-height:48px;margin-top:12px;padding:13px 24px;border:0;border-radius:14px;background:linear-gradient(120deg,#7257e8,#9a82ff);color:#fff;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 10px 26px rgba(114,87,232,.2)">שליחת פנייה ←</button>
     <small style="color:var(--muted,#706b86);line-height:1.6">הפרטים ישמשו כדי לחזור אליכם בנוגע לפנייה.</small>
   </form>
