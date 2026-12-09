@@ -43,7 +43,7 @@ The GitHub Actions workflow prepares a clean `public/` directory from the site f
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
 
-If either secret is absent, the workflow deliberately skips deployment and emits a warning. Check the latest GitHub Actions run before assuming a commit is live. The known Worker URL is https://ai-business-platform.neorayz2020.workers.dev/.
+If either secret is absent, the workflow deliberately skips deployment and emits a warning. Check the latest GitHub Actions run before assuming a commit is live. The known Worker URL is https://app.getnovabuild.workers.dev/.
 
 ## Important limitations
 

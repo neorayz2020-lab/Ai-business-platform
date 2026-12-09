@@ -106,7 +106,7 @@
       } catch (e) {
         add('bad', t('פונקציית שרת: ', 'Server function: ') + name, e.name === 'AbortError'
           ? t('לא ענתה תוך 20 שניות.', 'No answer within 20 seconds.')
-          : t('לא ניתן להגיע אליה. סיבות אפשריות: לא נפרסה, או שהאתר נפתח מכתובת שאינה https://ai-business-platform.neorayz2020.workers.dev (חסימת CORS).', 'Could not reach it. Possible causes: not deployed, or the site was opened from a different address than https://ai-business-platform.neorayz2020.workers.dev (CORS).'));
+          : t('לא ניתן להגיע אליה. סיבות אפשריות: לא נפרסה, או שהאתר נפתח מכתובת שאינה https://app.getnovabuild.workers.dev (חסימת CORS).', 'Could not reach it. Possible causes: not deployed, or the site was opened from a different address than https://app.getnovabuild.workers.dev (CORS).'));
       }
     }
     running = false; render();

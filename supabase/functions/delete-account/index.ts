@@ -8,14 +8,14 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 // The request must contain {"confirm":"DELETE"} so a stray call cannot delete an account.
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://ai-business-platform.neorayz2020.workers.dev",
+  "Access-Control-Allow-Origin": "https://app.getnovabuild.workers.dev",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
 
-// The app is moving from https://ai-business-platform.neorayz2020.workers.dev to https://app.getnovabuild.workers.dev (via https://ai-business-platform.getnovabuild.workers.dev). While these exist, answer with the caller's own address.
-const APP_ORIGINS = ["https://ai-business-platform.neorayz2020.workers.dev", "https://ai-business-platform.getnovabuild.workers.dev", "https://app.getnovabuild.workers.dev"];
+// The app lives at https://app.getnovabuild.workers.dev (December 2026: moved from ai-business-platform.neorayz2020.workers.dev).
+const APP_ORIGINS = ["https://app.getnovabuild.workers.dev"];
 let appBase = APP_ORIGINS[0];
 function useCallerOrigin(req: Request) {
   const o = req.headers.get("origin") || "";
