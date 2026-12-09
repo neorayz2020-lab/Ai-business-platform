@@ -12,6 +12,16 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
+
+// The app is moving from https://ai-business-platform.neorayz2020.workers.dev to https://ai-business-platform.getnovabuild.workers.dev. While both exist, answer with the caller's own address.
+const APP_ORIGINS = ["https://ai-business-platform.neorayz2020.workers.dev", "https://ai-business-platform.getnovabuild.workers.dev"];
+let appBase = APP_ORIGINS[0];
+function useCallerOrigin(req: Request) {
+  const o = req.headers.get("origin") || "";
+  appBase = APP_ORIGINS.includes(o) ? o : APP_ORIGINS[0];
+  corsHeaders["Access-Control-Allow-Origin"] = appBase;
+}
+
 const IMAGE_MODEL = "gemini-3.1-flash-image";
 const SLOTS = [
   { key: "hero", ratio: "16:9", role: "the full-width opening hero photograph of the website; keep the left or right third calm and slightly darker so a large headline can sit over it" },
@@ -175,7 +185,7 @@ async function openverseCandidates(query: string): Promise<Candidate[]> {
 // Wikimedia Commons (keyless) as a second source; only CC0 / public domain / CC BY (no share-alike).
 async function commonsCandidates(query: string): Promise<Candidate[]> {
   const params = new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrnamespace: "6", gsrsearch: query + " filetype:bitmap", gsrlimit: "25", prop: "imageinfo", iiprop: "url|extmetadata|size", iiurlwidth: "1600" });
-  const r = await fetch("https://commons.wikimedia.org/w/api.php?" + params, { headers: { "User-Agent": "NovaBuildAI/1.0 (https://ai-business-platform.neorayz2020.workers.dev)" }, signal: AbortSignal.timeout(15000) });
+  const r = await fetch("https://commons.wikimedia.org/w/api.php?" + params, { headers: { "User-Agent": "NovaBuildAI/1.0 (https://ai-business-platform.getnovabuild.workers.dev)" }, signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error("commons " + r.status);
   const pages = Object.values((await r.json())?.query?.pages || {}) as any[];
   const out: Candidate[] = [];
@@ -239,6 +249,7 @@ function refundQuota(c: Charge, cost = c.cost) {
 }
 
 Deno.serve(async (req: Request) => {
+  useCallerOrigin(req);
   const charge: Charge = { user: "", kind: "", cost: 0 };
   const res = await handle(req, charge);
   if (charge.kind && (res.status >= 500 || res.status === 429)) refundQuota(charge);

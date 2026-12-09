@@ -7,6 +7,16 @@ const corsHeaders = {
   "Vary": "Origin",
 };
 
+// The app is moving from https://ai-business-platform.neorayz2020.workers.dev to https://ai-business-platform.getnovabuild.workers.dev. While both exist, answer with the caller's own address.
+const APP_ORIGINS = ["https://ai-business-platform.neorayz2020.workers.dev", "https://ai-business-platform.getnovabuild.workers.dev"];
+let appBase = APP_ORIGINS[0];
+function useCallerOrigin(req: Request) {
+  const o = req.headers.get("origin") || "";
+  appBase = APP_ORIGINS.includes(o) ? o : APP_ORIGINS[0];
+  corsHeaders["Access-Control-Allow-Origin"] = appBase;
+}
+
+
 function json(body: unknown, status = 200, extra: Record<string,string> = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -95,7 +105,7 @@ async function modelFetch(url: string, init: RequestInit): Promise<Response> {
   if (model === WORKER_BACKUP_MODEL) {
     const auth = new Headers(init.headers || {}).get("x-nb-user-auth") || "";
     if (!auth.startsWith("Bearer ")) return new Response(JSON.stringify({ error: { message: "no user token for worker backup" } }), { status: 503 });
-    response = await fetch("https://ai-business-platform.neorayz2020.workers.dev/api/ai-text", {
+    response = await fetch(appBase + "/api/ai-text", {
       method: "POST", headers: { Authorization: auth, "Content-Type": "application/json" }, signal: init.signal,
       body: JSON.stringify({ system, messages, max_tokens: maxTokens, temperature }),
     });
@@ -171,6 +181,7 @@ async function dailyQuota(req: Request, kind: "text" | "research" | "site" | "im
 }
 
 Deno.serve(async (req: Request) => {
+  useCallerOrigin(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405);
 

@@ -2,15 +2,24 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 // Official Meta (Facebook Pages + Instagram Business) integration. Nothing is posted without an explicit `approved: true` from the signed-in owner.
 // Required Supabase secrets (set by the owner in the dashboard, never in code): META_APP_ID, META_APP_SECRET, SOCIAL_TOKEN_KEY (any long random string).
-const SITE = "https://ai-business-platform.neorayz2020.workers.dev";
 const GRAPH = "https://graph.facebook.com/" + (Deno.env.get("META_GRAPH_VERSION") || "v26.0");
 const SCOPES = "pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish";
 const cors = {
-  "Access-Control-Allow-Origin": SITE,
+  "Access-Control-Allow-Origin": "https://ai-business-platform.neorayz2020.workers.dev",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
   "Vary": "Origin",
 };
+
+// The app is moving from https://ai-business-platform.neorayz2020.workers.dev to https://ai-business-platform.getnovabuild.workers.dev. While both exist, answer with the caller's own address.
+const APP_ORIGINS = ["https://ai-business-platform.neorayz2020.workers.dev", "https://ai-business-platform.getnovabuild.workers.dev"];
+let appBase = APP_ORIGINS[0];
+function useCallerOrigin(req: Request) {
+  const o = req.headers.get("origin") || "";
+  appBase = APP_ORIGINS.includes(o) ? o : APP_ORIGINS[0];
+  cors["Access-Control-Allow-Origin"] = appBase;
+}
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 const env = (k: string) => Deno.env.get(k) || "";
 const enc = new TextEncoder();
@@ -61,7 +70,7 @@ async function graph(path: string, params: Record<string, string>, method = "GET
   if (!r.ok || data?.error) throw new Error(data?.error?.message || "Meta API error " + r.status);
   return data;
 }
-const back = (q: string) => new Response(null, { status: 302, headers: { Location: SITE + "/?social=" + q + "#connections" } });
+const back = (q: string) => new Response(null, { status: 302, headers: { Location: appBase + "/?social=" + q + "#connections" } });
 
 async function handleCallback(url: URL) {
   if (url.searchParams.get("error")) return back("denied");
@@ -86,6 +95,7 @@ async function handleCallback(url: URL) {
 }
 
 Deno.serve(async (req: Request) => {
+  useCallerOrigin(req);
   const url = new URL(req.url);
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method === "GET") return handleCallback(url); // Meta redirects the browser here after the owner approves.

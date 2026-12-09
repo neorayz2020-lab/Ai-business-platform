@@ -13,6 +13,16 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
+
+// The app is moving from https://ai-business-platform.neorayz2020.workers.dev to https://ai-business-platform.getnovabuild.workers.dev. While both exist, answer with the caller's own address.
+const APP_ORIGINS = ["https://ai-business-platform.neorayz2020.workers.dev", "https://ai-business-platform.getnovabuild.workers.dev"];
+let appBase = APP_ORIGINS[0];
+function useCallerOrigin(req: Request) {
+  const o = req.headers.get("origin") || "";
+  appBase = APP_ORIGINS.includes(o) ? o : APP_ORIGINS[0];
+  corsHeaders["Access-Control-Allow-Origin"] = appBase;
+}
+
 const env = (k: string) => Deno.env.get(k) || "";
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
@@ -47,6 +57,7 @@ async function deleteMedia(authorization: string, userId: string) {
 }
 
 Deno.serve(async (req: Request) => {
+  useCallerOrigin(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }, 405);
   const authorization = req.headers.get("authorization") || "";
