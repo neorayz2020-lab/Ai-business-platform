@@ -270,6 +270,19 @@
         ? 'מוכן! נוצרו ' + variants.length + ' הצעות. לחץ על הצעה כדי לבחור אותה, או צור שוב לקבלת הצעות חדשות.'
         : 'העיצוב מוכן. אפשר לערוך את הטקסט ולהוריד קובץ PNG.');
     } catch (error) {
+      // Daily image quota reached: say so plainly (the other engine counts against the same quota, so don't try it).
+      const quotaMsg = /המכסה היומית|DAILY_QUOTA/.test(error?.message || '') ? error.message : '';
+      if (quotaMsg) {
+        if (mode === 'logo') {
+          variants = [0, 1, 2, 3].map(i => ({ img: logoConcept(i, value('creativeBusiness'), value('creativePalette')), mime: 'image/png' }));
+          chosen = 0; sourceImage = variants[0].img; lastMime = 'image/png'; paintVariants(); renderComposition();
+        } else {
+          sourceImage = makeBackdrop(1080, 1350, value('creativePalette') + value('creativeBusiness'));
+          lastMime = 'image/png'; variants = []; paintVariants(); renderComposition();
+        }
+        setStatus(quotaMsg.replace(/\.$/, '') + '. בינתיים הכנו עיצוב בלי תמונת AI, שאפשר לערוך ולהוריד.');
+        return;
+      }
       // Second AI engine: Cloudflare Workers AI through the app's own Worker. Only if that fails too, the designs below are drawn in code.
       if (await tryWorkerImages(mode, businessName, description)) return;
       // Posts: a real stock photo background is better than none.
