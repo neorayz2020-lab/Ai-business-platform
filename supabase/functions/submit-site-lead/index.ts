@@ -4,9 +4,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 // for the site's owner. Visitors are anonymous, so this function does its own validation:
 // honeypot field, size limits, only published sites, and per-site hourly + daily caps against spam.
 // After saving it redirects the visitor back to the site's thank-you page (served by worker.js).
-// The app is moving from the neorayz2020 address to the getnovabuild one. While both exist, send the visitor back
+// The app is moving from the neorayz2020 address to app.getnovabuild.workers.dev. While the old ones exist, send the visitor back
 // to the address the form was posted from (Referer/Origin); otherwise the first one.
-const APP_ORIGINS = ["https://ai-business-platform.neorayz2020.workers.dev", "https://ai-business-platform.getnovabuild.workers.dev"];
+const APP_ORIGINS = ["https://ai-business-platform.neorayz2020.workers.dev", "https://ai-business-platform.getnovabuild.workers.dev", "https://app.getnovabuild.workers.dev"];
 let SITE = APP_ORIGINS[0];
 function useCallerSite(req: Request) {
   const from = req.headers.get("origin") || req.headers.get("referer") || "";

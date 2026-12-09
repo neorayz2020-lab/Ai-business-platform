@@ -11,8 +11,8 @@ const cors = {
   "Vary": "Origin",
 };
 
-// The app is moving from https://ai-business-platform.neorayz2020.workers.dev to https://ai-business-platform.getnovabuild.workers.dev. While both exist, answer with the caller's own address.
-const APP_ORIGINS = ["https://ai-business-platform.neorayz2020.workers.dev", "https://ai-business-platform.getnovabuild.workers.dev"];
+// The app is moving from https://ai-business-platform.neorayz2020.workers.dev to https://app.getnovabuild.workers.dev (via https://ai-business-platform.getnovabuild.workers.dev). While these exist, answer with the caller's own address.
+const APP_ORIGINS = ["https://ai-business-platform.neorayz2020.workers.dev", "https://ai-business-platform.getnovabuild.workers.dev", "https://app.getnovabuild.workers.dev"];
 let appBase = APP_ORIGINS[0];
 function useCallerOrigin(req: Request) {
   const o = req.headers.get("origin") || "";
