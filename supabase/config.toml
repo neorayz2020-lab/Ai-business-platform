@@ -1,10 +1,9 @@
 project_id = "cpluijlgsuaamaycwojm"
 
-# The website chat assistant is public by design (visitors are not signed in),
-# so the Supabase gateway must not require a user JWT for it. It has its own
-# input limits and rate limit. The other functions stay protected.
+# The chat assistant requires a signed-in user (as deployed in production since December 2026;
+# the app sends the user's token). Keep this true: the deploy workflow applies this file.
 [functions.ai-assistant]
-verify_jwt = false
+verify_jwt = true
 
 # social-meta receives Meta's browser redirect (no JWT possible). Its POST actions authenticate the user themselves.
 [functions.social-meta]

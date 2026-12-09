@@ -1,0 +1,50 @@
+name: Deploy Supabase Edge Functions
+
+# Deploys supabase/functions/* to the production project exactly as they are in GitHub,
+# with the verify_jwt settings from supabase/config.toml.
+# Runs on every push to main that changes a function, or by hand (Actions → Run workflow).
+# Needs the GitHub Actions secret SUPABASE_ACCESS_TOKEN (Supabase → Account → Access Tokens);
+# without it the job skips with a notice instead of failing.
+
+on:
+  push:
+    branches: ["main"]
+    paths: ["supabase/functions/**", "supabase/config.toml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-functions-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: cpluijlgsuaamaycwojm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check for Supabase token
+        id: creds
+        run: |
+          if [ -n "$SUPABASE_ACCESS_TOKEN" ]; then echo "ready=true" >> "$GITHUB_OUTPUT";
+          else echo "ready=false" >> "$GITHUB_OUTPUT"; echo "::notice::Skipping: add the SUPABASE_ACCESS_TOKEN secret to deploy functions."; fi
+
+      - name: Set up Supabase CLI
+        if: steps.creds.outputs.ready == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy all functions
+        if: steps.creds.outputs.ready == 'true'
+        run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api
+
+      - name: List deployed functions
+        if: steps.creds.outputs.ready == 'true'
+        run: supabase functions list --project-ref "$PROJECT_REF"
