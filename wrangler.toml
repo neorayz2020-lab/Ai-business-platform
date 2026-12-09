@@ -1,4 +1,4 @@
-name = "ai-business-platform"
+name = "app"
 compatibility_date = "2026-11-24"
 main = "worker.js"
 
