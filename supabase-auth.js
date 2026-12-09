@@ -261,7 +261,12 @@
       if (!client) throw new Error('Account service is not configured.');
       if (!currentUser) throw new Error('כדי ליצור אתר באמצעות AI צריך ליצור חשבון חינמי או להתחבר. לחץ על „חשבון / התחברות” למעלה.');
       const profile = businessProfile || await loadBusinessProfile();
-      const { data, error } = await client.functions.invoke('generate-website', { body: { ...payload, businessContext: profile ? JSON.stringify(profile) : '' } });
+      const body = { ...payload, businessContext: profile ? JSON.stringify(profile) : '' };
+      // A long AI request on a phone can lose its connection (Safari: "Load failed"). That is not an AI error:
+      // try once more before giving up, so the owner gets the AI site instead of the basic one.
+      let { data, error } = await client.functions.invoke('generate-website', { body });
+      const networkFail = e => e && (e.name === 'FunctionsFetchError' || /load failed|failed to fetch|failed to send|network/i.test(String(e.message || '')));
+      if (networkFail(error)) ({ data, error } = await client.functions.invoke('generate-website', { body }));
       if (error) {
         // Supabase wraps non-2xx Edge Function responses; surface the server's
         // actionable JSON error (for example, a missing Gemini secret) when available.
