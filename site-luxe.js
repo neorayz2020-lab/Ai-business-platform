@@ -243,6 +243,12 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
 @media (max-width:900px){.links{display:none}.about-grid,.why-grid,.faq-grid,.contact-grid{grid-template-columns:1fr}.cards,.steps{grid-template-columns:1fr}.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rv-grid{grid-template-columns:1fr}.steps:before{display:none}
 .hero{padding-top:120px}.hero-badges{margin-top:40px;gap:10px 26px}.about-photo:after{inset:16px -12px -12px 16px}html[dir=rtl] .about-photo:after{inset:16px 16px -12px -12px}.hl{grid-template-columns:1fr}.why-list li{grid-template-columns:64px 1fr}.num{font-size:42px}}
 @media (max-width:700px){.nav .btn-sm{display:none}.sticky{display:flex;position:fixed;inset-inline:14px;inset-block-end:14px;z-index:44;min-height:54px;align-items:center;justify-content:center;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font:600 15px var(--body);letter-spacing:.06em;box-shadow:0 18px 34px -12px rgba(0,0,0,.5)}.wa{inset-block-end:82px}.ig{inset-block-end:150px}.ig.ig-solo{inset-block-end:82px}.lead-grid{grid-template-columns:1fr}.lead-wrap.has-wa{grid-template-columns:1fr}body{padding-bottom:84px}}
+/* Embedded photos: no decorative frames, edge-to-edge gallery, photos that bleed to the screen edge on phones */
+.about-photo:after{display:none!important}.about-photo img{border-radius:0!important;box-shadow:none!important}
+.card-img{border-radius:0!important}
+.gallery{overflow-x:clip}.gallery>.wrap>.gallery-grid{width:100vw;margin-inline:calc(50% - 50vw);gap:3px}.gallery-grid figure{border-radius:0}.gallery-grid img{border-radius:0!important}
+@media (min-width:901px){.gallery-grid figure:first-child{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}}
+@media (max-width:900px){.about-photo{margin-inline:calc(-1 * max(5vw,22px))}.about-photo img{aspect-ratio:4/3}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 `;
     const desc = esc(String(d.subheadline || '').slice(0, 170));

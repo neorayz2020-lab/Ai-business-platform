@@ -126,6 +126,12 @@ function updateWaPreview() {
 ['siteWhatsapp', 'siteWaMessage', 'siteName'].forEach(id => document.getElementById(id)?.addEventListener('input', updateWaPreview));
 setTimeout(updateWaPreview, 0);
 // International WhatsApp digits from what the owner typed (Israeli 05x → 9725x). '' when it is not a phone number.
+// Instagram handle typed into the brief or contact text ("instagram.com/x", "אינסטגרם: @x", "IG @x"); '' if none.
+function findInstagram(textValue) {
+  const s = String(textValue || '');
+  const m = s.match(/instagram\.com\/([A-Za-z0-9._]{1,30})/i) || s.match(/(?:אינסטגרם|אינסטה|instagram|insta|\bIG\b)[^@\n]{0,20}@([A-Za-z0-9._]{1,30})/i);
+  return m ? m[1] : '';
+}
 function whatsappDigits(value) {
   const digits = String(value || '').replace(/[\s().-]/g, '').replace(/^\+/, '');
   if (!/^\d{9,15}$/.test(digits)) return '';
@@ -325,7 +331,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         contactHref: contact, detailsHtml,
         whatsapp: whatsappDigits(document.getElementById('siteWhatsapp')?.value) || whatsappDigits(findContact(reachValue, brief).phone),
         whatsappMessage: document.getElementById('siteWaMessage')?.value.trim() || '',
-        instagram: document.getElementById('siteInstagram')?.value.trim() || '',
+        instagram: document.getElementById('siteInstagram')?.value.trim() || findInstagram(reachValue + '\n' + brief),
         address: document.getElementById('siteAddress')?.value.trim() || '',
         hours: (document.getElementById('siteHours')?.value || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 7),
         // Only reviews the owner typed in. The renderer never invents reviews.
