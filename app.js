@@ -508,6 +508,13 @@ async function addSiteImages(website, status) {
 $('#makeBrief').addEventListener('click', () => {
   if (!($('#siteBrief').value.trim() || $('#siteName').value.trim())) { generateWebsite(); return; }
   startNewProject(); generateWebsite(); autoSaveProject(600);
+  // The basic version gets photos too (AI image engines, then free stock photos), so a site is never left without images.
+  if (window.NovaBuildAuth?.getCurrentUser?.()) {
+    if (!generatedSiteDesign) generatedSiteDesign = {};
+    const status = $('#aiWebsiteStatus');
+    if (status) status.textContent = 'האתר מוכן. עכשיו מוסיפים לו תמונות (בערך דקה)…';
+    addSiteImages(generatedSiteDesign, status || { set textContent(_) {} });
+  }
 });
 $('#saveWebsiteProject').addEventListener('click', async () => {
   const button = $('#saveWebsiteProject');

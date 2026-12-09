@@ -370,8 +370,10 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
 
   // Each model gets its own time budget; a slow or failed model no longer ends the whole request.
   // Claude was already tried above, so only Cloudflare Workers AI is added here as the last backup.
-  const timeouts: Record<string, number> = { "gemini-3.8-flash": 45000, "gemini-3.5-flash-lite": 25000, "gemini-3.1-flash-lite": 20000, [CF_BACKUP_MODEL]: 25000 };
-  const models = [...(apiKey ? ["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite"] : []), ...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : [])];
+  // Shorter budgets: when Gemini is overloaded (503 / slow), move on quickly instead of keeping the owner waiting ~1 minute.
+  // Last resort needs no key: Cloudflare Workers AI through the app's own Worker (the signed-in user's token is passed through).
+  const timeouts: Record<string, number> = { "gemini-3.8-flash": 28000, "gemini-3.5-flash-lite": 18000, "gemini-3.1-flash-lite": 15000, [CF_BACKUP_MODEL]: 25000, [WORKER_BACKUP_MODEL]: 30000 };
+  const models = [...(apiKey ? ["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite"] : []), ...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []), WORKER_BACKUP_MODEL];
   let lastStatus = 503;
   try {
     for (const modelName of models) {
