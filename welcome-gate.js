@@ -69,8 +69,9 @@
     say(mode === 'signup' ? 'יוצר חשבון…' : 'מתחבר…');
     document.getElementById(mode === 'signup' ? 'signUpButton' : 'signInButton').click();
   }
-  // Forgot password = a code by email (no link): the owner types the code and a new password right here.
-  // Needs the Supabase "Reset password" email template to show {{ .Token }}.
+  // Forgot password: the email can carry a code ({{ .Token }} in the Supabase "Reset password" template) that the
+  // owner types right here with a new password, or the usual link (redirectTo) that opens the app in recovery mode.
+  // Both work, so the flow keeps working before and after the email template is changed.
   const code = el('input', { id: 'gateCode', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: 'הקוד מהמייל', maxlength: '10', dir: 'ltr' });
   const newPass = el('input', { id: 'gateNewPassword', type: 'password', autocomplete: 'new-password', placeholder: 'סיסמה חדשה (לפחות 8 תווים)', minlength: '8' });
   const resetBox = el('div', { class: 'gate-reset', hidden: true },
@@ -83,10 +84,10 @@
     const c = window.NovaBuildAuth?.getClient?.();
     if (!c) { say('שירות החשבונות עוד נטען. נסה שוב בעוד רגע.', 'error'); return; }
     say('שולח קוד למייל…');
-    const { error } = await c.auth.resetPasswordForEmail(e);
+    const { error } = await c.auth.resetPasswordForEmail(e, { redirectTo: window.location.origin });
     if (error) { say(error.message || 'לא הצלחנו לשלוח קוד. נסה שוב בעוד דקה.', 'error'); return; }
     resetBox.hidden = false; code.focus();
-    say('שלחנו קוד ל-' + e + '. הקלד אותו כאן ובחר סיסמה חדשה (בדוק גם בספאם).');
+    say('שלחנו מייל ל-' + e + '. אם יש בו קוד, הקלד אותו כאן ובחר סיסמה חדשה; אם יש בו קישור, לחץ עליו ותבחר סיסמה חדשה באפליקציה (בדוק גם בספאם).');
   }
   async function resetWithCode() {
     const e = email.value.trim(), token = code.value.replace(/\s/g, ''), p = newPass.value;
