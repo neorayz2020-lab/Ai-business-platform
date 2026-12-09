@@ -307,7 +307,10 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   const credits: Record<string, Credit> = {};
   const missing = wanted.filter((slot) => !images[slot.key]);
   const aiMade = aiSlots.length - aiSlots.filter((slot) => !images[slot.key]).length;
-  if (missing.length && mode !== "ai-only") {
+  // Stock photos are switched off (December 2026): free libraries kept returning the same unrelated photos, including
+  // real people at news events. With no AI photo the site keeps its designed backgrounds and the owner can upload photos.
+  const STOCK_PHOTOS_ENABLED = false;
+  if (STOCK_PHOTOS_ENABLED && missing.length && mode !== "ai-only") {
     const words = bounded(input.keywords, 60).replace(/[^A-Za-z ,-]/g, " ").trim() || keywordsFrom(bounded(prompts.hero, 420)) || keywordsFrom(brief) || "small business";
     let photos: Awaited<ReturnType<typeof stockPhotos>> = await stockPhotos(words, missing.length).catch(() => []);
     if (photos.length < missing.length && words.includes(" ")) photos = photos.concat(await stockPhotos(words.split(" ").slice(0, 2).join(" "), missing.length - photos.length).catch(() => []));

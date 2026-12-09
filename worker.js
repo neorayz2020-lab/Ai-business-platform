@@ -9,7 +9,10 @@ const page = (status, body) => new Response('<!doctype html><meta charset="utf-8
 // ---- AI images on Cloudflare Workers AI (binding "AI" in wrangler.toml; no API key needed) -------------------
 // Used by the app when the Supabase image functions cannot make a picture (Gemini quota). Signed-in users only;
 // each image uses one unit of the user's durable daily image quota (public.consume_ai_quota).
-const IMAGE_MODEL = '@cf/black-forest-labs/flux-1-schnell';
+// Best photorealistic model first (Leonardo Lucid Origin), then the fast FLUX.1 schnell as a backup
+// (e.g. when the daily free Workers AI allowance is used up).
+const IMAGE_MODEL = '@cf/leonardo/lucid-origin';
+const IMAGE_BACKUP_MODEL = '@cf/black-forest-labs/flux-1-schnell';
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 async function aiImage(request, env) {
   if (request.method !== 'POST') return json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' }, 405);
@@ -24,10 +27,14 @@ async function aiImage(request, env) {
   const quota = await fetch(SUPABASE_URL + '/rest/v1/rpc/consume_ai_quota', { method: 'POST', headers: { apikey: PUBLISHABLE_KEY, Authorization: auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_kind: 'image', p_cost: 1 }) }).then(r => r.ok ? r.json() : null).catch(() => null);
   if (quota && quota.allowed === false) return json({ error: 'הגעת למכסה היומית של יצירת תמונות (' + quota.quota + ' ביום). המכסה מתחדשת מחר.', code: 'DAILY_QUOTA' }, 429);
   try {
-    const out = await env.AI.run(IMAGE_MODEL, { prompt: prompt + '\nOriginal, polished, high quality. No text, letters, logos of other brands or watermarks. Nothing hateful, sexual, violent or deceptive; no real people\'s faces.', steps: 6 });
+    const full = prompt + '\nPhotorealistic, editorial, magazine-quality photograph: natural light, sharp focus, rich detail, true-to-life colours, shot on a professional full-frame camera. No text, letters, logos of other brands or watermarks. Nothing hateful, sexual, violent or deceptive; no real people\'s faces.';
+    let out = null, model = IMAGE_MODEL;
+    try { out = await env.AI.run(IMAGE_MODEL, { prompt: full, guidance: 4.5, num_steps: 24, width: 1344, height: 896 }); }
+    catch (_) { out = null; }
+    if (typeof out?.image !== 'string' || !out.image) { model = IMAGE_BACKUP_MODEL; out = await env.AI.run(IMAGE_BACKUP_MODEL, { prompt: full, steps: 8 }); }
     const image = typeof out?.image === 'string' ? out.image : '';
     if (!image) return json({ error: 'מנוע התמונות לא החזיר תמונה.', code: 'EMPTY_IMAGE' }, 502);
-    return json({ imageBase64: image, mimeType: 'image/jpeg', provider: 'cloudflare' });
+    return json({ imageBase64: image, mimeType: image.startsWith('iVBOR') ? 'image/png' : 'image/jpeg', provider: 'cloudflare', model });
   } catch (error) {
     return json({ error: 'מנוע התמונות של Cloudflare לא זמין כרגע. נסה שוב בעוד דקה.', code: 'WORKERS_AI_FAILED', detail: String(error?.message || error).slice(0, 160) }, 503);
   }

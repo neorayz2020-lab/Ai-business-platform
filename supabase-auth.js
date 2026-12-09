@@ -355,7 +355,16 @@
     setMessage(''); // replaces the "Checking backend configuration…" placeholder
     client.auth.onAuthStateChange((event, session) => {
       currentUser = session?.user || null;
-      if (event === 'PASSWORD_RECOVERY') passwordRecoveryMode = true;
+      if (event === 'PASSWORD_RECOVERY') {
+        passwordRecoveryMode = true;
+        // Opened from the reset email: take the owner straight to "choose a new password" (not the home page).
+        setTimeout(() => {
+          document.querySelector('.nav-item[data-view="account"]')?.click();
+          recoveryForm?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setMessage('בחר סיסמה חדשה ולחץ שמירה.');
+          setTimeout(() => newPassword?.focus(), 400);
+        }, 900);
+      }
       if (event === 'PASSWORD_UPDATED') passwordRecoveryMode = false;
       if (!currentUser) { businessProfile = null; activeSubscription = null; }
       else Promise.all([loadBusinessProfile(), loadSubscription()]).catch(error => setMessage(error.message || 'Could not load account data.', true));
