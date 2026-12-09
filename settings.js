@@ -52,6 +52,7 @@ button.st-row{cursor:pointer}button.st-row:hover{background:rgba(212,175,106,.07
 .st-field{display:grid;gap:6px;padding:12px 14px;border-top:1px solid rgba(255,255,255,.06);margin:0!important}.st-list>.st-field:first-child{border-top:0}
 .st-field span{font-size:13px;font-weight:600;color:#c4cce0}.st-field input{width:100%}
 .st-msg{display:block;min-height:16px;padding:0 6px;margin-top:6px;font-size:12.5px;color:#3fd68b}
+.st-pass-form{display:grid;gap:8px;padding:10px 14px 14px;border-top:1px solid rgba(255,255,255,.06)}.st-pass-form[hidden]{display:none}.st-pass-form input{width:100%;min-height:44px}
 @media (max-width:700px){.st{gap:18px}.st-row{min-height:56px}}`;
   document.head.append(style);
 
@@ -109,14 +110,28 @@ button.st-row{cursor:pointer}button.st-row:hover{background:rgba(212,175,106,.07
   function securityGroup(a, user, plan) {
     if (!user) return null;
     const msg = el('span', { class: 'st-msg', 'aria-live': 'polite' });
-    const reset = async () => {
-      msg.style.color = ''; msg.textContent = t('שולח…', 'Sending…');
-      try { const { error } = await a.getClient().auth.resetPasswordForEmail(user.email, { redirectTo: location.origin }); if (error) throw error; msg.textContent = t('שלחנו לך מייל להחלפת סיסמה ✓', 'We sent you a password reset email ✓'); }
-      catch (_) { msg.style.color = '#ff8a8a'; msg.textContent = t('לא הצלחתי לשלוח. נסה שוב בעוד דקה.', 'Could not send. Try again in a minute.'); }
-    };
+    // Change the password right here (signed in = no email needed): new password twice, then save.
+    const p1 = el('input', { type: 'password', autocomplete: 'new-password', minlength: '8', placeholder: t('סיסמה חדשה (לפחות 8 תווים)', 'New password (8+ characters)') });
+    const p2 = el('input', { type: 'password', autocomplete: 'new-password', minlength: '8', placeholder: t('שוב את הסיסמה החדשה', 'New password again') });
+    const save = el('button', { type: 'button', class: 'primary', text: t('שמירת הסיסמה', 'Save password'), onclick: async () => {
+      msg.style.color = '#ff8a8a';
+      if (p1.value.length < 8) { msg.textContent = t('הסיסמה צריכה לפחות 8 תווים.', 'At least 8 characters.'); return; }
+      if (p1.value !== p2.value) { msg.textContent = t('שתי הסיסמאות לא זהות.', 'The passwords do not match.'); return; }
+      save.disabled = true; msg.style.color = ''; msg.textContent = t('שומר…', 'Saving…');
+      try {
+        const { error } = await a.getClient().auth.updateUser({ password: p1.value });
+        if (error) throw error;
+        p1.value = ''; p2.value = ''; form.hidden = true;
+        msg.textContent = t('הסיסמה הוחלפה ✓', 'Password changed ✓');
+      } catch (e) { msg.style.color = '#ff8a8a'; msg.textContent = (e && e.message) || t('לא הצלחתי להחליף. נסה שוב.', 'Could not change it. Try again.'); }
+      finally { save.disabled = false; }
+    } });
+    const form = el('div', { class: 'st-pass-form' }, p1, p2, save);
+    form.hidden = true;
+    const reset = () => { form.hidden = !form.hidden; msg.textContent = ''; if (!form.hidden) setTimeout(() => p1.focus(), 50); };
     const box = groupBox(t('חשבון ואבטחה', 'ACCOUNT & SECURITY'), null,
       row('💳', t('חבילות ומנוי', 'Plans & billing'), null, el('span', { class: 'st-val' }, plan === 'free' ? t('חינם', 'Free') : plan, ' ', chev()), go('pricing')),
-      row('🔑', t('החלפת סיסמה', 'Change password'), t('נשלח לך מייל עם קישור', "We'll email you a link"), chev(), reset),
+      row('🔑', t('החלפת סיסמה', 'Change password'), t('כאן באפליקציה, בלי מייל', 'Right here, no email'), chev(), reset), form,
       row('🚪', t('התנתקות', 'Sign out'), null, chev(), () => document.getElementById('signOutButton')?.click()),
       row('🗑️', t('מחיקת חשבון', 'Delete account'), t('סופי, מוחק את כל המידע', 'Permanent, deletes all your data'), chev(), openDelete, 'danger'));
     box.append(msg);
