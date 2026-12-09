@@ -69,11 +69,38 @@
     say(mode === 'signup' ? 'יוצר חשבון…' : 'מתחבר…');
     document.getElementById(mode === 'signup' ? 'signUpButton' : 'signInButton').click();
   }
-  function forgot() {
+  // Forgot password: the email can carry a code ({{ .Token }} in the Supabase "Reset password" template) that the
+  // owner types right here with a new password, or the usual link (redirectTo) that opens the app in recovery mode.
+  // Both work, so the flow keeps working before and after the email template is changed.
+  const code = el('input', { id: 'gateCode', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: 'הקוד מהמייל', maxlength: '10', dir: 'ltr' });
+  const newPass = el('input', { id: 'gateNewPassword', type: 'password', autocomplete: 'new-password', placeholder: 'סיסמה חדשה (לפחות 8 תווים)', minlength: '8' });
+  const resetBox = el('div', { class: 'gate-reset', hidden: true },
+    el('label', { for: 'gateCode', text: 'קוד אימות' }), code,
+    el('label', { for: 'gateNewPassword', text: 'סיסמה חדשה' }), newPass,
+    el('button', { class: 'primary', type: 'button', onclick: () => resetWithCode(), text: 'שמירת הסיסמה החדשה' }));
+  async function forgot() {
     const e = email.value.trim();
     if (!e) { say('כתוב קודם את המייל ואז לחץ "שכחתי סיסמה".', 'error'); return; }
-    accountEmail().value = e; say('שולח קישור לאיפוס…');
-    document.getElementById('forgotPasswordButton')?.click();
+    const c = window.NovaBuildAuth?.getClient?.();
+    if (!c) { say('שירות החשבונות עוד נטען. נסה שוב בעוד רגע.', 'error'); return; }
+    say('שולח קוד למייל…');
+    const { error } = await c.auth.resetPasswordForEmail(e, { redirectTo: window.location.origin });
+    if (error) { say(error.message || 'לא הצלחנו לשלוח קוד. נסה שוב בעוד דקה.', 'error'); return; }
+    resetBox.hidden = false; code.focus();
+    say('שלחנו מייל ל-' + e + '. אם יש בו קוד, הקלד אותו כאן ובחר סיסמה חדשה; אם יש בו קישור, לחץ עליו ותבחר סיסמה חדשה באפליקציה (בדוק גם בספאם).');
+  }
+  async function resetWithCode() {
+    const e = email.value.trim(), token = code.value.replace(/\s/g, ''), p = newPass.value;
+    if (!e || !/^\d{6,10}$/.test(token)) { say('הקלד את הקוד מהמייל (ספרות בלבד).', 'error'); return; }
+    if (p.length < 8) { say('הסיסמה החדשה צריכה לפחות 8 תווים.', 'error'); return; }
+    const c = window.NovaBuildAuth?.getClient?.();
+    say('בודק את הקוד…');
+    const v = await c.auth.verifyOtp({ email: e, token, type: 'recovery' });
+    if (v.error) { say('הקוד שגוי או שפג תוקפו. לחץ שוב "שכחתי סיסמה" לקבלת קוד חדש.', 'error'); return; }
+    const u = await c.auth.updateUser({ password: p });
+    if (u.error) { say(u.error.message || 'לא הצלחנו לשמור את הסיסמה.', 'error'); return; }
+    code.value = ''; newPass.value = ''; resetBox.hidden = true;
+    say('הסיסמה עודכנה ואתה מחובר.');
   }
 
   gate.append(el('div', { class: 'gate-card' },
@@ -94,7 +121,7 @@
       el('div', { class: 'gate-actions' },
         el('button', { class: 'primary', type: 'submit', text: 'התחברות' }),
         el('button', { class: 'secondary', type: 'button', onclick: () => submit('signup'), text: 'יצירת חשבון' })),
-      el('button', { class: 'gate-link', type: 'button', onclick: forgot, text: 'שכחתי סיסמה' }), msg,
+      el('button', { class: 'gate-link', type: 'button', onclick: forgot, text: 'שכחתי סיסמה' }), resetBox, msg,
       el('p', { class: 'gate-legal' }, 'ביצירת חשבון אתה מסכים ל', el('a', { href: '/terms.html', target: '_blank', rel: 'noopener', text: 'תנאי השימוש' }), ' ול', el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '. ', el('a', { href: '/data-deletion.html', target: '_blank', rel: 'noopener', text: 'מחיקת נתונים' }), ' · ', el('a', { href: '/accessibility.html', target: '_blank', rel: 'noopener', text: 'הצהרת נגישות' })),
       // Small language switch so a visitor can sign in in English; the full setting lives in Account → App settings.
       el('div', { class: 'gate-lang' },
