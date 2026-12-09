@@ -166,8 +166,9 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
 
   const results = await Promise.allSettled(Array.from({ length: variants }, (_, i) => makeImage(buildPrompt(i), mode === "logo" ? "1:1" : format, geminiKey)));
   const images = results.filter((r): r is PromiseFulfilledResult<GeneratedImage> => r.status === "fulfilled").map((r) => r.value);
-  // A post never comes back empty: if no AI engine answered, use a real, freely licensed stock photo as the background.
-  if (!images.length && mode === "post" && input.allowStock !== false) {
+  // Stock photo backgrounds are switched off (December 2026): free libraries returned unrelated photos of real people.
+  const STOCK_PHOTOS_ENABLED = false;
+  if (STOCK_PHOTOS_ENABLED && !images.length && mode === "post" && input.allowStock !== false) {
     const words = bounded(input.keywords, 60).replace(/[^A-Za-z ,-]/g, " ").trim() || englishWords(description) || await keywordsViaAI(businessName + ". " + description, geminiKey) || "small business";
     try {
       const photo = await stockPhotoBase64(words, format);
