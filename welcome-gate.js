@@ -129,7 +129,11 @@
         el('span', { 'aria-hidden': 'true', text: '·' }),
         el('button', { type: 'button', class: 'gate-lang-btn', 'data-set-lang': 'en', lang: 'en', translate: 'no', text: 'English' }))),
     ));
-  document.body.append(gate); document.body.classList.add('gate-open');
+  // A signed-in owner who reopens the app must not see the sign-in screen while the saved session is being checked:
+  // if a session is stored on this device, start hidden and show the gate only if Supabase says it is not valid.
+  const hasStoredSession = (() => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (_) { return false; } })();
+  document.body.append(gate);
+  if (hasStoredSession) gate.hidden = true; else document.body.classList.add('gate-open');
   // Start at the top (logo + headline). Only desktop gets the cursor in the email field; on a phone it would scroll the page down.
   if (!window.matchMedia?.('(pointer: coarse)').matches) setTimeout(() => email.focus({ preventScroll: true }), 100);
 
@@ -139,11 +143,11 @@
   // Keep monitoring for both directions: valid sign-in hides the gate; sign-out brings it back.
   window.addEventListener('novabuild:auth-state', event => {
     if (event.detail?.signedIn) close('overview');
-    else openGate();
+    else if (!hasStoredSession || window.NovaBuildAuth?.isSessionChecked?.()) openGate();
   });
   const poll = setInterval(() => {
     if (!document.body.contains(gate)) { clearInterval(poll); mo.disconnect(); return; }
     if (window.NovaBuildAuth?.getCurrentUser?.()) close('overview');
-    else openGate();
+    else if (!hasStoredSession || window.NovaBuildAuth?.isSessionChecked?.()) openGate();
   }, 400);
 })();
