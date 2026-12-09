@@ -155,15 +155,19 @@
     ctx.fillStyle = gradient; ctx.fillRect(0,0,w,h);
     ctx.direction = 'rtl'; ctx.textAlign = 'right';
     if (mode === 'logo') {
+      // Luxury typography: elegant serif in a gold gradient, and a fine gold rule.
       const title = value('creativeBusiness');
-      const nameFont = '800 ' + Math.round(w*.075) + 'px Arial, sans-serif';
+      const serif = '"Frank Ruhl Libre","Cormorant Garamond","Playfair Display",Georgia,serif';
+      const nameFont = '600 ' + Math.round(w*.072) + 'px ' + serif;
+      if (document.fonts && !renderComposition.fontsAsked) { renderComposition.fontsAsked = true; Promise.all([document.fonts.load(nameFont, title || 'א'), document.fonts.load('600 20px "Cormorant Garamond"')]).then(() => renderComposition()).catch(() => {}); }
+      const gold = ctx.createLinearGradient(w*.2, 0, w*.8, 0);
+      gold.addColorStop(0, '#b8893d'); gold.addColorStop(.45, '#f4dc9b'); gold.addColorStop(.55, '#fff1c7'); gold.addColorStop(1, '#a87a32');
       ctx.textAlign = 'center';
-      ctx.shadowColor = '#0009'; ctx.shadowBlur = 18;
-      drawText(title, w/2, h*.76, w*.84, nameFont, Math.round(w*.09), '#ffffff','center');
+      ctx.shadowColor = '#000c'; ctx.shadowBlur = 22;
+      drawText(title, w/2, h*.77, w*.84, nameFont, Math.round(w*.085), gold, 'center');
       ctx.shadowBlur = 0;
-      const sub = 'BRAND IDENTITY';
-      ctx.font = '600 ' + Math.round(w*.022) + 'px Arial, sans-serif'; ctx.fillStyle = '#ffffffbd'; ctx.textAlign='center';
-      ctx.fillText(sub,w/2,h*.88);
+      ctx.fillStyle = gold; ctx.fillRect(w*.42, h*.835, w*.16, Math.max(2, Math.round(w*.002)));
+
     } else {
       const pad = Math.round(w*.085);
       let y = h*.62;
@@ -202,11 +206,12 @@
     empty.classList.add('hidden');
     downloadButton.disabled = false;
   }
+  // Luxury directions (gold foil, engraving, art deco, seal). The brand name is set in elegant type by the app, not by the AI.
   const LOGO_DIRECTIONS = [
-    'a bold abstract geometric symbol built from two or three simple interlocking shapes',
-    'an elegant monoline emblem drawn with one continuous thin line, luxury fashion-house feel',
-    'a clever negative-space symbol that hints at what the business does',
-    'a refined circular badge or seal mark with a single central pictogram'
+    'an ornate luxury monogram crest in embossed gold foil, fine engraved filigree and a delicate symbol of what the business does, heraldic elegance, on deep black',
+    'a refined art-deco emblem with perfectly symmetrical fine gold linework framing a central symbol of the business, on rich deep navy',
+    'a minimal haute-couture house mark: one exquisite golden line-art symbol of the business with generous negative space, on matte charcoal',
+    'a luxurious round seal with a thin laurel wreath around a central pictogram of the business, polished metallic gold on black velvet'
   ];
   async function tryWorkerImages(mode, businessName, description) {
     if (!window.NovaBuildAuth?.imageViaWorker) return false;
@@ -214,7 +219,7 @@
     const style = value('creativeStyle') || 'premium', palette = value('creativePalette') || 'black and gold';
     const base = 'Business: ' + businessName + ' — ' + description + '. Style: ' + style + '. Colour palette: ' + palette + '.';
     const prompts = mode === 'logo'
-      ? LOGO_DIRECTIONS.map(d => 'Professional vector-style brand logo mark: ' + d + '. Perfectly centered on a plain solid light background, flat colours, crisp clean edges, simple memorable silhouette, award-winning brand identity design. No letters, no words, no mockup. ' + base)
+      ? LOGO_DIRECTIONS.map(d => 'Luxury brand logo mark: ' + d + '. Ultra-premium luxury brand identity by a world-class design studio: metallic gold foil with subtle emboss and letterpress depth, impeccable symmetry, razor-sharp detail, soft studio lighting, timeless and expensive. Perfectly centered square composition with calm margins. No letters, words, numbers, initials, mockup, business card or watermark. ' + base)
       : ['Premium social media advertising photograph that clearly shows this business\'s real product or service, calm uncluttered lower third for a headline, no text in the image. ' + base];
     const done = await Promise.allSettled(prompts.map(p => window.NovaBuildAuth.imageViaWorker(p).then(r => imageFromBase64(r).then(img => ({ img, mime: r.mimeType || 'image/jpeg' })))));
     const ok = done.filter(r => r.status === 'fulfilled').map(r => r.value);

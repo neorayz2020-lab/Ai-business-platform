@@ -143,16 +143,16 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     editorial: "high-end editorial art direction, magazine-quality photography, thoughtful composition",
     futuristic: "advanced technology aesthetic, subtle luminous details, precise futuristic materials, cinematic depth"
   };
-  // Four clearly different logo directions, so the choices are not four copies of the same idea.
+  // Four clearly different LUXURY logo directions (gold foil, engraving, art deco, seal); the app sets the name in elegant type.
   const logoConcepts = [
-    "a bold abstract geometric symbol built from two or three simple interlocking shapes",
-    "an elegant monoline emblem drawn with one continuous thin line, luxury fashion-house feel",
-    "a clever negative-space symbol that hints at what the business does",
-    "a refined circular badge / seal mark with a single central pictogram",
+    "an ornate luxury monogram crest in embossed gold foil, fine engraved filigree and a delicate symbol of what the business does, heraldic elegance, on deep black",
+    "a refined art-deco emblem with perfectly symmetrical fine gold linework framing a central symbol of the business, on rich deep navy",
+    "a minimal haute-couture house mark: one exquisite golden line-art symbol of the business with generous negative space, on matte charcoal",
+    "a luxurious round seal with a thin laurel wreath around a central pictogram of the business, polished metallic gold on black velvet",
   ];
   const buildPrompt = (i: number) => {
     const goal = mode === "logo"
-      ? "A professional vector-style brand logo mark: " + logoConcepts[i % logoConcepts.length] + ". Perfectly centered on a plain solid background, flat colors, crisp clean edges, simple memorable silhouette, award-winning brand identity design, high contrast. No letters, no words, no typography, no mockup, no business card, no watermark."
+      ? "Luxury brand logo mark: " + logoConcepts[i % logoConcepts.length] + ". Ultra-premium luxury brand identity by a world-class design studio: metallic gold foil with subtle emboss and letterpress depth, impeccable symmetry, razor-sharp detail, soft studio lighting, timeless and expensive. Perfectly centered square composition with calm margins. No letters, words, numbers, initials, mockup, business card or watermark."
       : "A premium social media advertising photograph for this business. The subject must clearly show its real product or service. Calm, uncluttered lower third left free for a headline. No text, letters, numbers, logos, labels or watermark anywhere in the image.";
     return [
       goal,
