@@ -5,14 +5,14 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const GRAPH = "https://graph.facebook.com/" + (Deno.env.get("META_GRAPH_VERSION") || "v26.0");
 const SCOPES = "pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish";
 const cors = {
-  "Access-Control-Allow-Origin": "https://ai-business-platform.neorayz2020.workers.dev",
+  "Access-Control-Allow-Origin": "https://app.getnovabuild.workers.dev",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
   "Vary": "Origin",
 };
 
-// The app is moving from https://ai-business-platform.neorayz2020.workers.dev to https://app.getnovabuild.workers.dev (via https://ai-business-platform.getnovabuild.workers.dev). While these exist, answer with the caller's own address.
-const APP_ORIGINS = ["https://ai-business-platform.neorayz2020.workers.dev", "https://ai-business-platform.getnovabuild.workers.dev", "https://app.getnovabuild.workers.dev"];
+// The app lives at https://app.getnovabuild.workers.dev (December 2026: moved from ai-business-platform.neorayz2020.workers.dev).
+const APP_ORIGINS = ["https://app.getnovabuild.workers.dev"];
 let appBase = APP_ORIGINS[0];
 function useCallerOrigin(req: Request) {
   const o = req.headers.get("origin") || "";
