@@ -24,16 +24,16 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://ai-business-platform.neorayz2020.workers.dev/">
   <title>NovaBuild AI — סביבת עבודה עסקית</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-3">
-  <link rel="stylesheet" href="help-bot.css?v=20261208-3">
-  <link rel="stylesheet" href="i18n.css?v=20261208-3">
-  <link rel="stylesheet" href="friendly-mode.css?v=20261208-3">
-  <link rel="stylesheet" href="creative-studio.css?v=20261208-3">
-  <link rel="stylesheet" href="social-benchmarks.css?v=20261208-3">
-  <link rel="stylesheet" href="polish.css?v=20261208-3">
-  <link rel="stylesheet" href="theme-pro.css?v=20261208-3">
-  <link rel="stylesheet" href="motion.css?v=20261208-3">
-  <link rel="stylesheet" href="app-plus.css?v=20261208-3">
+  <link rel="stylesheet" href="styles.css?v=20261209-1">
+  <link rel="stylesheet" href="help-bot.css?v=20261209-1">
+  <link rel="stylesheet" href="i18n.css?v=20261209-1">
+  <link rel="stylesheet" href="friendly-mode.css?v=20261209-1">
+  <link rel="stylesheet" href="creative-studio.css?v=20261209-1">
+  <link rel="stylesheet" href="social-benchmarks.css?v=20261209-1">
+  <link rel="stylesheet" href="polish.css?v=20261209-1">
+  <link rel="stylesheet" href="theme-pro.css?v=20261209-1">
+  <link rel="stylesheet" href="motion.css?v=20261209-1">
+  <link rel="stylesheet" href="app-plus.css?v=20261209-1">
 </head>
 <body>
   <!-- Opening screen: the NovaBuild mark draws itself, glows, then fades into the sign-in screen (splash.js removes it). -->
@@ -60,6 +60,7 @@
         <button class="nav-item" data-view="creative"><span>✦</span> סטודיו תוכן <em>AI</em></button>
         <button class="nav-item" data-view="crm"><span>♙</span> לקוחות ולידים</button>
         <button class="nav-item" data-view="account"><span>○</span> העסק שלי</button>
+        <button class="nav-item" data-view="settings"><span>⚙</span> הגדרות</button>
         <div class="nav-more"></div>
         <!-- Older screens, folded into the 6 main ones (layout.js). Kept hidden so existing links keep working. -->
         <div class="nav-legacy" hidden>
@@ -360,12 +361,14 @@
             <button class="primary" id="saveBusinessProfile" type="submit">שמור את פרטי העסק</button>
             <p id="businessProfileStatus" class="auth-message" role="status" aria-live="polite">התחבר לחשבון כדי לשמור את פרופיל העסק.</p>
           </form>
-        </section><section class="view" id="view-account">
-          <div class="page-heading"><div class="eyebrow">YOUR NOVABUILD ACCOUNT</div><h1>החשבון העסקי שלך</h1><p class="muted">שומרים את הפרויקטים, פרופיל העסק ותוכניות העבודה במקום אחד. פותחים חשבון עם כתובת מייל וסיסמה.</p></div>
+        </section>
+        <section class="view" id="view-settings">
+          <div class="page-heading"><div class="eyebrow">SETTINGS</div><h1>הגדרות</h1><p class="muted">כל ההגדרות של האפליקציה במקום אחד.</p></div>
           <div class="panel app-settings" id="appSettings">
-            <div class="section-heading"><div><h3>הגדרות האפליקציה</h3><p class="muted">שפת הממשק נשמרת במכשיר הזה.</p></div></div>
             <div class="lang-switch" role="radiogroup" aria-label="שפת הממשק"><button type="button" class="lang-option" data-set-lang="he" role="radio" lang="he" translate="no">עברית</button><button type="button" class="lang-option" data-set-lang="en" role="radio" lang="en" translate="no">English</button></div>
           </div>
+        </section><section class="view" id="view-account">
+          <div class="page-heading"><div class="eyebrow">YOUR NOVABUILD ACCOUNT</div><h1>החשבון העסקי שלך</h1><p class="muted">שומרים את הפרויקטים, פרופיל העסק ותוכניות העבודה במקום אחד. פותחים חשבון עם כתובת מייל וסיסמה.</p></div>
           <div class="account-layout">
             <div class="account-benefits"><div class="sales-section-kicker">WORKSPACE ACCESS</div><h2>העבודה שלך נשארת שלך.</h2><p>התחברות מאפשרת לשמור פרויקטים ותוכניות AI בחשבון האישי. המידע העסקי שלך מופרד ממשתמשים אחרים.</p><ul><li>שמירת פרטי העסק והעדפות התקשורת</li><li>שמירת תוכניות עבודה ופרויקטים</li><li>גישה לכלי AI לפי התוכנית והחיבורים הפעילים</li></ul></div>
             <div class="panel account-panel" id="accountPanel">
@@ -433,31 +436,31 @@
     </main>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="splash.js?v=20261208-3"></script>
-  <script src="config.js?v=20261208-3"></script><script src="error-monitor.js?v=20261208-3"></script>
-  <script src="site-luxe.js?v=20261208-3"></script><script src="site-themes.js?v=20261208-3"></script>
-  <script src="app.js?v=20261208-3"></script>
-  <script src="supabase-auth.js?v=20261208-3"></script>
-  <script src="agents.js?v=20261208-3"></script>
-  <script src="i18n-he-en.js?v=20261208-3"></script>
-  <script src="i18n.js?v=20261208-3"></script>
-  <script src="help-bot.js?v=20261208-3"></script>
-  <script src="friendly-mode.js?v=20261208-3"></script>
-  <script src="creative-studio.js?v=20261208-3"></script>
-  <script src="growth-hub.js?v=20261208-3"></script>
-  <script src="welcome-gate.js?v=20261208-3"></script>
-  <script src="simple-start.js?v=20261208-3"></script>
-  <script src="ad-strategist.js?v=20261208-3"></script>
-  <script src="home-dashboard.js?v=20261208-3"></script>
-  <script src="publish-site.js?v=20261208-3"></script>
-  <script src="social-connect.js?v=20261208-3"></script>
-  <script src="builder-simple.js?v=20261208-3"></script><script src="site-photos.js?v=20261208-3"></script>
-  <script src="promote.js?v=20261208-3"></script>
-  <script src="my-projects.js?v=20261208-3"></script>
-  <script src="media-library.js?v=20261208-3"></script>
-  <script src="system-check.js?v=20261208-3"></script><script src="account-delete.js?v=20261208-3"></script><script src="admin.js?v=20261208-3"></script>
-  <script src="social-benchmarks.js?v=20261208-3"></script>
-  <script src="lead-alerts.js?v=20261208-3"></script><script src="settings.js?v=20261208-3"></script><script src="bots-sidebar.js?v=20261208-3"></script>
-  <script src="layout.js?v=20261208-3"></script>
+  <script src="splash.js?v=20261209-1"></script>
+  <script src="config.js?v=20261209-1"></script><script src="error-monitor.js?v=20261209-1"></script>
+  <script src="site-luxe.js?v=20261209-1"></script><script src="site-themes.js?v=20261209-1"></script>
+  <script src="app.js?v=20261209-1"></script>
+  <script src="supabase-auth.js?v=20261209-1"></script>
+  <script src="agents.js?v=20261209-1"></script>
+  <script src="i18n-he-en.js?v=20261209-1"></script>
+  <script src="i18n.js?v=20261209-1"></script>
+  <script src="help-bot.js?v=20261209-1"></script>
+  <script src="friendly-mode.js?v=20261209-1"></script>
+  <script src="creative-studio.js?v=20261209-1"></script>
+  <script src="growth-hub.js?v=20261209-1"></script>
+  <script src="welcome-gate.js?v=20261209-1"></script>
+  <script src="simple-start.js?v=20261209-1"></script>
+  <script src="ad-strategist.js?v=20261209-1"></script>
+  <script src="home-dashboard.js?v=20261209-1"></script>
+  <script src="publish-site.js?v=20261209-1"></script>
+  <script src="social-connect.js?v=20261209-1"></script>
+  <script src="builder-simple.js?v=20261209-1"></script><script src="site-photos.js?v=20261209-1"></script>
+  <script src="promote.js?v=20261209-1"></script>
+  <script src="my-projects.js?v=20261209-1"></script>
+  <script src="media-library.js?v=20261209-1"></script>
+  <script src="system-check.js?v=20261209-1"></script><script src="account-delete.js?v=20261209-1"></script><script src="admin.js?v=20261209-1"></script>
+  <script src="social-benchmarks.js?v=20261209-1"></script>
+  <script src="lead-alerts.js?v=20261209-1"></script><script src="settings.js?v=20261209-1"></script><script src="bots-search.js?v=20261209-1"></script>
+  <script src="layout.js?v=20261209-1"></script>
 </body>
 </html>
