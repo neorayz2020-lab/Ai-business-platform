@@ -370,49 +370,60 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
 
   // Each model gets its own time budget; a slow or failed model no longer ends the whole request.
   // Claude was already tried above, so only Cloudflare Workers AI is added here as the last backup.
-  // Shorter budgets: when Gemini is overloaded (503 / slow), move on quickly instead of keeping the owner waiting ~1 minute.
-  // Last resort needs no key: Cloudflare Workers AI through the app's own Worker (the signed-in user's token is passed through).
-  const timeouts: Record<string, number> = { "gemini-3.8-flash": 28000, "gemini-3.5-flash-lite": 18000, "gemini-3.1-flash-lite": 15000, [CF_BACKUP_MODEL]: 25000, [WORKER_BACKUP_MODEL]: 30000 };
-  const models = [...(apiKey ? ["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite"] : []), ...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []), WORKER_BACKUP_MODEL];
+  // Speed matters more than order: phones drop a request that stays open ~50 s. So the three Gemini models run
+  // IN PARALLEL and the first valid plan wins (the others are cancelled). Only if all fail does the no-key Cloudflare Workers AI backup run.
+  const timeouts: Record<string, number> = { "gemini-3.8-flash": 32000, "gemini-3.5-flash-lite": 32000, "gemini-3.1-flash-lite": 32000, [CF_BACKUP_MODEL]: 20000, [WORKER_BACKUP_MODEL]: 25000 };
   let lastStatus = 503;
-  try {
-    for (const modelName of models) {
-      let response: Response;
-      try {
-        response = await modelFetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey || "", "x-nb-user-auth": req.headers.get("authorization") || "" },
-          signal: AbortSignal.timeout(timeouts[modelName] || 30000),
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.72, maxOutputTokens: 6500, responseMimeType: "application/json", responseSchema: schema }
-          })
-        });
-      } catch (error) {
-        lastStatus = 504;
-        console.warn("Website creative director model timed out or failed", modelName, String(error).slice(0, 160));
-        continue;
-      }
-      if (response.ok) {
-        const data = await response.json();
-        const raw = data?.candidates?.[0]?.content?.parts?.map((part: {text?:string}) => part.text || "").join("");
-        if (!raw) { lastStatus = 502; console.warn("Website model returned no content", modelName); continue; }
-        let website: any;
-        try { website = JSON.parse(raw); } catch { lastStatus = 502; console.warn("Website model returned invalid JSON", modelName); continue; }
-        if (!Array.isArray(website.sections) || website.sections.length !== 3 || !Array.isArray(website.benefits) || website.benefits.length !== 3 || !Array.isArray(website.processSteps) || website.processSteps.length !== 3 || !Array.isArray(website.faqs) || website.faqs.length !== 4) {
-          lastStatus = 502; console.warn("Website model returned an incomplete plan", modelName); continue;
-        }
-        const requestedStyle = ["luxury","editorial","minimal","corporate","architectural"].includes(siteStyle) ? siteStyle : "";
-        if (requestedStyle) website.designStyle = requestedStyle;
-        if (!["luxury","editorial","minimal","corporate","architectural"].includes(website.designStyle)) website.designStyle = "editorial";
-        if (!["midnight","atelier","blueprint","forest","graphite"].includes(website.palette)) website.palette = "atelier";
-        if (!["split","centered","editorial"].includes(website.layout)) website.layout = "split";
-        cleanExtras(website);
-        return json({ website, model: modelName });
-      }
+  const tryModel = async (modelName: string, cancel?: AbortSignal) => {
+    const signals = [AbortSignal.timeout(timeouts[modelName] || 30000), ...(cancel ? [cancel] : [])];
+    let response: Response;
+    try {
+      response = await modelFetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey || "", "x-nb-user-auth": req.headers.get("authorization") || "" },
+        signal: AbortSignal.any(signals),
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.72, maxOutputTokens: 6500, responseMimeType: "application/json", responseSchema: schema }
+        })
+      });
+    } catch (error) {
+      lastStatus = 504;
+      if (!cancel?.aborted) console.warn("Website creative director model timed out or failed", modelName, String(error).slice(0, 160));
+      throw error;
+    }
+    if (!response.ok) {
       lastStatus = response.status;
-      const detail = (await response.text()).slice(0,350);
-      console.warn("Website creative director model failed", modelName, "status", lastStatus, detail);
+      console.warn("Website creative director model failed", modelName, "status", lastStatus, (await response.text()).slice(0, 350));
+      throw new Error("status " + lastStatus);
+    }
+    const data = await response.json();
+    const raw = data?.candidates?.[0]?.content?.parts?.map((part: {text?:string}) => part.text || "").join("");
+    if (!raw) { lastStatus = 502; console.warn("Website model returned no content", modelName); throw new Error("empty"); }
+    let website: any;
+    try { website = JSON.parse(raw); } catch { lastStatus = 502; console.warn("Website model returned invalid JSON", modelName); throw new Error("json"); }
+    if (!Array.isArray(website.sections) || website.sections.length !== 3 || !Array.isArray(website.benefits) || website.benefits.length !== 3 || !Array.isArray(website.processSteps) || website.processSteps.length !== 3 || !Array.isArray(website.faqs) || website.faqs.length !== 4) {
+      lastStatus = 502; console.warn("Website model returned an incomplete plan", modelName); throw new Error("incomplete");
+    }
+    const requestedStyle = ["luxury","editorial","minimal","corporate","architectural"].includes(siteStyle) ? siteStyle : "";
+    if (requestedStyle) website.designStyle = requestedStyle;
+    if (!["luxury","editorial","minimal","corporate","architectural"].includes(website.designStyle)) website.designStyle = "editorial";
+    if (!["midnight","atelier","blueprint","forest","graphite"].includes(website.palette)) website.palette = "atelier";
+    if (!["split","centered","editorial"].includes(website.layout)) website.layout = "split";
+    cleanExtras(website);
+    return { website, model: modelName };
+  };
+  try {
+    if (apiKey) {
+      const race = new AbortController();
+      try {
+        const won = await Promise.any(["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"].map((m) => tryModel(m, race.signal)));
+        race.abort();
+        return json(won);
+      } catch (_) { /* every Gemini model failed: continue with the backups */ }
+    }
+    for (const modelName of [...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []), WORKER_BACKUP_MODEL]) {
+      try { return json(await tryModel(modelName)); } catch (_) { /* next */ }
       if (![404,429,500,502,503,504].includes(lastStatus)) break;
     }
     const quota = lastStatus === 429;
