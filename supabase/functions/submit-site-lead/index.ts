@@ -4,7 +4,14 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 // for the site's owner. Visitors are anonymous, so this function does its own validation:
 // honeypot field, size limits, only published sites, and per-site hourly + daily caps against spam.
 // After saving it redirects the visitor back to the site's thank-you page (served by worker.js).
-const SITE = "https://ai-business-platform.neorayz2020.workers.dev";
+// The app is moving from the neorayz2020 address to app.getnovabuild.workers.dev. While the old ones exist, send the visitor back
+// to the address the form was posted from (Referer/Origin); otherwise the first one.
+const APP_ORIGINS = ["https://ai-business-platform.neorayz2020.workers.dev", "https://ai-business-platform.getnovabuild.workers.dev", "https://app.getnovabuild.workers.dev"];
+let SITE = APP_ORIGINS[0];
+function useCallerSite(req: Request) {
+  const from = req.headers.get("origin") || req.headers.get("referer") || "";
+  SITE = APP_ORIGINS.find((o) => from === o || from.startsWith(o + "/")) || APP_ORIGINS[0];
+}
 const MAX_PER_HOUR = 30;
 const MAX_PER_DAY = 100; // generous for a small business; real inquiries above this are very unlikely
 const env = (k: string) => Deno.env.get(k) || "";
@@ -71,6 +78,7 @@ async function notifyOwner(userId: string, slug: string, name: string, contact: 
 // ---------------------------------------------------------------------------------------------------------
 
 Deno.serve(async (req: Request) => {
+  useCallerSite(req);
   if (req.method !== "POST") return plain("Method not allowed", 405);
   if (Number(req.headers.get("content-length") || 0) > 20000) return plain("Too large", 413);
 
