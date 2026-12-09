@@ -177,7 +177,11 @@ async function openverseCandidates(query: string): Promise<Candidate[]> {
   const r = await fetch("https://api.openverse.org/v1/images/?" + params, { headers: { "User-Agent": "NovaBuildAI/1.0 (website builder)" }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error("openverse " + r.status);
   const data = await r.json();
-  return (data?.results || []).filter((i: any) => /^https:\/\//.test(String(i?.url || ""))).map((i: any) => {
+  // Never people, news or public events: a customer site must not show a real person (e.g. a politician at a press
+  // conference came up for "coffee"). Titles and tags are checked; anything that looks like people/news is skipped.
+  const PEOPLE = /\b(people|person|persons|portrait|man|men|woman|women|girl|boy|child|children|kid|face|selfie|politic\w*|governor|president|senator|minister|mayor|congress\w*|parliament|conference|press|ceremony|speech|protest|rally|election|campaign|celebrity|actor|actress|singer|wedding|bride|groom|event|meeting|official|military|soldier|police)\b/i;
+  const looksLikePeople = (i: any) => PEOPLE.test(String(i?.title || "")) || (Array.isArray(i?.tags) && i.tags.some((t: any) => PEOPLE.test(String(t?.name || ""))));
+  return (data?.results || []).filter((i: any) => /^https:\/\//.test(String(i?.url || "")) && !looksLikePeople(i)).map((i: any) => {
     const code = String(i.license || "").toLowerCase();
     return { url: String(i.url), needsCredit: code === "by", credit: { creator: String(i.creator || "").slice(0, 80), license: code === "by" ? "CC BY" + (i.license_version ? " " + i.license_version : "") : code === "cc0" ? "CC0" : "Public Domain", source: String(i.foreign_landing_url || i.url).slice(0, 300) } };
   });
@@ -209,7 +213,8 @@ async function download(c: Candidate) {
 }
 // Up to `count` real photos for a search, from both sources, downloaded in parallel.
 async function stockPhotos(query: string, count: number) {
-  const lists = await Promise.allSettled([openverseCandidates(query), commonsCandidates(query)]);
+  // Wikimedia Commons is no longer used: its results are mostly news and event photos of real people.
+  const lists = await Promise.allSettled([openverseCandidates(query)]);
   const seen = new Set<string>(); const cands: Candidate[] = [];
   for (const l of lists) if (l.status === "fulfilled") for (const c of l.value) if (!seen.has(c.url)) { seen.add(c.url); cands.push(c); }
   lists.forEach((l) => { if (l.status === "rejected") console.warn("stock source failed", String((l.reason as Error)?.message || l.reason).slice(0, 120)); });
