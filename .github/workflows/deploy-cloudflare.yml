@@ -50,6 +50,7 @@ jobs:
           node --check publish-site.js
           node --check settings.js
           node --check bots-search.js
+          node --check mobile-nav.js
           node --check worker.js
           test -s index.html
           test -s creative-studio.css
