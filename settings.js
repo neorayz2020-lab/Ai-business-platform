@@ -1,9 +1,9 @@
-/* NovaBuild AI: app settings (Account screen, under the language switch).
-   - New-lead alerts: popup on/off, sound on/off, test sound, test popup, phone/desktop notifications.
-   - Defaults for the websites the builder makes: WhatsApp number, Instagram, WhatsApp opening message
-     (same storage keys as the builder fields in app.js, so changing one updates the other).
-   - Shortcuts to business details and social connections.
-   Everything here is saved on this device (localStorage). */
+/* NovaBuild AI: the Settings screen (הגדרות), laid out like the settings of a phone app.
+   Opens from the gear in the top bar, the "הגדרות" row in the side menu, or the search.
+   Groups: account card · general (language) · lead alerts · defaults for your websites ·
+   account & security · business & connections · help & privacy · about.
+   Alerts and website defaults are saved on this device (localStorage); the website defaults use the
+   same keys as the builder fields in app.js, so changing one updates the other. */
 (() => {
   const host = document.getElementById('appSettings');
   if (!host) return;
@@ -21,100 +21,147 @@
     kids.flat().forEach(c => c != null && c !== false && n.append(c.nodeType ? c : document.createTextNode(String(c))));
     return n;
   };
+  const langSwitch = host.querySelector('.lang-switch'); // kept as is: i18n.js handles its clicks
+  const version = (document.querySelector('script[src*="settings.js"]')?.getAttribute('src') || '').split('v=')[1] || '—';
 
   const style = document.createElement('style');
   style.textContent = `
-.nb-set{display:grid;gap:14px;margin-top:22px}
-.nb-set-group{border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:18px;background:rgba(255,255,255,.02)}
-.nb-set-group h4{margin:0 0 4px;font-size:16px}.nb-set-group>p{margin:0 0 12px;font-size:13px;color:var(--pro-muted,#9aa3bd)}
-.nb-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid rgba(255,255,255,.06)}
-.nb-row:first-of-type{border-top:0}.nb-row b{display:block;font-size:15px;font-weight:650}.nb-row small{color:var(--pro-muted,#9aa3bd);font-size:12px}
-.nb-sw{direction:ltr;flex:none;display:flex;align-items:center;justify-content:flex-start;width:50px;height:30px;padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:#1a2030;cursor:pointer;transition:background .2s}
-.nb-sw:after{content:"";width:22px;height:22px;border-radius:50%;background:#8a93a8}
-.nb-sw[aria-checked=true]{justify-content:flex-end;background:linear-gradient(120deg,#c9a45c,#e3c58a);border-color:transparent}.nb-sw[aria-checked=true]:after{background:#fff}
-.nb-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.nb-btns button{min-height:42px}
-.nb-field{display:grid;gap:6px;margin-top:10px}.nb-field input{width:100%}
-.nb-saved{font-size:12px;color:#3fd68b;min-height:16px}`;
+html body #appSettings,html body #appSettings.panel{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+html body #appSettings::before,html body #appSettings::after{display:none!important}
+.st{display:grid;gap:22px;max-width:720px}
+.st-card{display:flex;align-items:center;gap:14px;padding:18px;border-radius:18px;border:1px solid rgba(212,175,106,.28);background:linear-gradient(140deg,rgba(212,175,106,.12),rgba(255,255,255,.02))}
+.st-avatar{display:grid;place-items:center;flex:none;width:54px;height:54px;border-radius:50%;background:linear-gradient(140deg,#c9a45c,#e3c58a);color:#14110a;font-size:22px;font-weight:800}
+.st-card div{flex:1;min-width:0}.st-card b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st-card small{color:var(--pro-muted,#9aa3bd);font-size:13px}
+.st-badge{display:inline-block;margin-inline-start:6px;padding:2px 8px;border-radius:999px;background:rgba(212,175,106,.18);color:#e3c58a;font-size:11px;font-weight:700}
+html body .st-g h4{margin:0 6px 8px!important;font-size:12px!important;font-weight:800;letter-spacing:.1em;color:#d4af6a!important}
+.st-g>p{margin:-2px 6px 10px;font-size:13px;color:var(--pro-muted,#9aa3bd)}
+.st-list{border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(255,255,255,.025);overflow:hidden}
+.st-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;border:0;border-top:1px solid rgba(255,255,255,.06);background:transparent;color:inherit;font:inherit;text-align:start}
+.st-list>.st-row:first-child{border-top:0}
+button.st-row{cursor:pointer}button.st-row:hover{background:rgba(212,175,106,.07)}
+.st-ic{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.06);font-size:17px}
+.st-tx{flex:1;min-width:0}.st-tx b{display:block;font-size:15px;font-weight:650}.st-tx small{display:block;margin-top:2px;color:var(--pro-muted,#9aa3bd);font-size:12.5px;line-height:1.4}
+.st-val{color:var(--pro-muted,#9aa3bd);font-size:13px;white-space:nowrap}
+.st-chev{flex:none;color:#6f7890;font-size:18px;line-height:1}html[dir=rtl] .st-chev{transform:scaleX(-1)}
+.st-row.danger b{color:#ff8a8a}
+.st-sw{direction:ltr;flex:none;display:flex;align-items:center;justify-content:flex-start;width:50px;height:30px;padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:#1a2030;cursor:pointer;transition:background .2s}
+.st-sw:after{content:"";width:22px;height:22px;border-radius:50%;background:#8a93a8}
+.st-sw[aria-checked=true]{justify-content:flex-end;background:linear-gradient(120deg,#c9a45c,#e3c58a);border-color:transparent}.st-sw[aria-checked=true]:after{background:#fff}
+.st-row .lang-switch{margin:0!important;flex:none;width:auto!important;min-width:0!important;max-width:max-content!important;grid-template-columns:none!important;display:inline-flex!important;gap:4px}.st-row .lang-option{min-width:0!important;width:auto!important;padding:8px 12px!important;min-height:38px}
+.st-btns{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-top:1px solid rgba(255,255,255,.06)}.st-btns button{min-height:40px}
+.st-field{display:grid;gap:6px;padding:12px 14px;border-top:1px solid rgba(255,255,255,.06);margin:0!important}.st-list>.st-field:first-child{border-top:0}
+.st-field span{font-size:13px;font-weight:600;color:#c4cce0}.st-field input{width:100%}
+.st-msg{display:block;min-height:16px;padding:0 6px;margin-top:6px;font-size:12.5px;color:#3fd68b}
+@media (max-width:700px){.st{gap:18px}.st-row{min-height:56px}}`;
   document.head.append(style);
 
-  function sw(key, label, hint) {
+  const go = view => () => window.showView?.(view);
+  const chev = () => el('span', { class: 'st-chev', 'aria-hidden': 'true', text: '›' });
+  // One row: icon, title, optional subtitle, and a control (switch / value / chevron) on the side.
+  function row(icon, title, sub, side, onclick, extraClass) {
+    const kids = [el('span', { class: 'st-ic', 'aria-hidden': 'true', text: icon }), el('span', { class: 'st-tx' }, el('b', { text: title }), sub ? el('small', { text: sub }) : null), side];
+    return onclick ? el('button', { type: 'button', class: 'st-row' + (extraClass ? ' ' + extraClass : ''), onclick }, ...kids)
+      : el('div', { class: 'st-row' + (extraClass ? ' ' + extraClass : '') }, ...kids);
+  }
+  const groupBox = (title, note, ...rows) => el('section', { class: 'st-g' }, el('h4', { text: title }), note ? el('p', { text: note }) : null, el('div', { class: 'st-list' }, ...rows));
+
+  function sw(key, icon, label, hint) {
     const on = get('nb-set-' + key, 'on') !== 'off';
-    const b = el('button', { type: 'button', class: 'nb-sw', role: 'switch', 'aria-checked': String(on), 'aria-label': label,
+    const b = el('button', { type: 'button', class: 'st-sw', role: 'switch', 'aria-checked': String(on), 'aria-label': label,
       onclick: () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(v)); put('nb-set-' + key, v ? 'on' : 'off'); } });
-    return el('div', { class: 'nb-row' }, el('div', {}, el('b', { text: label }), hint ? el('small', { text: hint }) : null), b);
+    return row(icon, label, hint, b);
   }
 
   function field(id, label, placeholder, type) {
     const input = el('input', { type: type || 'text', maxlength: id === 'siteWaMessage' ? '160' : '120', dir: id === 'siteWaMessage' ? 'auto' : 'ltr', placeholder, value: get('nb-' + id, '') });
-    const saved = el('span', { class: 'nb-saved', 'aria-live': 'polite' });
+    const saved = el('span', { class: 'st-msg', 'aria-live': 'polite' });
     input.addEventListener('change', () => {
       const v = input.value.trim(); put('nb-' + id, v);
       const builder = document.getElementById(id); if (builder) builder.value = v; // keep the website builder in sync
       saved.textContent = t('נשמר ✓', 'Saved ✓'); setTimeout(() => { saved.textContent = ''; }, 1800);
     });
-    return el('label', { class: 'nb-field' }, el('span', { text: label }), input, saved);
+    return el('label', { class: 'st-field' }, el('span', { text: label }), input, saved);
   }
 
   function notifyRow() {
     const supported = 'Notification' in window;
     const state = supported ? Notification.permission : 'unsupported';
-    const status = state === 'granted' ? t('פעיל ✓', 'On ✓') : state === 'denied' ? t('חסום בהגדרות הדפדפן', 'Blocked in browser settings') : !supported ? t('לא נתמך כאן', 'Not supported here') : '';
-    const hint = t('באייפון: קודם "הוסף למסך הבית" מתפריט השיתוף, ואז להפעיל מכאן.', 'On iPhone: first "Add to Home Screen" from the Share menu, then turn it on here.');
-    return el('div', { class: 'nb-row' }, el('div', {}, el('b', { text: t('התראות גם כשהאפליקציה ברקע', 'Notifications when the app is in the background') }), el('small', { text: status || hint })),
+    const status = state === 'granted' ? t('פעיל ✓', 'On ✓') : state === 'denied' ? t('חסום בהגדרות הדפדפן', 'Blocked in browser settings') : !supported ? t('באייפון: קודם "הוסף למסך הבית" מתפריט השיתוף', 'On iPhone: first "Add to Home Screen" from the Share menu') : t('קבל התראה גם כשהאפליקציה סגורה', 'Get alerts even when the app is closed');
+    return row('📲', t('התראות לטלפון / למחשב', 'Phone / desktop notifications'), status,
       state === 'default' ? el('button', { type: 'button', class: 'secondary', text: t('הפעל', 'Turn on'), onclick: async () => { try { await Notification.requestPermission(); } catch (_) {} render(); } }) : null);
   }
 
-  const go = view => () => document.querySelector('.nav-item[data-view="' + view + '"]')?.click();
+  function openDelete() {
+    window.showView?.('account');
+    setTimeout(() => { const box = document.getElementById('deleteAccountBox'); if (box) { box.classList.remove('hidden'); box.open = true; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 400);
+  }
 
-  // Account & security: who is signed in, plan, password reset email, sign out, delete account.
-  function accountGroup() {
-    const a = window.NovaBuildAuth, user = a?.getCurrentUser?.();
-    if (!user) return el('section', { class: 'nb-set-group' }, el('h4', { text: t('🔒 חשבון ואבטחה', '🔒 Account & security') }),
-      el('p', { text: t('התחבר כדי לנהל את החשבון.', 'Sign in to manage your account.') }));
-    const plan = a.getPlan?.() || 'free';
-    const msg = el('span', { class: 'nb-saved', 'aria-live': 'polite' });
+  function accountCard(user, plan) {
+    const name = user?.email || '';
+    return el('div', { class: 'st-card' },
+      el('span', { class: 'st-avatar', 'aria-hidden': 'true', text: user ? (name[0] || '•').toUpperCase() : '?' }),
+      el('div', {}, el('b', { dir: user ? 'ltr' : null, text: user ? name : t('לא מחובר', 'Not signed in') }),
+        el('small', {}, user ? t('החבילה שלך:', 'Your plan:') : t('התחבר כדי לשמור את העבודה שלך', 'Sign in to save your work'),
+          user ? el('span', { class: 'st-badge', text: plan === 'free' ? t('חינם', 'Free') : plan }) : null)),
+      el('button', { type: 'button', class: user ? 'secondary' : 'primary', text: user ? t('העסק שלי', 'My business') : t('התחברות', 'Sign in'), onclick: go('account') }));
+  }
+
+  function securityGroup(a, user, plan) {
+    if (!user) return null;
+    const msg = el('span', { class: 'st-msg', 'aria-live': 'polite' });
     const reset = async () => {
+      msg.style.color = ''; msg.textContent = t('שולח…', 'Sending…');
       try { const { error } = await a.getClient().auth.resetPasswordForEmail(user.email, { redirectTo: location.origin }); if (error) throw error; msg.textContent = t('שלחנו לך מייל להחלפת סיסמה ✓', 'We sent you a password reset email ✓'); }
       catch (_) { msg.style.color = '#ff8a8a'; msg.textContent = t('לא הצלחתי לשלוח. נסה שוב בעוד דקה.', 'Could not send. Try again in a minute.'); }
     };
-    return el('section', { class: 'nb-set-group' },
-      el('h4', { text: t('🔒 חשבון ואבטחה', '🔒 Account & security') }),
-      el('div', { class: 'nb-row' }, el('div', {}, el('b', { text: t('מחובר כ־', 'Signed in as') }), el('small', { dir: 'ltr', text: user.email || '' }))),
-      el('div', { class: 'nb-row' }, el('div', {}, el('b', { text: t('החבילה שלך', 'Your plan') }), el('small', { text: plan === 'free' ? t('חינם', 'Free') : plan })),
-        el('button', { type: 'button', class: 'secondary', text: t('חבילות', 'Plans'), onclick: go('pricing') })),
-      el('div', { class: 'nb-btns' },
-        el('button', { type: 'button', class: 'secondary', text: t('החלפת סיסמה', 'Change password'), onclick: reset }),
-        el('button', { type: 'button', class: 'secondary', text: t('התנתקות', 'Sign out'), onclick: () => document.getElementById('signOutButton')?.click() }),
-        el('button', { type: 'button', class: 'secondary', style: 'color:#ff8a8a', text: t('מחיקת חשבון', 'Delete account'), onclick: () => { const box = document.getElementById('deleteAccountBox'); if (box) { box.classList.remove('hidden'); box.open = true; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } })),
-      msg);
+    const box = groupBox(t('חשבון ואבטחה', 'ACCOUNT & SECURITY'), null,
+      row('💳', t('חבילות ומנוי', 'Plans & billing'), null, el('span', { class: 'st-val' }, plan === 'free' ? t('חינם', 'Free') : plan, ' ', chev()), go('pricing')),
+      row('🔑', t('החלפת סיסמה', 'Change password'), t('נשלח לך מייל עם קישור', "We'll email you a link"), chev(), reset),
+      row('🚪', t('התנתקות', 'Sign out'), null, chev(), () => document.getElementById('signOutButton')?.click()),
+      row('🗑️', t('מחיקת חשבון', 'Delete account'), t('סופי, מוחק את כל המידע', 'Permanent, deletes all your data'), chev(), openDelete, 'danger'));
+    box.append(msg);
+    return box;
   }
+
+  const link = (icon, title, href) => row(icon, title, null, el('span', { class: 'st-chev', 'aria-hidden': 'true', text: '↗' }), () => window.open(href, '_blank', 'noopener'));
 
   let box = null;
   function render() {
-    const next = el('div', { class: 'nb-set' },
-      el('section', { class: 'nb-set-group' },
-        el('h4', { text: t('🔔 התראות על לידים', '🔔 Lead alerts') }),
+    const a = window.NovaBuildAuth, user = a?.getCurrentUser?.() || null, plan = a?.getPlan?.() || 'free';
+    const langRow = row('🌐', t('שפה', 'Language'), t('נשמר במכשיר הזה', 'Saved on this device'), langSwitch);
+    const next = el('div', { class: 'st' },
+      accountCard(user, plan),
+      groupBox(t('כללי', 'GENERAL'), null, langRow),
+      el('section', { class: 'st-g' },
+        el('h4', { text: t('התראות על לידים', 'LEAD ALERTS') }),
         el('p', { text: t('כשמישהו משאיר פרטים באחד האתרים שלך.', 'When someone leaves their details on one of your websites.') }),
-        sw('popup', t('חלון קופץ באפליקציה', 'Pop-up inside the app')),
-        sw('sound', t('צליל הודעה', 'Notification sound')),
-        notifyRow(),
-        el('div', { class: 'nb-btns' },
-          el('button', { type: 'button', class: 'secondary', text: t('▶ השמע צליל', '▶ Play sound'), onclick: () => window.NovaBuildLeadAlerts?.chime() }),
-          el('button', { type: 'button', class: 'secondary', text: t('הצג ליד לדוגמה', 'Show a sample lead'), onclick: () => window.NovaBuildLeadAlerts?.test() }))),
-      el('section', { class: 'nb-set-group' },
-        el('h4', { text: t('🌐 ברירת מחדל לאתרים שלך', '🌐 Defaults for your websites') }),
-        el('p', { text: t('ייכנסו אוטומטית לכל אתר חדש שתבנה. אפשר לשנות גם בבונה האתרים.', 'Added automatically to every new website. You can also change them in the website builder.') }),
+        el('div', { class: 'st-list' },
+          sw('popup', '💬', t('חלון קופץ באפליקציה', 'Pop-up inside the app')),
+          sw('sound', '🔔', t('צליל הודעה', 'Notification sound')),
+          notifyRow(),
+          el('div', { class: 'st-btns' },
+            el('button', { type: 'button', class: 'secondary', text: t('▶ השמע צליל', '▶ Play sound'), onclick: () => window.NovaBuildLeadAlerts?.chime() }),
+            el('button', { type: 'button', class: 'secondary', text: t('הצג ליד לדוגמה', 'Show a sample lead'), onclick: () => window.NovaBuildLeadAlerts?.test() })))),
+      groupBox(t('ברירת מחדל לאתרים שלך', 'DEFAULTS FOR YOUR WEBSITES'), t('ייכנסו אוטומטית לכל אתר חדש שתבנה. אפשר לשנות גם בבונה האתרים.', 'Added automatically to every new website. You can also change them in the website builder.'),
         field('siteWhatsapp', t('מספר וואטסאפ', 'WhatsApp number'), '050-1234567', 'tel'),
         field('siteInstagram', t('אינסטגרם', 'Instagram'), '@my_business'),
         field('siteWaMessage', t('הודעה שתיפתח בוואטסאפ', 'WhatsApp opening message'), t('היי, אני מתעניין ב…', "Hi, I'm interested in…"))),
-      accountGroup(),
-      el('section', { class: 'nb-set-group' },
-        el('h4', { text: t('⚙️ קיצורי דרך', '⚙️ Shortcuts') }),
-        el('div', { class: 'nb-btns' },
-          el('button', { type: 'button', class: 'secondary', text: t('פרטי העסק', 'Business details'), onclick: go('profile') }),
-          el('button', { type: 'button', class: 'secondary', text: t('חיבור רשתות חברתיות', 'Social connections'), onclick: go('connections') }),
-          el('button', { type: 'button', class: 'secondary', text: t('האתרים שלי', 'My websites'), onclick: go('builder') }),
-          el('button', { type: 'button', class: 'secondary', text: t('הלידים שלי', 'My leads'), onclick: go('crm') }))));
+      securityGroup(a, user, plan),
+      groupBox(t('העסק והחיבורים', 'BUSINESS & CONNECTIONS'), null,
+        row('🏷️', t('פרטי העסק', 'Business details'), t('כל הבוטים משתמשים בהם', 'Every bot uses them'), chev(), go('profile')),
+        row('🔗', t('חיבור רשתות חברתיות', 'Social connections'), null, chev(), go('connections')),
+        row('🌐', t('האתרים שלי', 'My websites'), null, chev(), go('builder')),
+        row('👥', t('הלידים שלי', 'My leads'), null, chev(), go('crm'))),
+      groupBox(t('עזרה ופרטיות', 'HELP & PRIVACY'), null,
+        row('🤖', t('צוות הבוטים', 'Bots team'), t('חיפוש בוט או פעולה', 'Search a bot or an action'), chev(), () => window.NovaBuildBotsSearch?.open()),
+        row('❓', t('עזרה — בוט מדריך', 'Help — guide bot'), null, chev(), () => document.getElementById('nb-help-launcher')?.click()),
+        link('🔒', t('מדיניות פרטיות', 'Privacy policy'), '/privacy.html'),
+        link('📄', t('תנאי שימוש', 'Terms of use'), '/terms.html'),
+        link('♿', t('הצהרת נגישות', 'Accessibility statement'), '/accessibility.html'),
+        link('🧹', t('מחיקת נתונים', 'Data deletion'), '/data-deletion.html')),
+      groupBox(t('אודות', 'ABOUT'), null,
+        row('✨', 'NovaBuild AI', t('גרסה ', 'Version ') + version, null),
+        row('🔄', t('רענן לגרסה האחרונה', 'Reload the latest version'), t('אם משהו לא מתעדכן בטלפון', "If something doesn't update on your phone"), chev(), () => location.reload())));
     if (box) box.replaceWith(next); else host.append(next);
     box = next;
   }

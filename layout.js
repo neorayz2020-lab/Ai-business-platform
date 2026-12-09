@@ -37,8 +37,8 @@
   if (account && $('#view-profile')) {
     const s = section('🏷️ פרופיל העסק — כל הבוטים משתמשים בו', '🏷️ Business profile — every bot uses it', 'mergedProfile', true);
     moveBody('view-profile', s);
-    const settings = document.getElementById('appSettings');
-    (settings ? settings.after(s) : account.append(s));
+    const heading = account.querySelector('.page-heading'); // settings now have their own screen (settings.js)
+    (heading ? heading.after(s) : account.append(s));
     const plans = document.createElement('button');
     plans.type = 'button'; plans.className = 'secondary merged-plans'; plans.dataset.view = 'pricing';
     plans.textContent = t('₪ חבילות ומנוי', '₪ Plans & billing');

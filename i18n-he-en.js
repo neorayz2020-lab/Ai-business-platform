@@ -5,6 +5,8 @@ window.NOVABUILD_HE_EN = {
 "סטודיו תוכן": "Content studio",
 "העסק שלי": "My business",
 "לקוחות ולידים": "Leads & customers",
+"הגדרות": "Settings",
+"כל ההגדרות של האפליקציה במקום אחד.": "All of the app's settings in one place.",
 
 "ה-AI כותב ומעצב את האתר שלך…": "The AI is writing and designing your website\u2026",
 "טיוטה": "Draft",

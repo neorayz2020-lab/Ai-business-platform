@@ -48,6 +48,8 @@ jobs:
           node --check ad-strategist.js
           node --check home-dashboard.js
           node --check publish-site.js
+          node --check settings.js
+          node --check bots-search.js
           node --check worker.js
           test -s index.html
           test -s creative-studio.css
