@@ -17,7 +17,7 @@
   const saveNewPassword = document.getElementById('saveNewPasswordButton');
   const savePlanButton = document.getElementById('saveAgentPlan');
   const savePlanStatus = document.getElementById('saveAgentPlanStatus');
-  let client = null, currentUser = null, latestPlan = null, businessProfile = null, activeSubscription = null, passwordRecoveryMode = false;
+  let sessionChecked = false, client = null, currentUser = null, latestPlan = null, businessProfile = null, activeSubscription = null, passwordRecoveryMode = false;
   function setMessage(text, isError = false) { message.textContent = text; message.dataset.kind = isError ? 'error' : 'info'; }
   function setStatus(text) { status.textContent = text; }
   function setBusy(busy) { [signIn, signUp, signOut].forEach(button => { if (button) button.disabled = busy; }); }
@@ -86,6 +86,7 @@
       try { await Promise.all([loadBusinessProfile(), loadSubscription()]); }
       catch (profileError) { setMessage('התחברת, אך לא הצלחתי לטעון את נתוני החשבון: ' + (profileError.message || ''), true); }
     } else { businessProfile = null; activeSubscription = null; }
+    sessionChecked = true;
     refreshControls();
   }
   async function authenticate(mode) {
@@ -175,6 +176,8 @@
     isConfigured: () => Boolean(client),
     getClient: () => client,
     getCurrentUser: () => currentUser,
+    // True once the stored session was checked with Supabase (so the sign-in screen is not flashed at a signed-in owner).
+    isSessionChecked: () => sessionChecked,
     getSubscription: () => activeSubscription,
     getPlan: () => activeSubscription?.plan_key || 'free',
     isPro: () => Boolean(activeSubscription && activeSubscription.status === 'active' && (!activeSubscription.current_period_end || new Date(activeSubscription.current_period_end).getTime() > Date.now())),
