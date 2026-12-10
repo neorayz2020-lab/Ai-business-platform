@@ -395,8 +395,8 @@ body.gate-open{overflow:hidden!important}
 .media-library figcaption a,.media-library figcaption button{font-size:12px;font-weight:700;color:#5e49d3;background:none;border:0;padding:4px;text-decoration:none;cursor:pointer}
 .media-library .ml-delete{color:#b42318!important}
 /* Launch: screens that only show sample data stay out of the menu until they are connected to real data
-   (Online store: no payment provider yet; Ads Autopilot: no ad-account integration yet). Remove these lines to show them again. */
-.nav-item[data-view="store"],.nav-item[data-view="ads"]{display:none!important}
+   (Ads Autopilot: no ad-account integration yet). Online store is connected to Supabase (products, stock, orders) and is shown. */
+.nav-item[data-view="ads"]{display:none!important}
 
 /* Logo mark (gold nova star) instead of the letter N. Navy tile, same as the app icon. */
 .sidebar .brand-mark.brand-logo,.brand-mark.brand-logo,.welcome-gate .gate-mark.brand-logo,.gate-mark.brand-logo{display:inline-grid!important;place-items:center;background:radial-gradient(120% 120% at 30% 20%,#22396b,#14264a 60%,#0a1530)!important;box-shadow:0 8px 22px -8px rgba(201,164,92,.55)!important;color:transparent!important}
