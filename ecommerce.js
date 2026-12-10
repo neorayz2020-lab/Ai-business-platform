@@ -33,14 +33,24 @@
     if ($('storePublicLink')) {
       const host = $('storePublicLink'); host.replaceChildren();
       const link = document.createElement('a');
-      link.href = location.origin + '/storefront.html?slug=' + encodeURIComponent(store.slug);
-      link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'פתח תצוגת חנות';
+      const shopUrl = location.origin + '/shop/' + encodeURIComponent(store.slug);
+      link.href = shopUrl;
+      link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = shopUrl.replace(/^https?:\/\//, '') + ' ↗';
+      link.className = 'ecommerce-shop-link';
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button'; copyBtn.className = 'secondary ecommerce-copy-link'; copyBtn.textContent = 'העתק קישור לחנות';
+      copyBtn.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(shopUrl); copyBtn.textContent = 'הקישור הועתק ✓'; }
+        catch (_) { window.prompt('העתק את הקישור:', shopUrl); }
+        setTimeout(() => { copyBtn.textContent = 'העתק קישור לחנות'; }, 2500);
+      });
+      const label = document.createElement('strong'); label.textContent = 'הקישור לחנות שלך: ';
       const note = document.createElement('span');
       note.textContent = store.status === 'published' ? ' · קטלוג ציבורי פעיל; תשלום מקוון עדיין לא זמין.' : ' · העבר למפורסמת כדי לאפשר ללקוחות לצפות בקטלוג.';
       const download = document.createElement('button');
       download.type = 'button'; download.className = 'secondary ecommerce-download'; download.id = 'downloadStoreFile';
       download.textContent = 'הורד את החנות כקובץ אתר';
-      host.append(link, note, document.createElement('br'), download);
+      host.append(label, link, document.createElement('br'), copyBtn, note, document.createElement('br'), download);
     }
   }
   function renderProducts() {

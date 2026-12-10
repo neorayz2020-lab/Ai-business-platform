@@ -13,7 +13,7 @@ not_found_handling = "single-page-application"
 # The Worker runs only where it is needed: /s/<slug> (published sites) and /api/* (AI images/text).
 # Every other file (the app itself) is served straight from Cloudflare's static assets, which are free and unlimited.
 # With `true`, every app file counted toward the Workers Free daily request limit (100,000/day), which ~2,000 app opens would use up.
-run_worker_first = ["/s/*", "/api/*"]
+run_worker_first = ["/s/*", "/shop/*", "/api/*"]
 
 # Workers AI (Cloudflare's own image model) for the /api/ai-image route in worker.js. No API key needed:
 # the binding is authorised by the account the Worker is deployed to.

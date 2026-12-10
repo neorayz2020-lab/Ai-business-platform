@@ -73,6 +73,24 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/ai-image') return aiImage(request, env);
     if (url.pathname === '/api/ai-text') return aiText(request, env);
+    // Clean store link: /shop/<store-slug> shows the public storefront (storefront.html reads the slug from the path).
+    // <base href="/"> keeps the page's relative files (storefront.css, config.js, storefront.js) loading from the root.
+    const shop = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])\/?$/);
+    if (shop) {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return page(405, 'Method not allowed');
+      let res = await env.ASSETS.fetch(new Request(new URL('/storefront.html', url), { method: 'GET' }));
+      for (let i = 0; i < 3 && res.status >= 300 && res.status < 400 && res.headers.get('location'); i++)
+        res = await env.ASSETS.fetch(new Request(new URL(res.headers.get('location'), url), { method: 'GET' }));
+      if (!res.ok) return page(502, 'החנות לא זמינה כרגע');
+      const html = (await res.text()).replace(/<head([^>]*)>/i, '<head$1><base href="/">');
+      const headers = new Headers(res.headers);
+      headers.set('Content-Type', 'text/html; charset=utf-8'); headers.set('Cache-Control', 'no-cache'); headers.delete('Content-Length');
+      // Same security headers as the static app (_headers is not applied to Worker-built responses).
+      headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; upgrade-insecure-requests");
+      headers.set('X-Content-Type-Options', 'nosniff'); headers.set('X-Frame-Options', 'DENY'); headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+      headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+      return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers });
+    }
     const m = url.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])\/?$/);
     if (!m) return env.ASSETS.fetch(request);
     if (request.method !== 'GET' && request.method !== 'HEAD') return page(405, 'Method not allowed');
