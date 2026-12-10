@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="חנות אונליין שנבנתה עם NovaBuild AI">
+  <title>חנות אונליין</title>
+  <link rel="stylesheet" href="storefront.css?v=20261210-1">
+</head>
+<body>
+  <header class="sf-top"><a class="sf-brand" href="/">NovaBuild <span>AI</span></a><span>חנות אונליין</span></header>
+  <main class="sf-shell">
+    <section class="sf-hero"><p class="sf-eyebrow">ONLINE STORE</p><h1 id="storeName">טוען חנות…</h1><p id="storeDescription"></p></section>
+    <p id="storeMessage" class="sf-message" role="status" aria-live="polite"></p>
+    <section class="sf-layout">
+      <div class="sf-catalog"><div class="sf-section-head"><h2>המוצרים שלנו</h2><span id="productCount"></span></div><div id="productGrid" class="sf-grid"></div></div>
+      <aside class="sf-cart">
+        <h2>הסל שלי</h2><div id="cartItems" class="sf-cart-items"><p class="sf-muted">הסל ריק כרגע.</p></div>
+        <div class="sf-total"><span>סה״כ מוצרים</span><strong id="cartTotal">₪0.00</strong></div>
+        <p class="sf-note">ההזמנה נשלחת לחנות לאישור. תשלום מקוון עדיין לא זמין.</p>
+        <form id="checkoutForm" class="sf-checkout">
+          <label>שם מלא<input id="customerName" name="name" autocomplete="name" maxlength="160" required placeholder="השם שלך"></label>
+          <label>טלפון<input id="customerPhone" name="phone" autocomplete="tel" maxlength="40" required placeholder="מספר טלפון"></label>
+          <label>דוא״ל (לא חובה)<input id="customerEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com"></label>
+          <label>כתובת למשלוח / הערה<textarea id="customerAddress" name="address" rows="2" maxlength="1500" placeholder="כתובת או פרטים נוספים"></textarea></label>
+          <button id="submitOrder" class="sf-button" type="submit" disabled>שליחת הזמנה</button>
+        </form>
+        <p id="checkoutMessage" class="sf-message" role="status" aria-live="polite"></p>
+      </aside>
+    </section>
+    <footer class="sf-footer">נבנה באמצעות NovaBuild AI · הזמנות ממתינות לאישור העסק, ללא חיוב מקוון.</footer>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js?v=20261209-1"></script>
+  <script src="storefront.js?v=20261210-1"></script>
+</body>
+</html>
