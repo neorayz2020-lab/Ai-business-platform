@@ -46,6 +46,7 @@ window.NOVABUILD_HE_EN = {
 "תאר את העסק ומה אתה צריך: אתר, לוגו, פרסום או לידים. הבוט מבין, בונה ומציג לך תוצאה לפני שאתה מחליט.": "Describe your business and what you need: a website, logo, ads or leads. The bot understands, builds and shows you a result before you decide.",
 "אתר לעסק מקומי": "Website for a local business",
 "חנות אונליין": "Online store",
+"בניית חנות אונליין": "Online store builder",
 "לוגו ופוסט": "Logo & post",
 "איפה לפרסם": "Where to advertise",
 "בנה עם AI ✦": "Build with AI ✦",

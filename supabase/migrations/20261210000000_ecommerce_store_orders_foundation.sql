@@ -96,7 +96,7 @@ revoke insert, update, delete on public.ecommerce_order_items from authenticated
 grant select on public.ecommerce_orders, public.ecommerce_order_items to authenticated;
 
 create or replace function public.update_owned_store_order_status(p_order_id uuid, p_status text)
-returns jsonb language plpgsql security definer set search_path = public, pg_temp as $
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_order public.ecommerce_orders%rowtype;
 begin
   if auth.uid() is null then raise exception 'Sign in required' using errcode = '28000'; end if;
@@ -105,7 +105,7 @@ begin
     where id = p_order_id and owner_id = auth.uid() returning * into v_order;
   if not found then raise exception 'Order not found' using errcode = 'P0002'; end if;
   return jsonb_build_object('id',v_order.id,'status',v_order.status,'updated_at',v_order.updated_at);
-end; $;
+end; $$;
 revoke all on function public.update_owned_store_order_status(uuid,text) from public, anon;
 grant execute on function public.update_owned_store_order_status(uuid,text) to authenticated;
 
