@@ -121,6 +121,7 @@ declare
 begin
   if p_customer is null or jsonb_typeof(p_customer) <> 'object' then raise exception 'Invalid customer details' using errcode = '22023'; end if;
   if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then raise exception 'Cart must contain between 1 and 30 items' using errcode = '22023'; end if;
+  if (select count(*) from jsonb_array_elements(p_items)) <> (select count(distinct value->>'product_id') from jsonb_array_elements(p_items)) then raise exception 'Duplicate product lines are not allowed' using errcode = '22023'; end if;
   v_customer_name := left(trim(coalesce(p_customer->>'name','')),160);
   v_email := left(trim(coalesce(p_customer->>'email','')),254); v_phone := left(trim(coalesce(p_customer->>'phone','')),40);
   v_address := case when jsonb_typeof(p_customer->'address') = 'object' then p_customer->'address' else '{}'::jsonb end;
@@ -205,6 +206,7 @@ declare
 begin
   if p_customer is null or jsonb_typeof(p_customer) <> 'object' then raise exception 'Invalid customer details' using errcode = '22023'; end if;
   if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then raise exception 'Cart must contain between 1 and 30 items' using errcode = '22023'; end if;
+  if (select count(*) from jsonb_array_elements(p_items)) <> (select count(distinct value->>'product_id') from jsonb_array_elements(p_items)) then raise exception 'Duplicate product lines are not allowed' using errcode = '22023'; end if;
   v_customer_name := left(trim(coalesce(p_customer->>'name','')),160);
   v_email := left(trim(coalesce(p_customer->>'email','')),254); v_phone := left(trim(coalesce(p_customer->>'phone','')),40);
   v_address := case when jsonb_typeof(p_customer->'address') = 'object' then p_customer->'address' else '{}'::jsonb end;
