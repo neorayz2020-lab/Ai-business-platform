@@ -37,7 +37,10 @@
       link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'פתח תצוגת חנות';
       const note = document.createElement('span');
       note.textContent = store.status === 'published' ? ' · קטלוג ציבורי פעיל; תשלום מקוון עדיין לא זמין.' : ' · העבר למפורסמת כדי לאפשר ללקוחות לצפות בקטלוג.';
-      host.append(link, note);
+      const download = document.createElement('button');
+      download.type = 'button'; download.className = 'secondary ecommerce-download'; download.id = 'downloadStoreFile';
+      download.textContent = 'הורד את החנות כקובץ אתר';
+      host.append(link, note, document.createElement('br'), download);
     }
   }
   function renderProducts() {
@@ -59,12 +62,14 @@
   function renderOrders() {
     const tbody = $('orderRows');
     if (!tbody) return;
-    if (!orders.length) { tbody.innerHTML = '<tr><td colspan="6">אין הזמנות עדיין. תהליך הקנייה הציבורי והסליקה עדיין בבנייה.</td></tr>'; return; }
+    if (!orders.length) { tbody.innerHTML = '<tr><td colspan="6">אין הזמנות עדיין. כשלקוח ישלח הזמנה מהחנות הציבורית היא תופיע כאן.</td></tr>'; return; }
     const options = ['pending','confirmed','processing','shipped','completed','cancelled','refunded'];
     tbody.innerHTML = orders.map(o => {
       const items = orderItems.filter(item => item.order_id === o.id);
-      const detail = items.map(item => item.product_name+' × '+item.quantity).join(' · ');
-      return '<tr><td><strong>'+escapeHtml(o.order_number)+'</strong><small>'+escapeHtml(detail)+'</small></td><td>'+escapeHtml(o.customer_name)+'<small>'+escapeHtml(o.customer_phone||o.customer_email||'')+'</small></td><td>'+money(o.total,o.currency)+'</td><td><span class="tag">'+escapeHtml(statusText(o.payment_status))+'</span></td><td><select class="ecommerce-order-status" data-order-status="'+escapeHtml(o.id)+'" aria-label="סטטוס הזמנה">'+options.map(s=>'<option value="'+s+'" '+(o.status===s?'selected':'')+'>'+statusText(s)+'</option>').join('')+'</select></td><td>'+dateText(o.created_at)+'</td></tr>';
+      const detail = items.map(item => item.product_name+(item.variant?' ('+item.variant+')':'')+' × '+item.quantity).join(' · ');
+      const address = String(o.shipping_address?.text || '').trim(), note = String(o.customer_note || '').trim();
+      const contact = [o.customer_phone, o.customer_email].filter(Boolean).join(' · ');
+      return '<tr><td><strong>'+escapeHtml(o.order_number)+'</strong><small>'+escapeHtml(detail)+'</small>'+(o.coupon_code?'<small>קופון: '+escapeHtml(o.coupon_code)+'</small>':'')+'</td><td>'+escapeHtml(o.customer_name)+'<small>'+escapeHtml(contact)+'</small>'+(address?'<small>כתובת: '+escapeHtml(address)+'</small>':'')+(note?'<small>הערה: '+escapeHtml(note)+'</small>':'')+'</td><td>'+money(o.total,o.currency)+'</td><td><span class="tag">'+escapeHtml(statusText(o.payment_status))+'</span></td><td><select class="ecommerce-order-status" data-order-status="'+escapeHtml(o.id)+'" aria-label="סטטוס הזמנה">'+options.map(s=>'<option value="'+s+'" '+(o.status===s?'selected':'')+'>'+statusText(s)+'</option>').join('')+'</select></td><td>'+dateText(o.created_at)+'</td></tr>';
     }).join('');
   }
   async function loadDashboard() {
@@ -92,6 +97,36 @@
       setStatus('orderListStatus','לא הצלחנו לטעון הזמנות.',true);
     } finally { loading = false; }
   }
+  // Builds one self-contained HTML file of the public store. It stays live: products, stock and orders
+  // still come from NovaBuild through the public (publishable) key and the secure order function.
+  async function downloadStoreFile(button) {
+    if (!store?.slug) return;
+    button.disabled = true; setStatus('storeSettingsStatus','מכין את קובץ החנות…');
+    try {
+      const get = async path => { const r = await fetch(path + '?dl=' + Date.now(), {cache:'no-store'}); if (!r.ok) throw new Error(path); return r.text(); };
+      const [html, css, js] = await Promise.all([get('storefront.html'), get('storefront.css'), get('storefront.js')]);
+      const cfg = window.NOVABUILD_CONFIG || {};
+      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) throw new Error('config');
+      const safeJs = code => code.replace(/<\/script/gi, '<\\/script');
+      const boot = 'window.NOVABUILD_CONFIG=' + JSON.stringify({supabaseUrl:cfg.supabaseUrl, supabaseAnonKey:cfg.supabaseAnonKey}) + ';window.NB_STORE_SLUG=' + JSON.stringify(store.slug) + ';';
+      let out = html
+        .replace(/<link rel="stylesheet" href="storefront\.css[^"]*">/, () => '<style>\n' + css.replace(/<\/style/gi, '') + '\n</style>')
+        .replace(/<script src="config\.js[^"]*"><\/script>/, () => '<script>' + boot + '</script>')
+        .replace(/<script src="storefront\.js[^"]*"><\/script>/, () => '<script>\n' + safeJs(js) + '\n</script>')
+        .replace('<a class="sf-brand" href="/">', () => '<a class="sf-brand" href="' + escapeHtml(location.origin) + '/" target="_blank" rel="noopener">')
+        .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(store.name || 'חנות אונליין') + '</title>');
+      if (/storefront\.(css|js)|config\.js/.test(out.replace(/storefront\.html/g, ''))) throw new Error('inline');
+      const blob = new Blob([out], {type:'text/html;charset=utf-8'});
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = store.slug + '.html'; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setStatus('storeSettingsStatus', store.status === 'published'
+        ? 'קובץ החנות הורד. אפשר להעלות אותו לכל אחסון אתרים — המוצרים, המלאי וההזמנות ממשיכים להגיע ל-NovaBuild.'
+        : 'קובץ החנות הורד, אבל החנות עדיין בטיוטה. סמן אותה כמפורסמת כדי שלקוחות יראו מוצרים ויוכלו להזמין.');
+    } catch (_) { setStatus('storeSettingsStatus','לא הצלחנו להכין את קובץ החנות. נסה שוב.',true); }
+    finally { button.disabled = false; }
+  }
+  document.addEventListener('click', event => { const b = event.target.closest('#downloadStoreFile'); if (b) downloadStoreFile(b); });
   $('addProduct')?.addEventListener('click', () => {
     resetProductForm();
     $('productForm')?.classList.remove('hidden');
@@ -209,8 +244,8 @@
     const select=event.target.closest('[data-order-status]');
     if(!select) return;
     select.disabled=true;
-    try { await auth().updateEcommerceOrderStatus(select.dataset.orderStatus,select.value); setStatus('orderListStatus','סטטוס ההזמנה עודכן.'); }
-    catch(error) { setStatus('orderListStatus',error?.message||'עדכון סטטוס נכשל.',true); await loadDashboard(); }
+    try { await auth().updateEcommerceOrderStatus(select.dataset.orderStatus,select.value); setStatus('orderListStatus',['cancelled','refunded'].includes(select.value)?'ההזמנה עודכנה והמלאי של המוצרים הוחזר לחנות.':'סטטוס ההזמנה עודכן.'); await loadDashboard(); }
+    catch(error) { setStatus('orderListStatus',/reopened/i.test(String(error?.message))?'אי אפשר לפתוח מחדש הזמנה שבוטלה או הוחזרה. המלאי שלה כבר הוחזר לחנות.':(error?.message||'עדכון סטטוס נכשל.'),true); await loadDashboard(); }
     finally { select.disabled=false; }
   });
   document.addEventListener('click', event => {
