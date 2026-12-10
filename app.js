@@ -48,6 +48,8 @@ $('#quickPrompt').addEventListener('submit', event => {
   if (wantsWebsite) {
     const briefField = $('#siteBrief');
     if (briefField) briefField.value = prompt;
+    const storeRequest = /(?:\\bonline store\\b|\\bshop\\b|\\bstore\\b|\\bshopify\\b|\\be-?commerce\\b|חנות|תכשיט|מוצר|איקומרס|אי-?קומרס)/i.test(prompt);
+    if (storeRequest && $('#siteType')) { const storeOption = [...$('#siteType').options].find(o => o.value === 'Online store' || /online store|חנות אונליין/i.test(o.textContent)); if (storeOption) $('#siteType').value = storeOption.value; }
     showView('builder');
     $('#quickPromptText').value = '';
     const status = $('#aiWebsiteStatus');
@@ -323,7 +325,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
       const aiImages = ai && ai.images && typeof ai.images === 'object' ? ai.images : {};
       const safe = TH ? TH.safeImage : (u => /^https:\/\/[^\s'"()<>\\]+$/i.test(String(u || '')) ? String(u) : '');
       return window.NovaBuildLuxe.build({
-        lang, name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
+        lang, siteType: type, products: Array.isArray(ai?.products) ? ai.products.slice(0, 8) : [], name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
         colors: theme ? theme.v : palette, serif: theme ? theme.serif : '',
         eyebrow: text(ai?.eyebrow, t('פתרונות בהתאמה אישית','Thoughtfully tailored')),
         headline: text(ai?.headline, headline || t('פתרונות מקצועיים שמקדמים את העסק שלך','Professional solutions that move your business forward')),
