@@ -324,7 +324,20 @@
             <p class="fine-print" id="productListStatus" role="status"></p>
           </div>
           <div class="panel">
-            <div class="section-heading"><div><h3>הזמנות</h3><p class="muted">הזמנות חדשות יופיעו כאן אחרי חיבור תהליך הקנייה. אין סליקה פעילה כרגע.</p></div><button class="secondary" type="button" id="refreshOrders">רענן הזמנות</button></div>
+            <div class="section-heading"><div><h3>קופונים והנחות</h3><p class="muted">הנחות נבדקות בשרת ומחושבות לפי מחירי המוצרים השמורים.</p></div></div>
+            <form id="couponForm" class="ecommerce-product-form">
+              <label>קוד קופון<input id="couponCode" maxlength="32" required placeholder="WELCOME10"></label>
+              <label>סוג הנחה<select id="couponType"><option value="percent">אחוזים (%)</option><option value="fixed">סכום קבוע</option></select></label>
+              <label>ערך ההנחה<input id="couponValue" type="number" min="0.01" step="0.01" required></label>
+              <label>מינימום להזמנה<input id="couponMin" type="number" min="0" step="0.01" value="0"></label>
+              <label>מקסימום שימושים (ריק = ללא הגבלה)<input id="couponMax" type="number" min="1" step="1" placeholder="ללא הגבלה"></label>
+              <label>תוקף עד (לא חובה)<input id="couponExpires" type="datetime-local"></label>
+              <div class="ecommerce-settings-actions ecommerce-wide"><button class="primary" type="submit" id="saveCouponButton">צור קופון</button><span id="couponStatus" class="auth-message" role="status"></span></div>
+            </form>
+            <div class="table-wrap"><table><thead><tr><th>קוד</th><th>הנחה</th><th>שימושים</th><th>מצב</th><th>פעולות</th></tr></thead><tbody id="couponRows"><tr><td colspan="5">טוען קופונים…</td></tr></tbody></table></div>
+          </div>
+          <div class="panel">
+            <div class="section-heading"><div><h3>הזמנות</h3><p class="muted">הזמנות שנשלחו מהקטלוג הציבורי יופיעו כאן. תשלום מקוון עדיין לא פעיל.</p></div><button class="secondary" type="button" id="refreshOrders">רענן הזמנות</button></div>
             <div class="table-wrap"><table><thead><tr><th>מספר</th><th>לקוח</th><th>סכום</th><th>תשלום</th><th>סטטוס</th><th>נוצרה</th></tr></thead><tbody id="orderRows"><tr><td colspan="6">טוען הזמנות…</td></tr></tbody></table></div>
             <p class="fine-print" id="orderListStatus" role="status"></p>
           </div>
