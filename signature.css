@@ -206,3 +206,21 @@ html body .welcome-gate .gate-msg{font-size:var(--nb-fs-sm)!important}
   html body .welcome-gate .gate-points{order:6;margin-top:20px!important}
 }
 @media (max-width:380px){html body .welcome-gate .gate-actions{grid-template-columns:1fr!important}}
+
+/* Website editor bar (editor-bar.js): device switch + honest publish status above the preview. */
+.nb-editor-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--nb-s3);margin:var(--nb-s3) 0}
+.nb-seg{display:inline-flex;padding:4px;gap:4px;border-radius:var(--nb-r);background:var(--nb-bg-2);border:1px solid var(--nb-line)}
+.nb-seg button{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 12px;border:0;border-radius:10px;background:transparent;color:var(--nb-muted);font:600 var(--nb-fs-sm) var(--nb-font);cursor:pointer}
+.nb-seg button.on{background:var(--nb-surface-3);color:var(--nb-text);box-shadow:inset 0 0 0 1px var(--nb-line-strong)}
+.nb-seg button.on .nb-ico{color:var(--nb-accent)}
+.nb-status{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--nb-fs-sm);color:var(--nb-text-2)}
+.nb-status i{width:8px;height:8px;border-radius:50%;background:var(--nb-faint)}
+.nb-status[data-kind="draft"] i{background:var(--nb-warn)}
+.nb-status[data-kind="live"] i{background:var(--nb-ok)}
+.nb-status[data-kind="changed"] i{background:var(--nb-accent)}
+.nb-status a{color:var(--nb-accent);font-weight:600;text-decoration:none}
+.nb-preview-stage{position:relative;width:100%;overflow:hidden;display:flex;justify-content:center;align-items:flex-start;border-radius:var(--nb-r);background:var(--nb-bg-2);border:1px solid var(--nb-line)}
+html body .nb-preview-stage .preview-frame-wrap{flex:none;height:auto!important;min-height:0!important;max-width:none!important;margin:0!important;border-radius:0!important;transition:width var(--nb-med) var(--nb-ease)}
+html body .nb-preview-stage #sitePreview{width:100%!important;display:block;border:0;background:#fff}
+.nb-preview-stage[data-device="phone"] .preview-frame-wrap,.nb-preview-stage[data-device="tablet"] .preview-frame-wrap{border-inline:1px solid var(--nb-line-strong)}
+@media (max-width:520px){.nb-seg button span{display:none}.nb-seg button{padding:6px 14px}}
