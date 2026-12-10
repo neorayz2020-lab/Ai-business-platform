@@ -29,8 +29,7 @@ create table if not exists public.ecommerce_products (
   is_active boolean not null default true,
   is_featured boolean not null default false,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique(store_id, sku)
+  updated_at timestamptz not null default now()
 );
 create table if not exists public.ecommerce_orders (
   id uuid primary key default gen_random_uuid(),
@@ -65,6 +64,7 @@ create table if not exists public.ecommerce_order_items (
   line_total numeric(12,2) not null check (line_total >= 0),
   created_at timestamptz not null default now()
 );
+create unique index if not exists ecommerce_products_store_sku_unique on public.ecommerce_products(store_id, sku) where sku <> '';
 create index if not exists ecommerce_stores_owner_idx on public.ecommerce_stores(owner_id);
 create index if not exists ecommerce_products_store_active_idx on public.ecommerce_products(store_id, is_active);
 create index if not exists ecommerce_orders_owner_created_idx on public.ecommerce_orders(owner_id, created_at desc);
