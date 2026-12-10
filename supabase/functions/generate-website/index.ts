@@ -327,62 +327,83 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   // An online store must come back with its product drafts (the store bot saves them); otherwise models may skip the optional field.
   if (/online store/i.test(siteType)) (schema.required as string[]).push("products");
 
-  // Prefer Claude for premium site direction when an Anthropic API key is configured.
-  // Gemini remains as a fallback so existing deployments continue to work unchanged.
-  if (anthropicKey) {
-    try {
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": anthropicKey,
-          "anthropic-version": "2023-06-01"
-        },
-        signal: AbortSignal.timeout(28000),
-        body: JSON.stringify({
-          model: "claude-sonnet-5-5",
-          max_tokens: 6000,
-          system: "You are a world-class website creative director and UX designer. Return only a valid JSON object matching the user's requested schema. Do not include markdown fences or commentary.",
-          messages: [{ role: "user", content: prompt }]
-        })
-      });
-      if (response.ok) {
-        const data = await response.json();
-        const raw = data?.content?.filter((part: {type?:string}) => part.type === "text").map((part: {text?:string}) => part.text || "").join("").trim();
-        if (!raw) console.warn("Claude website generator returned an empty response.");
-        else {
-          let website: any;
-          try { website = JSON.parse(raw.replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "")); }
-          catch { website = null; }
-          if (website && Array.isArray(website.sections) && website.sections.length === 3 && Array.isArray(website.benefits) && website.benefits.length === 3 && Array.isArray(website.processSteps) && website.processSteps.length === 3 && Array.isArray(website.faqs) && website.faqs.length === 4) {
-            const requestedStyle = ["luxury","editorial","minimal","corporate","architectural"].includes(siteStyle) ? siteStyle : "";
-            if (requestedStyle) website.designStyle = requestedStyle;
-            if (!["luxury","editorial","minimal","corporate","architectural"].includes(website.designStyle)) website.designStyle = "editorial";
-            if (!["midnight","atelier","blueprint","forest","graphite"].includes(website.palette)) website.palette = "atelier";
-            if (!["split","centered","editorial"].includes(website.layout)) website.layout = "split";
-            cleanExtras(website);
-            return json({ website, model: "claude-sonnet-5-5" });
-          }
-          console.warn("Claude returned an invalid or incomplete website plan; trying Gemini fallback.");
-        }
-      } else {
-        console.warn("Claude website generation failed with status", response.status, (await response.text()).slice(0,250));
-      }
-    } catch (error) {
-      console.warn("Claude website generation request failed; trying Gemini fallback.", error);
-    }
-  }
-
-  if (!apiKey && !hasCloudflareAi()) return json({ error: "Claude לא החזיר אתר תקין ו-Gemini לא מוגדר. הגדר gemini_api_key ב-Supabase Edge Function Secrets כדי לאפשר גיבוי.", code: "AI_PROVIDER_UNAVAILABLE" }, 503);
-
-  // Each model gets its own time budget; a slow or failed model no longer ends the whole request.
-  // Claude was already tried above, so only Cloudflare Workers AI is added here as the last backup.
-  // Speed matters more than order: phones drop a request that stays open ~50 s. So the three Gemini models run
-  // IN PARALLEL and the first valid plan wins (the others are cancelled). Only if all fail does the no-key Cloudflare Workers AI backup run.
-  const timeouts: Record<string, number> = { "gemini-3.8-flash": 32000, "gemini-3.5-flash-lite": 32000, "gemini-3.1-flash-lite": 32000, [CF_BACKUP_MODEL]: 20000, [WORKER_BACKUP_MODEL]: 25000 };
+  // ---- Generation inside a fixed time budget ------------------------------------------------------------
+  // Phones drop a request that stays open ~50 s, so the whole generation must finish within TOTAL_BUDGET_MS.
+  // Claude (when ANTHROPIC_API_KEY is set) starts first because it writes the best sites. If it has not answered
+  // after HEDGE_AFTER_MS, the Gemini models start in parallel and the first VALID plan wins (the others are
+  // cancelled). So Gemini is only spent when Claude is slow or fails. Every answer passes the same validation.
+  const startedAt = Date.now();
+  const TOTAL_BUDGET_MS = 46000;
+  const HEDGE_AFTER_MS = 15000;
+  const remaining = () => Math.max(0, TOTAL_BUDGET_MS - (Date.now() - startedAt));
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const isStore = /online store/i.test(siteType);
+  // Model name can be changed with the Supabase secret CLAUDE_SITE_MODEL without a code change.
+  const claudeSiteModel = Deno.env.get("CLAUDE_SITE_MODEL") || "claude-sonnet-5-5";
+  const STYLES = ["luxury","editorial","minimal","corporate","architectural"];
+  const PALETTES = ["midnight","atelier","blueprint","forest","graphite"];
+  const LAYOUTS = ["split","centered","editorial"];
   let lastStatus = 503;
-  const tryModel = async (modelName: string, cancel?: AbortSignal) => {
-    const signals = [AbortSignal.timeout(timeouts[modelName] || 30000), ...(cancel ? [cancel] : [])];
+
+  // One validation for every provider, so an incomplete plan is never returned to the app.
+  // requireProducts: the main engines must return product drafts for a store; the emergency backups may not
+  // (the store bot then writes the products in a separate step).
+  const finalize = (website: any, modelName: string, requireProducts: boolean) => {
+    if (!website || typeof website !== "object") throw new Error("invalid");
+    if (!Array.isArray(website.sections) || website.sections.length !== 3 || !Array.isArray(website.benefits) || website.benefits.length !== 3 || !Array.isArray(website.processSteps) || website.processSteps.length !== 3 || !Array.isArray(website.faqs) || website.faqs.length !== 4) throw new Error("incomplete");
+    if (typeof website.headline !== "string" || !website.headline.trim()) throw new Error("no-headline");
+    if (isStore && requireProducts && !(Array.isArray(website.products) && website.products.some((p: any) => typeof p?.name === "string" && p.name.trim()))) throw new Error("no-products");
+    const requestedStyle = STYLES.includes(siteStyle) ? siteStyle : "";
+    if (requestedStyle) website.designStyle = requestedStyle;
+    if (!STYLES.includes(website.designStyle)) website.designStyle = "editorial";
+    if (!PALETTES.includes(website.palette)) website.palette = "atelier";
+    if (!LAYOUTS.includes(website.layout)) website.layout = "split";
+    cleanExtras(website);
+    return { website, model: modelName };
+  };
+
+  const tryClaude = async (signal: AbortSignal) => {
+    let response: Response;
+    try {
+      response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": anthropicKey || "", "anthropic-version": "2023-06-01" },
+        signal,
+        body: JSON.stringify({
+          model: claudeSiteModel,
+          max_tokens: 6000,
+          // The schema is now sent to Claude too (before, Claude had to guess the field names).
+          system: "You are a world-class website creative director and UX designer. Return ONLY one valid JSON object matching this JSON schema: " + JSON.stringify(schema) + ". No markdown fences, no commentary.",
+          messages: [{ role: "user", content: prompt }],
+        }),
+      });
+    } catch (error) {
+      if (!signal.aborted || remaining() <= 0) console.warn("Claude website request failed or timed out", String(error).slice(0, 160));
+      throw error;
+    }
+    if (!response.ok) {
+      lastStatus = response.status;
+      console.warn("Claude website generation failed with status", response.status, (await response.text()).slice(0, 250));
+      throw new Error("claude status " + response.status);
+    }
+    const data = await response.json();
+    let raw = (data?.content || []).filter((b: any) => b?.type === "text").map((b: any) => b.text || "").join("").trim();
+    const s = raw.indexOf("{"), e = raw.lastIndexOf("}");
+    if (s >= 0 && e > s) raw = raw.slice(s, e + 1);
+    let website: any;
+    try { website = JSON.parse(raw); } catch { console.warn("Claude returned invalid JSON"); throw new Error("json"); }
+    try {
+      const out = finalize(website, claudeSiteModel, true);
+      logAiProvider("claude");
+      return out;
+    } catch (error) { console.warn("Claude returned an incomplete plan", String(error)); throw error; }
+  };
+
+  const timeouts: Record<string, number> = { "gemini-3.8-flash": 32000, "gemini-3.5-flash-lite": 32000, "gemini-3.1-flash-lite": 32000, [CF_BACKUP_MODEL]: 20000, [WORKER_BACKUP_MODEL]: 25000 };
+  const tryModel = async (modelName: string, cancel: AbortSignal | undefined, requireProducts: boolean) => {
+    const budget = Math.min(timeouts[modelName] || 30000, remaining());
+    if (budget < 3000) throw new Error("no time left");
+    const signals = [AbortSignal.timeout(budget), ...(cancel ? [cancel] : [])];
     let response: Response;
     try {
       response = await modelFetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent", {
@@ -409,37 +430,49 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     if (!raw) { lastStatus = 502; console.warn("Website model returned no content", modelName); throw new Error("empty"); }
     let website: any;
     try { website = JSON.parse(raw); } catch { lastStatus = 502; console.warn("Website model returned invalid JSON", modelName); throw new Error("json"); }
-    if (!Array.isArray(website.sections) || website.sections.length !== 3 || !Array.isArray(website.benefits) || website.benefits.length !== 3 || !Array.isArray(website.processSteps) || website.processSteps.length !== 3 || !Array.isArray(website.faqs) || website.faqs.length !== 4) {
-      lastStatus = 502; console.warn("Website model returned an incomplete plan", modelName); throw new Error("incomplete");
-    }
-    const requestedStyle = ["luxury","editorial","minimal","corporate","architectural"].includes(siteStyle) ? siteStyle : "";
-    if (requestedStyle) website.designStyle = requestedStyle;
-    if (!["luxury","editorial","minimal","corporate","architectural"].includes(website.designStyle)) website.designStyle = "editorial";
-    if (!["midnight","atelier","blueprint","forest","graphite"].includes(website.palette)) website.palette = "atelier";
-    if (!["split","centered","editorial"].includes(website.layout)) website.layout = "split";
-    cleanExtras(website);
-    return { website, model: modelName };
+    try { return finalize(website, modelName, requireProducts); }
+    catch (error) { lastStatus = 502; console.warn("Website model returned an incomplete plan", modelName, String(error)); throw error; }
   };
+
+  const claudeCtl = new AbortController();
+  const claudeP: Promise<{ website: any; model: string }> = anthropicKey
+    ? tryClaude(AbortSignal.any([claudeCtl.signal, AbortSignal.timeout(TOTAL_BUDGET_MS - 2000)]))
+    : Promise.reject(new Error("claude not configured"));
+  claudeP.catch(() => { /* handled below */ });
   try {
-    if (apiKey) {
+    // 1. Claude alone for the first HEDGE_AFTER_MS.
+    if (anthropicKey) {
+      const early: any = await Promise.race([
+        claudeP.then((won) => ({ won }), () => ({ failed: true })),
+        sleep(HEDGE_AFTER_MS).then(() => ({ slow: true })),
+      ]);
+      if (early.won) return json(early.won);
+    }
+    // 2. Claude still running (or failed): Gemini models join; the first valid plan wins.
+    if (apiKey && remaining() > 5000) {
       const race = new AbortController();
       try {
-        const won = await Promise.any(["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"].map((m) => tryModel(m, race.signal)));
-        race.abort();
+        const won = await Promise.any([claudeP, ...["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"].map((m) => tryModel(m, race.signal, true))]);
+        race.abort(); claudeCtl.abort();
         return json(won);
-      } catch (_) { /* every Gemini model failed: continue with the backups */ }
+      } catch (_) { race.abort(); /* every main model failed: continue with the backups */ }
+    } else if (anthropicKey) {
+      try { return json(await claudeP); } catch (_) { /* continue with the backups */ }
     }
-    // Try every configured backup before the no-key Worker fallback. Claude was previously configured but never reached here.
-    for (const modelName of [...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []), ...(hasClaudeKey() ? [CLAUDE_BACKUP_MODEL] : []), WORKER_BACKUP_MODEL]) {
-      try { return json(await tryModel(modelName)); } catch (_) { /* next */ }
-      if (![404,429,500,502,503,504].includes(lastStatus)) break;
+    claudeCtl.abort();
+    // 3. Emergency backups, only while time is left: Cloudflare API, Claude Haiku, then the no-key Worker route.
+    for (const modelName of [...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []), ...(hasClaudeKey() && claudeSiteModel !== CLAUDE_BACKUP_MODEL ? [CLAUDE_BACKUP_MODEL] : []), WORKER_BACKUP_MODEL]) {
+      if (remaining() < 4000) break;
+      // Each backup is a different provider, so any error (including Anthropic's 529 "overloaded") moves on to the next one.
+      try { return json(await tryModel(modelName, undefined, false)); } catch (_) { /* next */ }
     }
     const quota = lastStatus === 429;
     return json({
-      error: quota ? "מכסת Gemini מלאה כרגע. בדוק את מכסת השימוש או נסה שוב מאוחר יותר." : "מנוע ה-AI אינו זמין כרגע. נסה שוב בעוד דקה.",
+      error: quota ? "מכסת מנועי ה-AI מלאה כרגע. נסה שוב מאוחר יותר." : "מנוע ה-AI אינו זמין כרגע. נסה שוב בעוד דקה.",
       code: quota ? "AI_RATE_LIMIT" : "AI_PROVIDER_UNAVAILABLE"
     }, quota ? 429 : 503, quota ? { "Retry-After": "60" } : {});
   } catch (error) {
+    claudeCtl.abort();
     console.error("Premium website generation failed", error);
     return json({ error: "לא ניתן ליצור את האתר כרגע. נסה שוב בעוד כמה דקות.", code: "AI_CONNECTION_ERROR" }, 502);
   }
