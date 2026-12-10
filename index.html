@@ -34,7 +34,7 @@
   <link rel="stylesheet" href="theme-pro.css?v=20261209-1">
   <link rel="stylesheet" href="motion.css?v=20261209-1">
   <link rel="stylesheet" href="app-plus.css?v=20261210-1">
-  <link rel="stylesheet" href="ecommerce.css?v=20261210-3">
+  <link rel="stylesheet" href="ecommerce.css?v=20261210-4">
 </head>
 <body>
   <!-- Opening screen: the NovaBuild mark draws itself, glows, then fades into the sign-in screen (splash.js removes it). -->
@@ -216,7 +216,7 @@
             <div class="panel builder-form">
               <div class="builder-step"><span>01</span><div><strong>Tell us about your business</strong><p class="muted">A few details help shape the first draft.</p></div></div>
               <label for="siteName">Business or project name</label><input id="siteName" placeholder="e.g. Northstar Fitness" maxlength="80">
-              <label for="siteType">איזה סוג אתר העסק צריך?</label><select id="siteType"><option>Business website</option><option>Online store</option><option>Portfolio</option><option>Landing page</option><option>Web application</option></select>
+              <label for="siteType">איזה סוג אתר העסק צריך?</label><select id="siteType"><option value="Business website">Business website</option><option value="Online store">Online store</option><option value="Portfolio">Portfolio</option><option value="Landing page">Landing page</option><option value="Web application">Web application</option></select>
               <label for="siteStyle">שפה עיצובית מועדפת</label><select id="siteStyle"><option value="ai">תן ל־AI לבחור לפי העסק</option><option value="luxury">יוקרתי ומדויק</option><option value="editorial">מגזיני ואלגנטי</option><option value="minimal">מינימליסטי ונקי</option><option value="corporate">עסקי וטכנולוגי</option><option value="architectural">אדריכלי ופרימיום</option></select>
               <label for="siteTheme">סגנון עיצוב לפי תחום העיסוק</label><select id="siteTheme"><option value="" selected>התאמה אוטומטית לתחום העסק (מומלץ)</option><option value="nova-lavender">Nova Lavender · סגול מודרני ונקי</option><option value="aurora">אורורה · מודרני כהה (טכנולוגיה ושירותים)</option><option value="sunrise">זריחה · מודרני חם (עסקים מקומיים)</option><option value="mint">מנטה · מודרני רענן (חנויות ומוצרים)</option><option value="bronze">ברונזה · יופי וטיפוח</option><option value="noir">נואר וזהב · משפט ופיננסים</option><option value="sage">מרווה · בריאות ושלווה</option><option value="blush">בלאש · אופנה וחתונות</option><option value="ink">דיו · טכנולוגיה וייעוץ</option><option value="terracotta">טרקוטה · אוכל ועיצוב</option><option value="emerald">אמרלד · נדל״ן ואדריכלות</option><option value="copper">נחושת · כושר וספורט</option></select>
               <label for="siteImage">תמונה ראשית משלך (אופציונלי, קישור https)</label><input id="siteImage" type="url" placeholder="https://…/photo.jpg" maxlength="600"><label for="siteImageAbout">תמונה לאזור "אודות" (אופציונלי, קישור https)</label><input id="siteImageAbout" type="url" placeholder="https://…/about.jpg" maxlength="600"><label for="siteImageAmbience">תמונת רקע לקריאה לפעולה (אופציונלי, קישור https)</label><input id="siteImageAmbience" type="url" placeholder="https://…/background.jpg" maxlength="600"><input id="siteGallery" type="hidden" value="[]"><p class="fine-print">טיפ: אפשר להעלות תמונות מהטלפון דרך אזור התמונות שמתחת לבונה האתר. אחרי שינוי, לחצו "פרסם עכשיו" באותה כתובת כדי לעדכן את האתר החי.</p>
@@ -504,7 +504,7 @@
   <script src="app.js?v=20261210-3"></script>
   <script src="supabase-auth.js?v=20261210-4"></script>
   <script src="ecommerce.js?v=20261210-8"></script>
-  <script src="store-ai.js?v=20261210-1"></script>
+  <script src="store-ai.js?v=20261210-2"></script>
   <script src="site-analytics.js?v=20261210-1"></script>
   <script src="agents.js?v=20261209-1"></script>
   <script src="i18n-he-en.js?v=20261209-1"></script>
@@ -525,7 +525,7 @@
   <script src="media-library.js?v=20261209-1"></script>
   <script src="system-check.js?v=20261209-1"></script><script src="account-delete.js?v=20261209-1"></script><script src="admin.js?v=20261209-1"></script>
   <script src="social-benchmarks.js?v=20261209-1"></script>
-  <script src="lead-alerts.js?v=20261209-1"></script><script src="settings.js?v=20261209-2"></script><script src="bots-search.js?v=20261209-1"></script>
+  <script src="lead-alerts.js?v=20261209-1"></script><script src="settings.js?v=20261209-2"></script><script src="bots-search.js?v=20261210-1"></script>
   <script src="layout.js?v=20261209-1"></script>
 </body>
 </html>
