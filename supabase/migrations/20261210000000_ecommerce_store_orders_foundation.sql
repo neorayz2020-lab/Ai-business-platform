@@ -83,9 +83,28 @@ create policy "store owner manages own products" on public.ecommerce_products fo
 drop policy if exists "public can view active products in published stores" on public.ecommerce_products;
 create policy "public can view active products in published stores" on public.ecommerce_products for select to anon, authenticated using (is_active = true and exists (select 1 from public.ecommerce_stores s where s.id = store_id and s.status = 'published'));
 drop policy if exists "store owner can view and manage own orders" on public.ecommerce_orders;
-create policy "store owner can view and manage own orders" on public.ecommerce_orders for all to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+drop policy if exists "store owner can view own orders" on public.ecommerce_orders;
+create policy "store owner can view own orders" on public.ecommerce_orders for select to authenticated using (owner_id = auth.uid());
 drop policy if exists "store owner can view and manage own order items" on public.ecommerce_order_items;
-create policy "store owner can view and manage own order items" on public.ecommerce_order_items for all to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid() and exists (select 1 from public.ecommerce_orders o where o.id = order_id and o.owner_id = auth.uid()));
+drop policy if exists "store owner can view own order items" on public.ecommerce_order_items;
+create policy "store owner can view own order items" on public.ecommerce_order_items for select to authenticated using (owner_id = auth.uid());
+revoke insert, update, delete on public.ecommerce_orders from authenticated;
+revoke insert, update, delete on public.ecommerce_order_items from authenticated;
+grant select on public.ecommerce_orders, public.ecommerce_order_items to authenticated;
+
+create or replace function public.update_owned_store_order_status(p_order_id uuid, p_status text)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $
+declare v_order public.ecommerce_orders%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Sign in required' using errcode = '28000'; end if;
+  if p_status not in ('pending','confirmed','processing','shipped','completed','cancelled','refunded') then raise exception 'Invalid order status' using errcode = '22023'; end if;
+  update public.ecommerce_orders set status = p_status, updated_at = now()
+    where id = p_order_id and owner_id = auth.uid() returning * into v_order;
+  if not found then raise exception 'Order not found' using errcode = 'P0002'; end if;
+  return jsonb_build_object('id',v_order.id,'status',v_order.status,'updated_at',v_order.updated_at);
+end; $;
+revoke all on function public.update_owned_store_order_status(uuid,text) from public;
+grant execute on function public.update_owned_store_order_status(uuid,text) to authenticated;
 
 -- Public checkout creates a pending order only. Server prices come from the DB; it never marks an order paid.
 create or replace function public.create_public_store_order(p_store_slug text, p_customer jsonb, p_items jsonb, p_shipping numeric default 0, p_customer_note text default '')
@@ -132,5 +151,6 @@ end; $$;
 revoke all on function public.create_public_store_order(text,jsonb,jsonb,numeric,text) from public;
 grant execute on function public.create_public_store_order(text,jsonb,jsonb,numeric,text) to anon, authenticated;
 grant select on public.ecommerce_stores, public.ecommerce_products to anon, authenticated;
-grant select, insert, update, delete on public.ecommerce_stores, public.ecommerce_products, public.ecommerce_orders, public.ecommerce_order_items to authenticated;
+grant select, insert, update, delete on public.ecommerce_stores, public.ecommerce_products to authenticated;
+grant select on public.ecommerce_orders, public.ecommerce_order_items to authenticated;
 revoke all on public.ecommerce_orders, public.ecommerce_order_items from anon;
