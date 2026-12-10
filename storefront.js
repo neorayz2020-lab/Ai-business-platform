@@ -8,7 +8,7 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const mark = code => ({ILS:'₪',USD:'$',EUR:'€',GBP:'£'}[code] || code || '₪');
   const money = value => mark(store?.currency) + Number(value || 0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const say = (id,text,error=false) => { const n=$(id); if(n){n.textContent=text||'';n.dataset.kind=error?'error':'info';} };
+  const say = (id,text,error=false) => { const n=$(id); if(n){n.textContent=text||'';n.dataset.kind=error?'error':'info';n.classList.toggle('sf-success',id==='checkoutMessage'&&!error&&String(text||'').startsWith('ההזמנה נקלטה!'));} };
   function renderProducts() {
     $('productCount').textContent=products.length+' מוצרים';
     const grid=$('productGrid');
@@ -78,7 +78,7 @@
       if(error)throw error;
       cart.clear();renderCart();$('checkoutForm').reset();
       say('checkoutMessage','ההזמנה נקלטה! מספר הזמנה: '+data.order_number+'. '+(Number(data.discount)>0?'הנחה: '+money(data.discount)+'. ':'')+'סך הכול כולל משלוח: '+money(data.total)+'. ההזמנה ממתינה לאישור העסק; לא בוצע חיוב.');
-      $('checkoutMessage').classList.add('sf-success');
+
     }catch(error){say('checkoutMessage',error?.message||'לא הצלחנו לשלוח את ההזמנה. בדוק מלאי ונסה שוב.',true);}
     finally{busy=false;$('submitOrder').disabled=cart.size===0;$('submitOrder').textContent='שליחת הזמנה';}
   });
