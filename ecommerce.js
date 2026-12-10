@@ -74,6 +74,7 @@
     $('storeFreeShipping').value = Number(store.free_shipping_threshold || 0);
     $('storeReturnPolicy').value = store.return_policy || '';
     if ($('storeCategorySelect')) $('storeCategorySelect').value = store.category || '';
+    if ($('storeWhatsapp')) $('storeWhatsapp').value = /^972\d+$/.test(store.whatsapp || '') ? '0' + store.whatsapp.slice(3) : (store.whatsapp || '');
     applyAttrHint();
     const badge = $('storeStatusBadge');
     if (badge) { badge.textContent = statusText(store.status); badge.className = 'tag ' + (store.status === 'published' ? 'green-tag' : ''); }
@@ -248,7 +249,7 @@
       if (!Number.isFinite(shippingFee) || shippingFee < 0 || !Number.isFinite(freeThreshold) || freeThreshold < 0) throw new Error('עלות המשלוח וסף המשלוח החינמי חייבים להיות מספרים חיוביים או אפס.');
       store = await auth().updateEcommerceStore({
         name:$('storeNameInput').value, description:$('storeDescriptionInput').value, currency:$('storeCurrencySelect').value,
-        shipping_fee:shippingFee, free_shipping_threshold:freeThreshold, return_policy:$('storeReturnPolicy').value, category:$('storeCategorySelect')?.value || ''
+        shipping_fee:shippingFee, free_shipping_threshold:freeThreshold, return_policy:$('storeReturnPolicy').value, category:$('storeCategorySelect')?.value || '', whatsapp:$('storeWhatsapp')?.value || ''
       });
       renderStore(); setStatus('storeSettingsStatus','פרטי החנות נשמרו.');
     } catch(error) { setStatus('storeSettingsStatus',error?.message||'שמירת פרטי החנות נכשלה.',true); }

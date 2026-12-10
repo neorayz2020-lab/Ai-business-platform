@@ -274,6 +274,8 @@
         return_policy: String(payload.return_policy ?? current.return_policy ?? '').trim().slice(0,3000),
         status: ['draft','published','paused'].includes(payload.status) ? payload.status : current.status,
         category: ['','jewelry','fashion','food','home','electronics','beauty','sports','pets','kids','auto','special','custom'].includes(payload.category) ? payload.category : (current.category || ''),
+        // WhatsApp: digits only, Israeli 05x... becomes 9725x...; empty clears it.
+        whatsapp: payload.whatsapp === undefined ? (current.whatsapp || '') : (() => { let d = String(payload.whatsapp || '').replace(/\D/g, ''); if (/^0\d{8,9}$/.test(d)) d = '972' + d.slice(1); return /^\d{8,15}$/.test(d) ? d : ''; })(),
         settings: payload.settings && typeof payload.settings === 'object' ? payload.settings : (current.settings || {}),
         updated_at: new Date().toISOString()
       };

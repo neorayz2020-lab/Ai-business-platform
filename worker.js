@@ -68,28 +68,86 @@ async function aiText(request, env) {
   }
 }
 
+// ---- Public store pages (SEO is written into the HTML, so search engines and link previews see it without JS) ----
+const STORE_CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; upgrade-insecure-requests";
+const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clip = (v, n) => { const t = String(v ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+async function rest(path) {
+  try {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, { headers: { apikey: PUBLISHABLE_KEY, Authorization: 'Bearer ' + PUBLISHABLE_KEY, Accept: 'application/json' } });
+    return r.ok ? await r.json() : null;
+  } catch (_) { return null; }
+}
+async function shopPage(request, env, url, slug, productId) {
+  let res = await env.ASSETS.fetch(new Request(new URL('/storefront.html', url), { method: 'GET' }));
+  for (let i = 0; i < 3 && res.status >= 300 && res.status < 400 && res.headers.get('location'); i++)
+    res = await env.ASSETS.fetch(new Request(new URL(res.headers.get('location'), url), { method: 'GET' }));
+  if (!res.ok) return page(502, 'החנות לא זמינה כרגע');
+  let html = await res.text();
+  // Facts for the meta tags come from the published store only; any failure just serves the page without them.
+  const stores = await rest('ecommerce_stores?select=id,name,description,currency,slug&status=eq.published&limit=1&slug=eq.' + slug);
+  const store = Array.isArray(stores) && stores[0];
+  let head = '<base href="/">';
+  if (store) {
+    const base = url.origin + '/shop/' + store.slug;
+    let title = store.name, desc = store.description || ('החנות של ' + store.name), image = '', canonical = base, ld = null;
+    if (productId) {
+      const rows = await rest('ecommerce_products?select=id,name,description,price,sale_price,currency,image_url,images,brand,sku,stock,category&is_active=eq.true&limit=1&id=eq.' + productId + '&store_id=eq.' + store.id);
+      const p = Array.isArray(rows) && rows[0];
+      if (p) {
+        const price = p.sale_price != null && Number(p.sale_price) < Number(p.price) ? Number(p.sale_price) : Number(p.price);
+        const imgs = [p.image_url, ...(Array.isArray(p.images) ? p.images : [])].filter(u => /^https:\/\//i.test(String(u || '')));
+        title = p.name + ' | ' + store.name; desc = p.description || (p.name + ' ב' + store.name); image = imgs[0] || ''; canonical = base + '/p/' + p.id;
+        ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: clip(p.description, 500) || undefined, image: imgs.slice(0, 6), sku: p.sku || undefined,
+          brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined, category: p.category || undefined,
+          offers: { '@type': 'Offer', url: canonical, priceCurrency: p.currency || store.currency || 'ILS', price: price.toFixed(2),
+            availability: Number(p.stock) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', seller: { '@type': 'Organization', name: store.name } } };
+      }
+    } else {
+      ld = { '@context': 'https://schema.org', '@type': 'Store', name: store.name, description: clip(store.description, 500) || undefined, url: base };
+    }
+    head += '<link rel="canonical" href="' + escHtml(canonical) + '">' +
+      '<meta name="description" content="' + escHtml(clip(desc, 160)) + '">' +
+      '<meta property="og:type" content="' + (productId && ld?.['@type'] === 'Product' ? 'product' : 'website') + '">' +
+      '<meta property="og:title" content="' + escHtml(clip(title, 90)) + '">' +
+      '<meta property="og:description" content="' + escHtml(clip(desc, 200)) + '">' +
+      '<meta property="og:url" content="' + escHtml(canonical) + '">' +
+      (image ? '<meta property="og:image" content="' + escHtml(image) + '"><meta name="twitter:card" content="summary_large_image">' : '') +
+      (ld ? '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>' : '');
+    html = html.replace(/<title>[^<]*<\/title>/i, '<title>' + escHtml(clip(title, 90)) + '</title>');
+  }
+  html = html.replace(/<head([^>]*)>/i, '<head$1>' + head);
+  const headers = new Headers(res.headers);
+  headers.set('Content-Type', 'text/html; charset=utf-8'); headers.set('Cache-Control', 'no-cache'); headers.delete('Content-Length');
+  // Same security headers as the static app (_headers is not applied to Worker-built responses).
+  headers.set('Content-Security-Policy', STORE_CSP);
+  headers.set('X-Content-Type-Options', 'nosniff'); headers.set('X-Frame-Options', 'DENY'); headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers });
+}
+async function shopSitemap(url, slug) {
+  const stores = await rest('ecommerce_stores?select=id,slug,updated_at&status=eq.published&limit=1&slug=eq.' + slug);
+  const store = Array.isArray(stores) && stores[0];
+  if (!store) return new Response('Not found', { status: 404 });
+  const rows = await rest('ecommerce_products?select=id,created_at&is_active=eq.true&store_id=eq.' + store.id + '&order=created_at.desc&limit=1000') || [];
+  const base = url.origin + '/shop/' + store.slug;
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+    '<url><loc>' + escHtml(base) + '</loc></url>' + rows.map(p => '<url><loc>' + escHtml(base + '/p/' + p.id) + '</loc></url>').join('') + '</urlset>';
+  return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=600', 'X-Content-Type-Options': 'nosniff' } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/ai-image') return aiImage(request, env);
     if (url.pathname === '/api/ai-text') return aiText(request, env);
-    // Clean store link: /shop/<store-slug> shows the public storefront (storefront.html reads the slug from the path).
-    // <base href="/"> keeps the page's relative files (storefront.css, config.js, storefront.js) loading from the root.
-    const shop = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])\/?$/);
+    // Public store pages: /shop/<store> (catalog), /shop/<store>/p/<product-id> (product page), /shop/<store>/sitemap.xml.
+    const shopMap = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])\/sitemap\.xml$/);
+    if (shopMap) return shopSitemap(url, shopMap[1]);
+    const shop = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])(?:\/p\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))?\/?$/);
     if (shop) {
       if (request.method !== 'GET' && request.method !== 'HEAD') return page(405, 'Method not allowed');
-      let res = await env.ASSETS.fetch(new Request(new URL('/storefront.html', url), { method: 'GET' }));
-      for (let i = 0; i < 3 && res.status >= 300 && res.status < 400 && res.headers.get('location'); i++)
-        res = await env.ASSETS.fetch(new Request(new URL(res.headers.get('location'), url), { method: 'GET' }));
-      if (!res.ok) return page(502, 'החנות לא זמינה כרגע');
-      const html = (await res.text()).replace(/<head([^>]*)>/i, '<head$1><base href="/">');
-      const headers = new Headers(res.headers);
-      headers.set('Content-Type', 'text/html; charset=utf-8'); headers.set('Cache-Control', 'no-cache'); headers.delete('Content-Length');
-      // Same security headers as the static app (_headers is not applied to Worker-built responses).
-      headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; upgrade-insecure-requests");
-      headers.set('X-Content-Type-Options', 'nosniff'); headers.set('X-Frame-Options', 'DENY'); headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-      headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
-      return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers });
+      return shopPage(request, env, url, shop[1], shop[2] || '');
     }
     const m = url.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])\/?$/);
     if (!m) return env.ASSETS.fetch(request);
