@@ -332,7 +332,7 @@
     async updateEcommerceOrderStatus(id, status) {
       if (!client || !currentUser) throw new Error('צריך להתחבר.');
       if (!['pending','confirmed','processing','shipped','completed','cancelled','refunded'].includes(status)) throw new Error('סטטוס הזמנה לא תקין.');
-      const { data, error } = await client.from('ecommerce_orders').update({ status, updated_at: new Date().toISOString() }).eq('id', id).eq('owner_id', currentUser.id).select('*').single();
+      const { data, error } = await client.rpc('update_owned_store_order_status', { p_order_id: id, p_status: status });
       if (error) throw new Error(error.message || 'לא הצלחנו לעדכן את ההזמנה.');
       return data;
     },
