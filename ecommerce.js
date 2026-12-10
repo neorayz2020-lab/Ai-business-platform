@@ -206,6 +206,7 @@
         variants: parseVariants($('productVariants').value),
         sale_price: $('productSalePrice').value, brand: $('productBrand').value, product_type: $('productType').value,
         images: parseImages($('productImages').value), attributes: parseAttributes($('productAttributes').value),
+        tags: $('productTags').value.split(',').map(x => x.trim()).filter(Boolean),
         is_featured: $('productFeatured').checked, is_active: $('productActive').checked
       };
       if (payload.sale_price !== '' && Number(payload.sale_price) >= Number(payload.price)) throw new Error('מחיר המבצע צריך להיות נמוך מהמחיר הרגיל.');
@@ -227,7 +228,7 @@
       $('productImage').value=p.image_url||''; $('productDescription').value=p.description||'';
       $('productVariants').value=variantsText(p.variants);
       $('productSalePrice').value=p.sale_price ?? ''; $('productBrand').value=p.brand||''; $('productType').value=p.product_type||'physical';
-      $('productImages').value=(Array.isArray(p.images)?p.images:[]).join('\n'); $('productAttributes').value=attributesText(p.attributes);
+      $('productImages').value=(Array.isArray(p.images)?p.images:[]).join('\n'); $('productTags').value=(Array.isArray(p.tags)?p.tags:[]).join(', '); $('productAttributes').value=attributesText(p.attributes);
       $('productFeatured').checked=Boolean(p.is_featured); $('productActive').checked=Boolean(p.is_active);
       $('saveProductButton').textContent='עדכן מוצר'; $('productForm').classList.remove('hidden');
       $('productForm').scrollIntoView({behavior:'smooth',block:'center'}); $('productName').focus();

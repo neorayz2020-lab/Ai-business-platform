@@ -6,23 +6,26 @@
   <meta name="theme-color" content="#10131b">
   <meta name="description" content="חנות אונליין שנבנתה עם NovaBuild AI">
   <title>חנות אונליין</title>
-  <link rel="stylesheet" href="storefront.css?v=20261210-7">
+  <link rel="stylesheet" href="storefront.css?v=20261210-8">
 </head>
 <body>
-  <header class="sf-top"><a class="sf-brand" href="/">NovaBuild <span>AI</span></a><span>חנות אונליין</span></header>
+  <div id="sfAnnounce" class="sf-announce" hidden></div>
+  <header class="sf-top"><button id="sfMenuBtn" class="sf-icon-btn sf-menu-btn" type="button" aria-label="תפריט" aria-expanded="false" aria-controls="sfNav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a id="sfLogo" class="sf-logo" href="#"><strong id="sfLogoText">חנות אונליין</strong><small id="sfLogoSub"></small></a><nav id="sfNav" class="sf-nav" aria-label="תפריט ראשי"></nav><div class="sf-top-icons"><button id="sfSearchBtn" class="sf-icon-btn" type="button" aria-label="חיפוש"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg></button><button id="sfCartBtn" class="sf-icon-btn" type="button" aria-label="סל הקניות"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span id="sfCartCount" class="sf-cart-count" hidden>0</span></button></div></header>
   <main class="sf-shell">
-    <section class="sf-hero"><p class="sf-eyebrow">ONLINE STORE</p><h1 id="storeName">טוען חנות…</h1><p id="storeDescription"></p></section>
+    <section class="sf-hero" id="sfHero"><div class="sf-hero-copy"><h1 id="storeName">טוען חנות…</h1><p id="storeDescription"></p><a id="sfHeroCta" class="sf-button sf-hero-cta" href="#sfCatalog" hidden></a></div><img id="sfHeroImg" class="sf-hero-img" alt="" hidden></section>
     <p id="storeMessage" class="sf-message" role="status" aria-live="polite"></p>
     <section id="sfProduct" class="sf-detail-wrap" hidden aria-live="polite"></section>
+    <section id="sfPage" class="sf-page" hidden></section>
+    <div id="sfHome" class="sf-home"></div>
     <section class="sf-layout">
-      <div class="sf-catalog"><div class="sf-section-head"><h2>המוצרים שלנו</h2><span id="productCount"></span></div>
+      <div class="sf-catalog" id="sfCatalog"><div class="sf-section-head"><h2 id="sfCatalogTitle">כל המוצרים</h2><span id="productCount"></span></div>
         <div class="sf-tools" role="search">
           <input id="sfSearch" type="search" placeholder="חיפוש מוצר" aria-label="חיפוש מוצר" autocomplete="off">
           <select id="sfSort" aria-label="מיון"><option value="featured">מומלצים</option><option value="new">חדשים</option><option value="price-asc">מחיר: מהנמוך</option><option value="price-desc">מחיר: מהגבוה</option><option value="sale">במבצע</option></select>
         </div>
         <div id="sfCats" class="sf-cats" role="group" aria-label="קטגוריות"></div>
         <div id="productGrid" class="sf-grid"></div></div>
-      <aside class="sf-cart">
+      <aside class="sf-cart" id="sfCart">
         <h2>הסל שלי</h2><div id="cartItems" class="sf-cart-items"><p class="sf-muted">הסל ריק כרגע.</p></div>
         <div class="sf-total"><span>סכום מוצרים</span><strong id="cartSubtotal">₪0.00</strong></div>
         <div class="sf-total"><span>משלוח</span><strong id="cartShipping">₪0.00</strong></div>
@@ -41,11 +44,12 @@
       </aside>
     </section>
     <section id="returnPolicySection" class="sf-return" hidden><h2>מדיניות החזרות והחלפות</h2><p id="returnPolicy"></p></section>
-    <footer class="sf-footer">נבנה באמצעות NovaBuild AI · הזמנות ממתינות לאישור העסק, ללא חיוב מקוון.</footer>
+    <div id="sfAfter" class="sf-after"></div>
+    <footer class="sf-footer" id="sfFooter"><div id="sfFooterLinks" class="sf-footer-links"></div><p class="sf-credit">הזמנות ממתינות לאישור העסק, ללא חיוב מקוון · נבנה באמצעות <a class="sf-brand" href="/">NovaBuild AI</a></p></footer>
   </main>
   <a id="sfWhatsapp" class="sf-wa" href="#" target="_blank" rel="noopener" hidden aria-label="שיחה בוואטסאפ"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2s.2-1.1.1-1.2-.2-.2-.5-.3z"/></svg></a>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=20261209-1"></script>
-  <script src="storefront.js?v=20261210-12"></script>
+  <script src="storefront.js?v=20261210-13"></script>
 </body>
 </html>
