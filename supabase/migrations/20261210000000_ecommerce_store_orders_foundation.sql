@@ -103,7 +103,7 @@ begin
   if not found then raise exception 'Order not found' using errcode = 'P0002'; end if;
   return jsonb_build_object('id',v_order.id,'status',v_order.status,'updated_at',v_order.updated_at);
 end; $;
-revoke all on function public.update_owned_store_order_status(uuid,text) from public;
+revoke all on function public.update_owned_store_order_status(uuid,text) from public, anon;
 grant execute on function public.update_owned_store_order_status(uuid,text) to authenticated;
 
 -- Public checkout creates a pending order only. Server prices come from the DB; it never marks an order paid.
