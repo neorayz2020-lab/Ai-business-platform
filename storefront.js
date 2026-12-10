@@ -90,6 +90,30 @@
     renderProducts(); renderCart();
   }
 
+  // Visit tracking for the store owner's stats (public.record_store_visit). Sends only an anonymous daily hash made from a
+  // random id kept in this browser, the referring site's domain and the device type. Skipped for bots and for people signed in to
+  // NovaBuild on this browser (the owner checking the store). Never blocks or breaks the store.
+  async function recordVisit() {
+    try {
+      const ua = navigator.userAgent || '';
+      if (navigator.webdriver || /bot|crawl|spider|preview|headless|lighthouse/i.test(ua)) return;
+      try { if (Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) return; } catch (_) {}
+      let id = '';
+      try { id = localStorage.getItem('nb_sf_vid') || ''; if (!/^[0-9a-f]{32}$/.test(id)) { id = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2,'0')).join(''); localStorage.setItem('nb_sf_vid', id); } }
+      catch (_) { id = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2,'0')).join(''); }
+      const day = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10);
+      const key = 'nb_sf_seen_' + slug;
+      try { const last = Number(sessionStorage.getItem(key) || 0); if (Date.now() - last < 30 * 60 * 1000) return; sessionStorage.setItem(key, String(Date.now())); } catch (_) {}
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id + '|' + day + '|' + slug));
+      const visitor = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+      let referrer = '';
+      try { const r = new URL(document.referrer); if (r.hostname !== location.hostname) referrer = r.hostname.replace(/^www\./, '').slice(0, 120); } catch (_) {}
+      const utm = params.get('utm_source'); if (!referrer && utm && /^[a-z0-9.-]{2,60}$/i.test(utm)) referrer = utm.toLowerCase();
+      const device = /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|iphone|android/i.test(ua) ? 'mobile' : 'desktop';
+      await client.rpc('record_store_visit', { p_slug: slug, p_visitor: visitor, p_referrer: referrer, p_device: device });
+    } catch (_) { /* tracking must never affect the store */ }
+  }
+
   async function load() {
     if (!slug || !/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(slug)) { $('storeName').textContent = 'קישור החנות אינו תקין'; say('storeMessage','בדוק את קישור החנות.',true); return; }
     if (!window.supabase?.createClient || !config.supabaseUrl || !config.supabaseAnonKey) { $('storeName').textContent = 'החנות אינה זמינה'; say('storeMessage','שירות החנות לא מוגדר כרגע.',true); return; }
@@ -104,6 +128,7 @@
       if (store.return_policy) { $('returnPolicy').textContent = store.return_policy; $('returnPolicySection').hidden = false; }
       await loadProducts();
       say('storeMessage','הזמנות נשלחות לעסק לאישור. אין תשלום מקוון בשלב זה.');
+      recordVisit();
     } catch (error) {
       $('storeName').textContent = 'לא הצלחנו לטעון את החנות'; $('productGrid').innerHTML = '';
       say('storeMessage', /fetch|network/i.test(String(error?.message)) ? 'אין חיבור לאינטרנט כרגע. נסה לרענן את הדף.' : 'שגיאה בטעינת החנות. נסה לרענן את הדף.', true);

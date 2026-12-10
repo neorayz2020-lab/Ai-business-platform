@@ -68,31 +68,8 @@ async function aiText(request, env) {
   }
 }
 
-// ---- Visit tracking for published sites --------------------------------------------------------------------
-// Runs after the page is sent (ctx.waitUntil), so it never slows the site down or breaks it if Supabase is down.
-// No IP or user agent is stored: only a SHA-256 of IP + user agent + day + slug (counts a visitor once a day per site).
-const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|skype|embedly|quora|pinterest|vkshare|headless|lighthouse|pagespeed|monitor|uptime|curl|wget|python|node-fetch|axios|go-http/i;
-async function recordVisit(request, slug) {
-  try {
-    const ua = request.headers.get('user-agent') || '';
-    if (!ua || BOT_UA.test(ua)) return;
-    if ((request.headers.get('purpose') || request.headers.get('sec-purpose') || '').includes('prefetch')) return;
-    const ip = request.headers.get('cf-connecting-ip') || '';
-    const day = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10);
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + '|' + ua + '|' + day + '|' + slug));
-    const visitor = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
-    let referrer = '';
-    try { const r = new URL(request.headers.get('referer') || ''); if (r.hostname !== new URL(request.url).hostname) referrer = r.hostname.replace(/^www\./, '').slice(0, 120); } catch (_) {}
-    const device = /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|iphone|android/i.test(ua) ? 'mobile' : 'desktop';
-    const country = String(request.cf?.country || '').toUpperCase().slice(0, 2);
-    await fetch(SUPABASE_URL + '/rest/v1/rpc/record_site_visit', { method: 'POST',
-      headers: { apikey: PUBLISHABLE_KEY, Authorization: 'Bearer ' + PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_slug: slug, p_visitor: visitor, p_referrer: referrer, p_device: device, p_country: /^[A-Z]{2}$/.test(country) ? country : '' }) });
-  } catch (_) { /* tracking must never affect the site */ }
-}
-
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/ai-image') return aiImage(request, env);
     if (url.pathname === '/api/ai-text') return aiText(request, env);
@@ -114,7 +91,6 @@ export default {
       rows = await r.json();
     } catch (_) { return page(502, 'האתר לא זמין כרגע'); }
     if (!Array.isArray(rows) || !rows.length || typeof rows[0].html !== 'string') return page(404, 'האתר לא נמצא');
-    if (request.method === 'GET' && ctx?.waitUntil) ctx.waitUntil(recordVisit(request, m[1]));
     return new Response(request.method === 'HEAD' ? null : rows[0].html, { status: 200, headers: {
       'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': SITE_CSP, 'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer', 'Cache-Control': 'public, max-age=60' } });
