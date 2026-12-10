@@ -44,11 +44,11 @@ $('#quickPrompt').addEventListener('submit', event => {
   }
 
   // Turn clear website-building requests into an actual builder workflow instead of leaving them in chat.
-  const wantsWebsite = /(?:\bwebsite\b|\bweb site\b|\blanding page\b|\bonline store\b|\bwebsite builder\b|אתר|דף נחיתה|חנות אונליין|חנות אינטרנטית|אתר תדמית|בנה לי אתר|לבנות אתר)/i.test(prompt);
+  const wantsWebsite = /(?:\bwebsite\b|\bweb site\b|\blanding page\b|\bonline store\b|\bwebsite builder\b|\bshop\b|\bstore\b|\bshopify\b|\be-?commerce\b|\bjewelry store\b|\bjewellery store\b|אתר|דף נחיתה|חנות|תכשיט|איקומרס|אי-?קומרס|בנה לי אתר|לבנות אתר)/i.test(prompt);
   if (wantsWebsite) {
     const briefField = $('#siteBrief');
     if (briefField) briefField.value = prompt;
-    const storeRequest = /(?:\\bonline store\\b|\\bshop\\b|\\bstore\\b|\\bshopify\\b|\\be-?commerce\\b|חנות|תכשיט|מוצר|איקומרס|אי-?קומרס)/i.test(prompt);
+    const storeRequest = /(?:\bonline store\b|\bshop\b|\bstore\b|\bshopify\b|\be-?commerce\b|\bjewelry\b|\bjewellery\b|חנות|תכשיט|מוצר|איקומרס|אי-?קומרס)/i.test(prompt);
     if (storeRequest && $('#siteType')) { const storeOption = [...$('#siteType').options].find(o => o.value === 'Online store' || /online store|חנות אונליין/i.test(o.textContent)); if (storeOption) $('#siteType').value = storeOption.value; }
     showView('builder');
     $('#quickPromptText').value = '';
