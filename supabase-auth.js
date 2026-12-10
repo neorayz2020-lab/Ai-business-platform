@@ -269,6 +269,9 @@
         name: String(payload.name || current.name).trim().slice(0, 160) || current.name,
         description: String(payload.description ?? current.description ?? '').trim().slice(0, 2000),
         currency: ['ILS','USD','EUR','GBP'].includes(payload.currency) ? payload.currency : current.currency,
+        shipping_fee: Number.isFinite(Number(payload.shipping_fee)) && Number(payload.shipping_fee) >= 0 ? Number(payload.shipping_fee) : Number(current.shipping_fee || 0),
+        free_shipping_threshold: Number.isFinite(Number(payload.free_shipping_threshold)) && Number(payload.free_shipping_threshold) >= 0 ? Number(payload.free_shipping_threshold) : Number(current.free_shipping_threshold || 0),
+        return_policy: String(payload.return_policy ?? current.return_policy ?? '').trim().slice(0,3000),
         status: ['draft','published','paused'].includes(payload.status) ? payload.status : current.status,
         settings: payload.settings && typeof payload.settings === 'object' ? payload.settings : (current.settings || {}),
         updated_at: new Date().toISOString()
