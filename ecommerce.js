@@ -2,7 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const auth = () => window.NovaBuildAuth;
-  let store = null, products = [], orders = [], orderItems = [], loading = false;
+  let store = null, products = [], orders = [], orderItems = [], coupons = [], loading = false;
   const he = () => (window.NovaBuildI18n?.getLanguage?.() || 'he') !== 'en';
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const currencyMark = code => ({ILS:'₪',USD:'$',EUR:'€',GBP:'£'}[code] || code || '₪');
@@ -46,6 +46,16 @@
     if (!products.length) { tbody.innerHTML = '<tr><td colspan="5">עדיין אין מוצרים. לחץ על „הוסף מוצר” כדי להתחיל.</td></tr>'; return; }
     tbody.innerHTML = products.map(p => '<tr><td><div class="ecommerce-product-cell">'+(p.image_url?'<img class="ecommerce-thumb" src="'+escapeHtml(p.image_url)+'" alt="" loading="lazy">':'<span class="ecommerce-thumb ecommerce-no-thumb">◇</span>')+'<div><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.category||'ללא קטגוריה')+(p.sku?' · '+escapeHtml(p.sku):'')+'</small></div></div></td><td>'+money(p.price,p.currency)+'</td><td>'+Number(p.stock||0)+'</td><td><span class="tag '+(p.is_active?'green-tag':'')+'">'+(p.is_active?'פעיל':'מוסתר')+'</span></td><td><div class="ecommerce-row-actions"><button type="button" class="secondary" data-product-edit="'+escapeHtml(p.id)+'">ערוך</button><button type="button" class="secondary ecommerce-delete" data-product-delete="'+escapeHtml(p.id)+'">מחק</button></div></td></tr>').join('');
   }
+  function renderCoupons() {
+    const tbody = $('couponRows');
+    if (!tbody) return;
+    if (!coupons.length) { tbody.innerHTML = '<tr><td colspan="5">אין קופונים. צור קופון חדש בטופס למעלה.</td></tr>'; return; }
+    tbody.innerHTML = coupons.map(coupon => {
+      const discount = coupon.discount_type === 'percent' ? Number(coupon.discount_value)+'%' : money(coupon.discount_value,store?.currency);
+      const limit = coupon.max_uses == null ? 'ללא הגבלה' : Number(coupon.used_count)+' / '+Number(coupon.max_uses);
+      return '<tr><td><strong>'+escapeHtml(coupon.code)+'</strong><small>מינימום: '+money(coupon.minimum_subtotal,store?.currency)+'</small></td><td>'+discount+'</td><td>'+limit+'</td><td><span class="tag '+(coupon.is_active?'green-tag':'')+'">'+(coupon.is_active?'פעיל':'מושהה')+'</span></td><td><div class="ecommerce-row-actions"><button type="button" class="secondary" data-coupon-toggle="'+escapeHtml(coupon.id)+'">'+(coupon.is_active?'השהה':'הפעל')+'</button><button type="button" class="secondary ecommerce-delete" data-coupon-delete="'+escapeHtml(coupon.id)+'">מחק</button></div></td></tr>';
+    }).join('');
+  }
   function renderOrders() {
     const tbody = $('orderRows');
     if (!tbody) return;
@@ -71,9 +81,9 @@
       const result = await auth().listEcommerceProducts();
       store = result.store; products = result.products || [];
       renderStore(); renderProducts();
-      const orderResult = await auth().listEcommerceOrders();
-      orders = orderResult.orders || []; orderItems = orderResult.items || [];
-      renderOrders();
+      const [orderResult, couponResult] = await Promise.all([auth().listEcommerceOrders(), auth().listEcommerceCoupons()]);
+      orders = orderResult.orders || []; orderItems = orderResult.items || []; coupons = couponResult || [];
+      renderOrders(); renderCoupons();
       setStatus('productListStatus',products.length+' מוצרים שמורים במסד הנתונים.');
       setStatus('orderListStatus',orders.length+' הזמנות שמורות.');
     } catch (error) {
@@ -153,6 +163,41 @@
       setStatus('storeSettingsStatus',next==='published'?'החנות פורסמה. לקוחות יכולים לצפות במוצרים ולשלוח הזמנה לאישור; סליקה עדיין לא פעילה.':'החנות הוחזרה לטיוטה.');
     } catch(error) { setStatus('storeSettingsStatus',error?.message||'עדכון מצב החנות נכשל.',true); }
     finally { button.disabled=false; }
+  });
+  $('couponForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button=$('saveCouponButton'); button.disabled=true; setStatus('couponStatus','שומר קופון…');
+    try {
+      const payload = {
+        code:$('couponCode').value, discount_type:$('couponType').value,
+        discount_value:$('couponValue').value, minimum_subtotal:$('couponMin').value,
+        max_uses:$('couponMax').value, expires_at:$('couponExpires').value || null, is_active:true
+      };
+      await auth().saveEcommerceCoupon(payload);
+      $('couponForm').reset(); $('couponMin').value='0';
+      coupons=await auth().listEcommerceCoupons(); renderCoupons();
+      setStatus('couponStatus','הקופון נשמר.'); 
+    } catch(error) { setStatus('couponStatus',error?.message||'שמירת הקופון נכשלה.',true); }
+    finally { button.disabled=false; }
+  });
+  $('couponRows')?.addEventListener('click', async event => {
+    const toggle=event.target.closest('[data-coupon-toggle]');
+    const remove=event.target.closest('[data-coupon-delete]');
+    if(toggle) {
+      const coupon=coupons.find(item=>item.id===toggle.dataset.couponToggle); if(!coupon)return;
+      toggle.disabled=true;
+      try {
+        await auth().saveEcommerceCoupon({...coupon,is_active:!coupon.is_active,expires_at:coupon.expires_at||null});
+        coupons=await auth().listEcommerceCoupons(); renderCoupons(); setStatus('couponStatus','מצב הקופון עודכן.');
+      } catch(error) { setStatus('couponStatus',error?.message||'עדכון הקופון נכשל.',true); }
+      finally { toggle.disabled=false; }
+    } else if(remove) {
+      const coupon=coupons.find(item=>item.id===remove.dataset.couponDelete); if(!coupon||!window.confirm('למחוק את הקופון '+coupon.code+'?'))return;
+      remove.disabled=true;
+      try { await auth().deleteEcommerceCoupon(coupon.id); coupons=await auth().listEcommerceCoupons(); renderCoupons(); }
+      catch(error) { setStatus('couponStatus',error?.message||'מחיקת הקופון נכשלה.',true); }
+      finally { remove.disabled=false; }
+    }
   });
   $('refreshOrders')?.addEventListener('click', async () => {
     try { const result=await auth().listEcommerceOrders(); store=result.store; orders=result.orders||[]; orderItems=result.items||[]; renderOrders(); setStatus('orderListStatus',orders.length+' הזמנות שמורות.'); }
