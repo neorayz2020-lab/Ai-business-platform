@@ -6,13 +6,22 @@
   const slug = String(window.NB_STORE_SLUG || (location.pathname.match(/^\/shop\/([a-z0-9-]+)\/?$/) || [])[1] || params.get('slug') || '').toLowerCase().slice(0, 60);
   const config = window.NOVABUILD_CONFIG || {};
   // cart: key "productId|variant" -> { id, variant, qty }
-  let client = null, store = null, products = [], cart = new Map(), busy = false;
+  let client = null, store = null, products = [], cart = new Map(), busy = false, query = '', activeCat = '', sortBy = 'featured';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const mark = code => ({ILS:'₪',USD:'$',EUR:'€',GBP:'£'}[code] || code || '₪');
   const money = value => mark(store?.currency) + Number(value || 0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
   const say = (id,text,error=false,success=false) => { const n=$(id); if(n){n.textContent=text||'';n.dataset.kind=error?'error':'info';n.classList.toggle('sf-success',success);} };
   const variantsOf = p => (Array.isArray(p?.variants) ? p.variants : []).map(v => typeof v === 'string' ? v : (v?.name || '')).map(v => String(v).trim()).filter(Boolean).slice(0, 30);
   const qtyInCart = id => [...cart.values()].filter(l => l.id === id).reduce((s, l) => s + l.qty, 0);
+  // Display prices only; the server computes the real price at checkout (variant price -> sale price -> price).
+  const onSale = p => p.sale_price != null && Number(p.sale_price) < Number(p.price);
+  const basePrice = p => onSale(p) ? Number(p.sale_price) : Number(p.price);
+  const unitPrice = (p, variant) => {
+    const v = (Array.isArray(p?.variants) ? p.variants : []).find(x => x && typeof x === 'object' && x.name === variant && x.price != null && Number.isFinite(Number(x.price)));
+    return v ? Number(v.price) : basePrice(p);
+  };
+  const imagesOf = p => [p.image_url, ...(Array.isArray(p.images) ? p.images : [])].map(u => String(u || '')).filter(u => /^https:\/\//i.test(u)).filter((u, i, a) => a.indexOf(u) === i).slice(0, 12);
+  const TYPE_LABEL = { custom: 'בהתאמה אישית', bundle: 'מארז', preorder: 'בהזמנה מראש', digital: 'מוצר דיגיטלי' };
 
   // Server errors arrive in English; show the customer a clear Hebrew message.
   function hebrewError(error) {
@@ -39,16 +48,42 @@
     return 'לא הצלחנו לשלוח את ההזמנה. נסה שוב בעוד רגע.';
   }
 
+  function visibleProducts() {
+    const q = query.trim().toLowerCase();
+    let list = products.filter(p => (!activeCat || (p.category || '') === activeCat) &&
+      (!q || [p.name, p.description, p.category, p.brand, ...Object.values(p.attributes || {})].join(' ').toLowerCase().includes(q)));
+    if (sortBy === 'sale') list = list.filter(onSale);
+    const by = { 'price-asc': (a, b) => basePrice(a) - basePrice(b), 'price-desc': (a, b) => basePrice(b) - basePrice(a), new: (a, b) => String(b.created_at).localeCompare(String(a.created_at)) }[sortBy];
+    return by ? [...list].sort(by) : list;
+  }
+  function renderCats() {
+    const host = $('sfCats'); if (!host) return;
+    const cats = [...new Set(products.map(p => (p.category || '').trim()).filter(Boolean))];
+    host.hidden = cats.length < 2;
+    host.innerHTML = ['', ...cats].map(c => '<button type="button" data-cat="' + esc(c) + '" class="' + (c === activeCat ? 'on' : '') + '">' + esc(c || 'הכול') + '</button>').join('');
+  }
   function renderProducts() {
-    $('productCount').textContent = products.length + ' מוצרים';
     const grid = $('productGrid');
-    if (!products.length) { grid.innerHTML = '<div class="sf-empty">החנות עדיין לא כוללת מוצרים זמינים.</div>'; return; }
-    grid.innerHTML = products.map(p => {
-      const img = /^https:\/\//i.test(String(p.image_url || '')) ? '<img src="' + esc(p.image_url) + '" alt="' + esc(p.name) + '" loading="lazy">' : '<div class="sf-product-placeholder">◇</div>';
+    if (!products.length) { $('productCount').textContent = ''; grid.innerHTML = '<div class="sf-empty">החנות עדיין לא כוללת מוצרים זמינים.</div>'; return; }
+    const list = visibleProducts();
+    $('productCount').textContent = list.length + ' מוצרים';
+    if (!list.length) { grid.innerHTML = '<div class="sf-empty">לא נמצאו מוצרים מתאימים. נסה חיפוש אחר.</div>'; return; }
+    grid.innerHTML = list.map(p => {
+      const imgs = imagesOf(p);
+      const img = imgs.length ? '<div class="sf-media"><img src="' + esc(imgs[0]) + '" alt="' + esc(p.name) + '" loading="lazy" data-main="' + esc(p.id) + '">' +
+        (imgs.length > 1 ? '<div class="sf-thumbs">' + imgs.slice(0, 6).map((u, i) => '<button type="button" data-thumb="' + esc(p.id) + '" data-src="' + esc(u) + '" aria-label="תמונה ' + (i + 1) + '"' + (i === 0 ? ' class="on"' : '') + '><img src="' + esc(u) + '" alt="" loading="lazy"></button>').join('') + '</div>' : '') + '</div>'
+        : '<div class="sf-product-placeholder" aria-hidden="true"></div>';
       const out = Number(p.stock) < 1, opts = variantsOf(p);
-      const select = opts.length ? '<label class="sf-variant">אפשרות<select data-variant-for="' + esc(p.id) + '"><option value="">בחר…</option>' + opts.map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('') + '</select></label>' : '';
-      return '<article class="sf-product">' + img + '<div class="sf-product-body">' + (p.is_featured ? '<span class="sf-featured">מומלץ</span>' : '') + '<h3>' + esc(p.name) + '</h3><p>' + esc(p.description || '') + '</p>' + select +
-        '<div class="sf-product-bottom"><strong>' + money(p.price) + '</strong><button class="sf-button sf-add" type="button" data-add="' + esc(p.id) + '" ' + (out ? 'disabled' : '') + '>' + (out ? 'אזל מהמלאי' : 'הוסף לסל') + '</button></div></div></article>';
+      const vlist = Array.isArray(p.variants) ? p.variants : [];
+      const optLabel = v => { const o = vlist.find(x => x && typeof x === 'object' && x.name === v); return esc(v) + (o && o.price != null ? ' · ' + money(o.price) : ''); };
+      const select = opts.length ? '<label class="sf-variant">אפשרות<select data-variant-for="' + esc(p.id) + '"><option value="">בחר…</option>' + opts.map(v => '<option value="' + esc(v) + '">' + optLabel(v) + '</option>').join('') + '</select></label>' : '';
+      const attrs = Object.entries(p.attributes || {}).filter(([k, v]) => k && v).slice(0, 12);
+      const specs = attrs.length ? '<details class="sf-specs"><summary>פרטים ומפרט</summary><dl>' + attrs.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl></details>' : '';
+      const badges = (p.is_featured ? '<span class="sf-featured">מומלץ</span>' : '') + (onSale(p) ? '<span class="sf-badge-sale">מבצע</span>' : '') + (TYPE_LABEL[p.product_type] ? '<span class="sf-badge">' + TYPE_LABEL[p.product_type] + '</span>' : '');
+      const price = onSale(p) ? '<span class="sf-price"><s>' + money(p.price) + '</s><strong>' + money(p.sale_price) + '</strong></span>' : '<span class="sf-price"><strong>' + money(p.price) + '</strong></span>';
+      return '<article class="sf-product">' + img + '<div class="sf-product-body">' + (badges ? '<div class="sf-badges">' + badges + '</div>' : '') +
+        (p.brand ? '<p class="sf-brand-name">' + esc(p.brand) + '</p>' : '') + '<h3>' + esc(p.name) + '</h3><p>' + esc(p.description || '') + '</p>' + specs + select +
+        '<div class="sf-product-bottom">' + price + '<button class="sf-button sf-add" type="button" data-add="' + esc(p.id) + '" ' + (out ? 'disabled' : '') + '>' + (out ? 'אזל מהמלאי' : 'הוסף לסל') + '</button></div></div></article>';
     }).join('');
   }
 
@@ -58,11 +93,11 @@
     if (!lines.length) host.innerHTML = '<p class="sf-muted">הסל ריק כרגע.</p>';
     else host.innerHTML = lines.map(l => {
       const p = l.product, full = qtyInCart(p.id) >= Number(p.stock);
-      return '<div class="sf-cart-row"><div><strong>' + esc(p.name) + '</strong>' + (l.variant ? '<small>' + esc(l.variant) + '</small>' : '') + '<small>' + money(p.price) + ' ליחידה</small>' +
+      return '<div class="sf-cart-row"><div><strong>' + esc(p.name) + '</strong>' + (l.variant ? '<small>' + esc(l.variant) + '</small>' : '') + '<small>' + money(unitPrice(p, l.variant)) + ' ליחידה</small>' +
         '<div class="sf-qty"><button type="button" data-qty="' + esc(l.key) + '" data-step="-1" aria-label="הפחת כמות">−</button><span>' + l.qty + '</span><button type="button" data-qty="' + esc(l.key) + '" data-step="1" aria-label="הוסף כמות" ' + (full || l.qty >= 99 ? 'disabled' : '') + '>＋</button>' +
-        '<button type="button" class="sf-remove" data-remove="' + esc(l.key) + '">הסר</button></div></div><strong>' + money(Number(p.price) * l.qty) + '</strong></div>';
+        '<button type="button" class="sf-remove" data-remove="' + esc(l.key) + '">הסר</button></div></div><strong>' + money(unitPrice(p, l.variant) * l.qty) + '</strong></div>';
     }).join('');
-    const subtotal = lines.reduce((sum, l) => sum + Number(l.product.price) * l.qty, 0);
+    const subtotal = lines.reduce((sum, l) => sum + unitPrice(l.product, l.variant) * l.qty, 0);
     const threshold = Number(store?.free_shipping_threshold || 0), fee = Number(store?.shipping_fee || 0);
     const shipping = lines.length ? (threshold > 0 && subtotal >= threshold ? 0 : fee) : 0;
     $('cartSubtotal').textContent = money(subtotal);
@@ -75,7 +110,7 @@
   }
 
   async function loadProducts() {
-    const items = await client.from('ecommerce_products').select('id,name,description,category,price,currency,image_url,sku,stock,variants,is_featured').eq('store_id', store.id).eq('is_active', true).order('is_featured', {ascending:false}).order('created_at', {ascending:false});
+    const items = await client.from('ecommerce_products').select('id,name,description,category,price,sale_price,currency,image_url,images,brand,product_type,attributes,sku,stock,variants,is_featured,created_at').eq('store_id', store.id).eq('is_active', true).order('is_featured', {ascending:false}).order('created_at', {ascending:false});
     if (items.error) throw items.error;
     products = items.data || [];
     // Drop cart lines whose product was removed, and trim quantities to the stock that is left.
@@ -87,7 +122,7 @@
       let over = qtyInCart(p.id) - Number(p.stock);
       for (const [key, l] of [...cart.entries()]) { if (over <= 0) break; if (l.id !== p.id) continue; const cut = Math.min(over, l.qty); l.qty -= cut; over -= cut; if (l.qty < 1) cart.delete(key); }
     }
-    renderProducts(); renderCart();
+    renderCats(); renderProducts(); renderCart();
   }
 
   // Visit tracking for the store owner's stats: entry, time in store, exit, and whether the visit ended in an order.
@@ -136,10 +171,11 @@
     client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     $('productGrid').innerHTML = '<div class="sf-empty">טוען מוצרים…</div>';
     try {
-      const result = await client.from('ecommerce_stores').select('id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy').eq('slug', slug).eq('status', 'published').maybeSingle();
+      const result = await client.from('ecommerce_stores').select('id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy,category').eq('slug', slug).eq('status', 'published').maybeSingle();
       if (result.error) throw result.error;
       if (!result.data) { $('storeName').textContent = 'החנות לא נמצאה'; $('productGrid').innerHTML = ''; say('storeMessage','החנות אינה מפורסמת או שהקישור שגוי.',true); return; }
       store = result.data; document.title = store.name + ' | חנות אונליין';
+      document.body.dataset.category = store.category || 'custom';
       $('storeName').textContent = store.name; $('storeDescription').textContent = store.description || '';
       if (store.return_policy) { $('returnPolicy').textContent = store.return_policy; $('returnPolicySection').hidden = false; }
       await loadProducts();
@@ -166,6 +202,14 @@
     renderCart(); say('checkoutMessage','המוצר נוסף לסל.');
   });
 
+  $('sfSearch')?.addEventListener('input', e => { query = e.target.value; renderProducts(); });
+  $('sfSort')?.addEventListener('change', e => { sortBy = e.target.value; renderProducts(); });
+  $('sfCats')?.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; activeCat = b.dataset.cat; renderCats(); renderProducts(); });
+  $('productGrid').addEventListener('click', e => {
+    const t = e.target.closest('[data-thumb]'); if (!t) return;
+    const card = t.closest('.sf-product'); const main = card?.querySelector('[data-main]'); if (main) main.src = t.dataset.src;
+    card?.querySelectorAll('[data-thumb]').forEach(x => x.classList.toggle('on', x === t));
+  });
   $('cartItems').addEventListener('click', event => {
     const remove = event.target.closest('[data-remove]');
     if (remove) { cart.delete(remove.dataset.remove); renderCart(); return; }

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10131b">
   <meta name="description" content="חנות אונליין שנבנתה עם NovaBuild AI">
   <title>חנות אונליין</title>
-  <link rel="stylesheet" href="storefront.css?v=20261210-4">
+  <link rel="stylesheet" href="storefront.css?v=20261210-5">
 </head>
 <body>
   <header class="sf-top"><a class="sf-brand" href="/">NovaBuild <span>AI</span></a><span>חנות אונליין</span></header>
@@ -14,7 +14,13 @@
     <section class="sf-hero"><p class="sf-eyebrow">ONLINE STORE</p><h1 id="storeName">טוען חנות…</h1><p id="storeDescription"></p></section>
     <p id="storeMessage" class="sf-message" role="status" aria-live="polite"></p>
     <section class="sf-layout">
-      <div class="sf-catalog"><div class="sf-section-head"><h2>המוצרים שלנו</h2><span id="productCount"></span></div><div id="productGrid" class="sf-grid"></div></div>
+      <div class="sf-catalog"><div class="sf-section-head"><h2>המוצרים שלנו</h2><span id="productCount"></span></div>
+        <div class="sf-tools" role="search">
+          <input id="sfSearch" type="search" placeholder="חיפוש מוצר" aria-label="חיפוש מוצר" autocomplete="off">
+          <select id="sfSort" aria-label="מיון"><option value="featured">מומלצים</option><option value="new">חדשים</option><option value="price-asc">מחיר: מהנמוך</option><option value="price-desc">מחיר: מהגבוה</option><option value="sale">במבצע</option></select>
+        </div>
+        <div id="sfCats" class="sf-cats" role="group" aria-label="קטגוריות"></div>
+        <div id="productGrid" class="sf-grid"></div></div>
       <aside class="sf-cart">
         <h2>הסל שלי</h2><div id="cartItems" class="sf-cart-items"><p class="sf-muted">הסל ריק כרגע.</p></div>
         <div class="sf-total"><span>סכום מוצרים</span><strong id="cartSubtotal">₪0.00</strong></div>
@@ -38,6 +44,6 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=20261209-1"></script>
-  <script src="storefront.js?v=20261210-9"></script>
+  <script src="storefront.js?v=20261210-10"></script>
 </body>
 </html>

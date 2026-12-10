@@ -15,10 +15,56 @@
     if ($('productId')) $('productId').value = '';
     if ($('productStock')) $('productStock').value = '0';
     if ($('productActive')) $('productActive').checked = true;
+    if ($('productType')) $('productType').value = 'physical';
+    setStatus('productUploadStatus','');
     if ($('saveProductButton')) $('saveProductButton').textContent = 'שמור מוצר';
     $('productForm')?.classList.add('hidden');
     setStatus('productFormStatus','');
   }
+
+  // Variants: "S, M, L" or "מידה 56=650" (an option with its own price). Attributes: one "name: value" per line.
+  const parseVariants = text => String(text || '').split(',').map(x => x.trim()).filter(Boolean).slice(0,30).map(x => {
+    const m = x.match(/^(.+?)\s*=\s*([0-9]+(?:\.[0-9]{1,2})?)$/); return m ? { name: m[1].trim(), price: Number(m[2]) } : { name: x };
+  });
+  const variantsText = list => (Array.isArray(list) ? list : []).map(v => typeof v === 'string' ? v : (v?.name ? v.name + (v.price != null ? '=' + v.price : '') : '')).filter(Boolean).join(', ');
+  const parseAttributes = text => { const o = {}; String(text || '').split('\n').forEach(line => { const i = line.indexOf(':'); if (i > 0) { const k = line.slice(0, i).trim(), v = line.slice(i + 1).trim(); if (k && v) o[k] = v; } }); return o; };
+  const attributesText = obj => Object.entries(obj && typeof obj === 'object' ? obj : {}).map(([k, v]) => k + ': ' + v).join('\n');
+  const parseImages = text => String(text || '').split(/\s+/).map(x => x.trim()).filter(x => /^https:\/\//i.test(x)).slice(0,12);
+  // Upload photos from the phone into the owner's media folder (same bucket and path rule as the website photos).
+  async function uploadProductImages(files) {
+    const c = auth()?.getClient?.(), u = auth()?.getCurrentUser?.();
+    if (!c || !u) { setStatus('productUploadStatus','צריך להתחבר כדי להעלות תמונות.',true); return; }
+    const list = [...files].filter(f => /^image\//.test(f.type)).slice(0,12);
+    if (!list.length) return;
+    const urls = [];
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i];
+      if (f.size > 8 * 1024 * 1024) { setStatus('productUploadStatus','תמונה גדולה מדי (עד 8MB): ' + f.name,true); continue; }
+      setStatus('productUploadStatus','מעלה תמונה ' + (i + 1) + ' מתוך ' + list.length + '…');
+      const ext = (f.type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi,'').slice(0,5) || 'jpg';
+      const path = u.id + '/product-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8) + '.' + ext;
+      const { error } = await c.storage.from('media').upload(path, f, { contentType: f.type, upsert: false, cacheControl: '31536000' });
+      if (error) { setStatus('productUploadStatus','העלאה נכשלה: ' + (error.message || f.name),true); continue; }
+      urls.push(c.storage.from('media').getPublicUrl(path).data.publicUrl);
+    }
+    if (!urls.length) return;
+    if (!$('productImage').value) $('productImage').value = urls.shift();
+    const current = parseImages($('productImages').value);
+    $('productImages').value = [...current, ...urls].slice(0,12).join('\n');
+    setStatus('productUploadStatus','התמונות הועלו. לחץ „שמור מוצר” כדי לשמור.');
+  }
+  $('productUpload')?.addEventListener('change', e => { uploadProductImages(e.target.files || []); e.target.value = ''; });
+
+  // The product details box suggests the fields that matter for this kind of store (the owner fills real values).
+  const ATTR_HINT = {
+    jewelry: 'חומר: זהב 14K\nמשקל: \nמידות: \nאחריות: ', fashion: 'הרכב בד: \nהוראות כביסה: \nמידות הדוגמנית: ',
+    food: 'רכיבים: \nאלרגנים: \nמשקל / נפח: \nכשרות: \nתנאי אחסון: ', home: 'מידות: \nחומר: \nמשקל: \nהוראות טיפול: ',
+    electronics: 'דגם: \nמפרט: \nתאימות: \nאחריות: ', beauty: 'רכיבים: \nנפח: \nאופן שימוש: \nסוג עור: ',
+    sports: 'מידות: \nחומר: \nמשקל: ', pets: 'מתאים ל: \nמידות: \nרכיבים: ', kids: 'גיל מומלץ: \nחומר: \nתקן בטיחות: ',
+    auto: 'מתאים לדגמים: \nחומר: \nאחריות: ', special: 'מה מיוחד בו: \nמידות: ', custom: 'פרט: ערך'
+  };
+  function applyAttrHint() { const t = $('productAttributes'); if (t) t.placeholder = ATTR_HINT[store?.category || $('storeCategorySelect')?.value] || 'חומר: \nמידות: \nאחריות: '; }
+  $('storeCategorySelect')?.addEventListener('change', applyAttrHint);
   function renderStore() {
     if (!store) return;
     $('storeNameInput').value = store.name || '';
@@ -27,6 +73,8 @@
     $('storeShippingFee').value = Number(store.shipping_fee || 0);
     $('storeFreeShipping').value = Number(store.free_shipping_threshold || 0);
     $('storeReturnPolicy').value = store.return_policy || '';
+    if ($('storeCategorySelect')) $('storeCategorySelect').value = store.category || '';
+    applyAttrHint();
     const badge = $('storeStatusBadge');
     if (badge) { badge.textContent = statusText(store.status); badge.className = 'tag ' + (store.status === 'published' ? 'green-tag' : ''); }
     if ($('toggleStorePublish')) $('toggleStorePublish').textContent = store.status === 'published' ? 'העבר לטיוטה' : 'סמן כמפורסמת';
@@ -57,7 +105,7 @@
     const tbody = $('productRows');
     if (!tbody) return;
     if (!products.length) { tbody.innerHTML = '<tr><td colspan="5">עדיין אין מוצרים. לחץ על „הוסף מוצר” כדי להתחיל.</td></tr>'; return; }
-    tbody.innerHTML = products.map(p => '<tr><td><div class="ecommerce-product-cell">'+(p.image_url?'<img class="ecommerce-thumb" src="'+escapeHtml(p.image_url)+'" alt="" loading="lazy">':'<span class="ecommerce-thumb ecommerce-no-thumb">◇</span>')+'<div><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.category||'ללא קטגוריה')+(p.sku?' · '+escapeHtml(p.sku):'')+'</small></div></div></td><td>'+money(p.price,p.currency)+'</td><td>'+Number(p.stock||0)+'</td><td><span class="tag '+(p.is_active?'green-tag':'')+'">'+(p.is_active?'פעיל':'מוסתר')+'</span></td><td><div class="ecommerce-row-actions"><button type="button" class="secondary" data-product-edit="'+escapeHtml(p.id)+'">ערוך</button><button type="button" class="secondary ecommerce-delete" data-product-delete="'+escapeHtml(p.id)+'">מחק</button></div></td></tr>').join('');
+    tbody.innerHTML = products.map(p => '<tr><td><div class="ecommerce-product-cell">'+(p.image_url?'<img class="ecommerce-thumb" src="'+escapeHtml(p.image_url)+'" alt="" loading="lazy">':'<span class="ecommerce-thumb ecommerce-no-thumb">◇</span>')+'<div><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.category||'ללא קטגוריה')+(p.sku?' · '+escapeHtml(p.sku):'')+'</small></div></div></td><td>'+(p.sale_price!=null&&Number(p.sale_price)<Number(p.price)?'<s>'+money(p.price,p.currency)+'</s> '+money(p.sale_price,p.currency):money(p.price,p.currency))+'</td><td>'+Number(p.stock||0)+'</td><td><span class="tag '+(p.is_active?'green-tag':'')+'">'+(p.is_active?'פעיל':'מוסתר')+'</span></td><td><div class="ecommerce-row-actions"><button type="button" class="secondary" data-product-edit="'+escapeHtml(p.id)+'">ערוך</button><button type="button" class="secondary ecommerce-delete" data-product-delete="'+escapeHtml(p.id)+'">מחק</button></div></td></tr>').join('');
   }
   function renderCoupons() {
     const tbody = $('couponRows');
@@ -154,9 +202,12 @@
         price: $('productPrice').value, category: $('productCategory').value,
         stock: $('productStock').value, sku: $('productSku').value,
         image_url: $('productImage').value, description: $('productDescription').value,
-        variants: $('productVariants').value.split(',').map(value => value.trim()).filter(Boolean).slice(0,30).map(name => ({name})),
+        variants: parseVariants($('productVariants').value),
+        sale_price: $('productSalePrice').value, brand: $('productBrand').value, product_type: $('productType').value,
+        images: parseImages($('productImages').value), attributes: parseAttributes($('productAttributes').value),
         is_featured: $('productFeatured').checked, is_active: $('productActive').checked
       };
+      if (payload.sale_price !== '' && Number(payload.sale_price) >= Number(payload.price)) throw new Error('מחיר המבצע צריך להיות נמוך מהמחיר הרגיל.');
       await auth().saveEcommerceProduct(payload);
       resetProductForm();
       await loadDashboard();
@@ -173,7 +224,9 @@
       $('productId').value=p.id; $('productName').value=p.name||''; $('productPrice').value=p.price;
       $('productCategory').value=p.category||''; $('productStock').value=p.stock??0; $('productSku').value=p.sku||'';
       $('productImage').value=p.image_url||''; $('productDescription').value=p.description||'';
-      $('productVariants').value=Array.isArray(p.variants)?p.variants.map(value=>typeof value==='string'?value:(value?.name||'')).filter(Boolean).join(', '):'';
+      $('productVariants').value=variantsText(p.variants);
+      $('productSalePrice').value=p.sale_price ?? ''; $('productBrand').value=p.brand||''; $('productType').value=p.product_type||'physical';
+      $('productImages').value=(Array.isArray(p.images)?p.images:[]).join('\n'); $('productAttributes').value=attributesText(p.attributes);
       $('productFeatured').checked=Boolean(p.is_featured); $('productActive').checked=Boolean(p.is_active);
       $('saveProductButton').textContent='עדכן מוצר'; $('productForm').classList.remove('hidden');
       $('productForm').scrollIntoView({behavior:'smooth',block:'center'}); $('productName').focus();
@@ -195,7 +248,7 @@
       if (!Number.isFinite(shippingFee) || shippingFee < 0 || !Number.isFinite(freeThreshold) || freeThreshold < 0) throw new Error('עלות המשלוח וסף המשלוח החינמי חייבים להיות מספרים חיוביים או אפס.');
       store = await auth().updateEcommerceStore({
         name:$('storeNameInput').value, description:$('storeDescriptionInput').value, currency:$('storeCurrencySelect').value,
-        shipping_fee:shippingFee, free_shipping_threshold:freeThreshold, return_policy:$('storeReturnPolicy').value
+        shipping_fee:shippingFee, free_shipping_threshold:freeThreshold, return_policy:$('storeReturnPolicy').value, category:$('storeCategorySelect')?.value || ''
       });
       renderStore(); setStatus('storeSettingsStatus','פרטי החנות נשמרו.');
     } catch(error) { setStatus('storeSettingsStatus',error?.message||'שמירת פרטי החנות נכשלה.',true); }

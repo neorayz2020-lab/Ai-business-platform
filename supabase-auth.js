@@ -273,6 +273,7 @@
         free_shipping_threshold: Number.isFinite(Number(payload.free_shipping_threshold)) && Number(payload.free_shipping_threshold) >= 0 ? Number(payload.free_shipping_threshold) : Number(current.free_shipping_threshold || 0),
         return_policy: String(payload.return_policy ?? current.return_policy ?? '').trim().slice(0,3000),
         status: ['draft','published','paused'].includes(payload.status) ? payload.status : current.status,
+        category: ['','jewelry','fashion','food','home','electronics','beauty','sports','pets','kids','auto','special','custom'].includes(payload.category) ? payload.category : (current.category || ''),
         settings: payload.settings && typeof payload.settings === 'object' ? payload.settings : (current.settings || {}),
         updated_at: new Date().toISOString()
       };
@@ -302,7 +303,18 @@
         category: String(payload.category || '').trim().slice(0,100),
         price, currency: store.currency,
         image_url: /^https:\/\//i.test(String(payload.image_url || '')) ? String(payload.image_url).slice(0,2000) : '',
-        sku, stock, variants: Array.isArray(payload.variants) ? payload.variants.slice(0,30) : [],
+        sku, stock, variants: Array.isArray(payload.variants) ? payload.variants.slice(0,30).map(v => {
+          if (typeof v === 'string') return { name: v.trim().slice(0,100) };
+          const o = { name: String(v?.name || '').trim().slice(0,100) };
+          const vp = Number(v?.price); if (v?.price !== undefined && v?.price !== '' && Number.isFinite(vp) && vp >= 0) o.price = Math.round(vp * 100) / 100;
+          return o;
+        }).filter(v => v.name) : [],
+        sale_price: (() => { const sp = Number(payload.sale_price); return payload.sale_price === '' || payload.sale_price == null || !Number.isFinite(sp) || sp < 0 ? null : Math.round(sp * 100) / 100; })(),
+        brand: String(payload.brand || '').trim().slice(0,120),
+        images: (Array.isArray(payload.images) ? payload.images : []).map(u => String(u || '').trim()).filter(u => /^https:\/\//i.test(u) && u.length <= 2000).slice(0,12),
+        product_type: ['physical','custom','bundle','preorder','digital'].includes(payload.product_type) ? payload.product_type : 'physical',
+        attributes: (() => { const a = {}; const src = payload.attributes && typeof payload.attributes === 'object' ? payload.attributes : {};
+          Object.entries(src).slice(0,30).forEach(([k, v]) => { const key = String(k).trim().slice(0,60), val = String(v ?? '').trim().slice(0,400); if (key && val) a[key] = val; }); return a; })(),
         is_active: payload.is_active !== false, is_featured: payload.is_featured === true,
         updated_at: new Date().toISOString()
       };
