@@ -22,8 +22,15 @@
     const host=$('cartItems'), entries=[...cart.entries()].map(([id,qty])=>({product:products.find(p=>p.id===id),qty})).filter(x=>x.product);
     if(!entries.length) host.innerHTML='<p class="sf-muted">הסל ריק כרגע.</p>';
     else host.innerHTML=entries.map(({product:p,qty})=>'<div class="sf-cart-row"><div><strong>'+esc(p.name)+'</strong><small>'+money(p.price)+' ליחידה</small><div class="sf-qty"><button type="button" data-qty="'+esc(p.id)+'" data-step="-1" aria-label="הפחת כמות">−</button><span>'+qty+'</span><button type="button" data-qty="'+esc(p.id)+'" data-step="1" aria-label="הוסף כמות" '+(qty>=Number(p.stock)?'disabled':'')+'>＋</button></div></div><strong>'+money(Number(p.price)*qty)+'</strong></div>').join('');
-    const total=entries.reduce((sum,x)=>sum+Number(x.product.price)*x.qty,0);
-    $('cartTotal').textContent=money(total);
+    const subtotal=entries.reduce((sum,x)=>sum+Number(x.product.price)*x.qty,0);
+    const threshold=Number(store?.free_shipping_threshold||0), fee=Number(store?.shipping_fee||0);
+    const shipping=threshold>0&&subtotal>=threshold?0:fee;
+    $('cartSubtotal').textContent=money(subtotal);
+    $('cartShipping').textContent=money(shipping);
+    $('cartTotal').textContent=money(subtotal+shipping);
+    $('shippingInfo').textContent=threshold>0
+      ? (subtotal>=threshold ? 'המשלוח חינם להזמנה זו.' : 'משלוח חינם ברכישה מעל '+money(threshold)+'.')
+      : (fee>0 ? 'עלות המשלוח להזמנה זו: '+money(fee)+'.' : 'משלוח ללא עלות.');
     $('submitOrder').disabled=busy||entries.length===0;
   }
   async function load() {
@@ -31,11 +38,12 @@
     if(!window.supabase?.createClient || !config.supabaseUrl || !config.supabaseAnonKey){ $('storeName').textContent='החנות אינה זמינה'; say('storeMessage','שירות החנות לא מוגדר כרגע.',true); return; }
     client=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     try{
-      const result=await client.from('ecommerce_stores').select('id,name,description,currency,slug,status').eq('slug',slug).eq('status','published').maybeSingle();
+      const result=await client.from('ecommerce_stores').select('id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy').eq('slug',slug).eq('status','published').maybeSingle();
       if(result.error) throw result.error;
       if(!result.data){$('storeName').textContent='החנות לא נמצאה';say('storeMessage','החנות אינה מפורסמת או שהקישור שגוי.',true);return;}
       store=result.data; document.title=store.name+' | חנות אונליין';
       $('storeName').textContent=store.name; $('storeDescription').textContent=store.description||'';
+      if (store.return_policy) { $('returnPolicy').textContent=store.return_policy; $('returnPolicySection').hidden=false; }
       const items=await client.from('ecommerce_products').select('id,name,description,category,price,currency,image_url,sku,stock,is_featured').eq('store_id',store.id).eq('is_active',true).order('is_featured',{ascending:false}).order('created_at',{ascending:false});
       if(items.error) throw items.error;
       products=items.data||[]; renderProducts(); renderCart();
