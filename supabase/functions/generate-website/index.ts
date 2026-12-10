@@ -62,8 +62,10 @@ async function getUserId(req: Request): Promise<string | null> {
 
 // Optional richer-site fields: keep only well-formed, bounded text (the front end escapes everything again).
 function cleanExtras(website: any) {
-  if (Array.isArray(website.products)) website.products = website.products.slice(0, 8).map((p: any, i: number) => ({ name: str(p?.name, 90), description: str(p?.description, 240), category: str(p?.category, 60), price: Number.isFinite(Number(p?.price)) && Number(p.price) >= 0 ? Number(p.price) : 0, currency: str(p?.currency, 8) || "ILS", imagePrompt: str(p?.imagePrompt, 420), sku: str(p?.sku, 40) || `DEMO-${String(i + 1).padStart(3, "0")}`, featured: p?.featured === true }));
+  // Declare the sanitizer before processing optional arrays. Store generation includes products,
+  // so using it before initialization would throw a temporal-dead-zone ReferenceError.
   const str = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
+  if (Array.isArray(website.products)) website.products = website.products.slice(0, 8).map((p: any, i: number) => ({ name: str(p?.name, 90), description: str(p?.description, 240), category: str(p?.category, 60), price: Number.isFinite(Number(p?.price)) && Number(p.price) >= 0 ? Number(p.price) : 0, currency: str(p?.currency, 8) || "ILS", imagePrompt: str(p?.imagePrompt, 420), sku: str(p?.sku, 40) || `DEMO-${String(i + 1).padStart(3, "0")}`, featured: p?.featured === true }));
   const pairs = (arr: unknown, n: number) => Array.isArray(arr) ? arr.slice(0, n).map((x: any) => ({ title: str(x?.title, 70), text: str(x?.text, 260) })).filter((x) => x.title && x.text) : [];
   const highlights = pairs(website.highlights, 4), reasons = pairs(website.reasons, 3);
   website.highlights = highlights.length === 4 ? highlights : [];
