@@ -27,7 +27,15 @@
     const badge = $('storeStatusBadge');
     if (badge) { badge.textContent = statusText(store.status); badge.className = 'tag ' + (store.status === 'published' ? 'green-tag' : ''); }
     if ($('toggleStorePublish')) $('toggleStorePublish').textContent = store.status === 'published' ? 'העבר לטיוטה' : 'סמן כמפורסמת';
-    if ($('storePublicLink')) $('storePublicLink').textContent = 'מזהה חנות: ' + store.slug + ' · קישור חנות ללקוחות וסליקה עדיין לא מחוברים.';
+    if ($('storePublicLink')) {
+      const host = $('storePublicLink'); host.replaceChildren();
+      const link = document.createElement('a');
+      link.href = location.origin + '/storefront.html?slug=' + encodeURIComponent(store.slug);
+      link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'פתח תצוגת חנות';
+      const note = document.createElement('span');
+      note.textContent = store.status === 'published' ? ' · קטלוג ציבורי פעיל; תשלום מקוון עדיין לא זמין.' : ' · העבר למפורסמת כדי לאפשר ללקוחות לצפות בקטלוג.';
+      host.append(link, note);
+    }
   }
   function renderProducts() {
     const tbody = $('productRows');
@@ -133,7 +141,7 @@
       const next = store?.status === 'published' ? 'draft' : 'published';
       store = await auth().updateEcommerceStore({status:next});
       renderStore();
-      setStatus('storeSettingsStatus',next==='published'?'החנות סומנה כמפורסמת במסד הנתונים. עמוד ציבורי וסליקה עדיין אינם פעילים.':'החנות הוחזרה לטיוטה.');
+      setStatus('storeSettingsStatus',next==='published'?'החנות פורסמה. לקוחות יכולים לצפות במוצרים ולשלוח הזמנה לאישור; סליקה עדיין לא פעילה.':'החנות הוחזרה לטיוטה.');
     } catch(error) { setStatus('storeSettingsStatus',error?.message||'עדכון מצב החנות נכשל.',true); }
     finally { button.disabled=false; }
   });
