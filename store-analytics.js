@@ -14,8 +14,7 @@
   const panel = document.createElement('div');
   panel.className = 'panel store-stats-panel';
   panel.id = 'storeStatsPanel';
-  const settings = view.querySelector('.ecommerce-settings');
-  settings ? settings.after(panel) : view.append(panel);
+  view.append(panel); // at the bottom of the store screen
 
   function shell(body) {
     panel.innerHTML =
@@ -47,10 +46,27 @@
       '<div><span>' + days + ' ' + t('ימים', 'days') + '</span><strong>' + num(s.views) + '</strong><small>' + num(s.visitors) + ' ' + t('מבקרים*', 'visitors*') + '</small></div>' +
       '<div><span>' + t('הזמנות', 'Orders') + '</span><strong>' + num(s.orders) + '</strong><small>' + t('המרה', 'Conversion') + ' ' + conv + '</small></div>' +
       '</div>' +
+      '<div class="ss-kpis ss-kpis-2">' +
+      '<div><span>' + t('בחנות עכשיו', 'In store now') + '</span><strong>' + (Number(s.live_now) > 0 ? '<i class="ss-live"></i>' : '') + num(s.live_now) + '</strong><small>' + t('ב-90 השניות האחרונות', 'last 90 seconds') + '</small></div>' +
+      '<div><span>' + t('זמן שהייה ממוצע', 'Avg. time in store') + '</span><strong>' + dur(s.avg_seconds) + '</strong><small>' + t('דקות:שניות', 'min:sec') + '</small></div>' +
+      '<div><span>' + t('יצאו בלי להזמין', 'Left without ordering') + '</span><strong>' + num(s.exits_no_order) + '</strong><small>' + num(s.ordered_visits) + ' ' + t('ביקורים הסתיימו בהזמנה', 'visits ended in an order') + '</small></div>' +
+      '</div>' +
       '<div class="ss-chart" aria-label="' + t('כניסות לפי יום', 'Visits per day') + '">' + bars + '</div>' +
       '<div class="ss-split"><div><h4>' + t('מאיפה הגיעו', 'Where they came from') + '</h4>' + (refs ? '<ul>' + refs + '</ul>' : '<p class="muted">' + t('עדיין אין נתונים', 'No data yet') + '</p>') + '</div>' +
       '<div><h4>' + t('מכשירים', 'Devices') + '</h4><ul><li><span>📱 ' + t('נייד', 'Mobile') + '</span><strong>' + pct('mobile') + '</strong></li><li><span>💻 ' + t('מחשב', 'Desktop') + '</span><strong>' + pct('desktop') + '</strong></li><li><span>📟 ' + t('טאבלט', 'Tablet') + '</span><strong>' + pct('tablet') + '</strong></li></ul></div></div>' +
+      recentList(s.recent) +
       '</article>';
+  }
+  const dur = sec => { const n = Math.max(0, Number(sec) || 0); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
+  const clock = v => { try { return new Date(v).toLocaleString(he() ? 'he-IL' : 'en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (_) { return '—'; } };
+  function recentList(rows) {
+    rows = Array.isArray(rows) ? rows : [];
+    if (!rows.length) return '<h4 class="ss-recent-title">' + t('ביקורים אחרונים', 'Recent visits') + '</h4><p class="muted">' + t('עדיין לא נכנסו לקוחות לחנות.', 'No customers have visited yet.') + '</p>';
+    const icon = d => d === 'mobile' ? '📱' : d === 'tablet' ? '📟' : '💻';
+    return '<h4 class="ss-recent-title">' + t('ביקורים אחרונים', 'Recent visits') + '</h4><div class="table-wrap"><table class="ss-recent"><thead><tr><th>' + t('כניסה', 'In') + '</th><th>' + t('יציאה', 'Out') + '</th><th>' + t('זמן', 'Time') + '</th><th>' + t('מקור', 'Source') + '</th><th>' + t('תוצאה', 'Result') + '</th></tr></thead><tbody>' +
+      rows.map(r => '<tr><td>' + icon(r.device) + ' ' + esc(clock(r.at)) + '</td><td>' + (r.live ? '<span class="ss-now"><i class="ss-live"></i>' + t('בחנות', 'In store') + '</span>' : r.left_at ? esc(clock(r.left_at)) : t('יצא', 'Left')) + '</td><td>' + (r.seconds ? dur(r.seconds) : '—') + '</td><td>' + esc(refName(r.source)) + '</td><td>' +
+        (r.ordered ? '<span class="tag green-tag">' + t('הזמין', 'Ordered') + '</span>' : r.live ? '—' : '<span class="tag">' + t('יצא בלי להזמין', 'No order') + '</span>') + '</td></tr>').join('') +
+      '</tbody></table></div>';
   }
 
   async function load(force) {
@@ -65,14 +81,16 @@
       const stores = Array.isArray(data?.stores) ? data.stores : [];
       if (!stores.length) shell('<p class="muted">' + t('עדיין אין חנות. שמור את פרטי החנות למעלה כדי להתחיל.', 'No store yet. Save your store details above to start.') + '</p>');
       else shell('<div class="ss-list">' + stores.map(card).join('') + '</div><p class="fine-print">' +
-        t('* מבקר נספר פעם אחת ביום. כניסה חוזרת מאותו דפדפן תוך 30 דקות לא נספרת. לא נשמרים כתובות IP או פרטים מזהים. כדי לדעת מאיזה קמפיין הגיעו, הוסף לקישור ?utm_source=instagram (או שם הערוץ).',
-          '* A visitor is counted once a day. Repeat visits from the same browser within 30 minutes are not counted. No IP addresses or identifying details are stored. To see which campaign brought visitors, add utm_source=instagram (or the channel) to the link.') + '</p>');
+        t('* מבקר נספר פעם אחת ביום. לא נשמרים כתובות IP או פרטים מזהים. כדי לדעת מאיזה קמפיין הגיעו, הוסף לקישור ?utm_source=instagram (או שם הערוץ).',
+          '* A visitor is counted once a day. No IP addresses or identifying details are stored. To see which campaign brought visitors, add utm_source=instagram (or the channel) to the link.') + '</p>');
     } catch (e) {
       shell('<p class="auth-message" data-kind="error">' + t('לא הצלחנו לטעון את נתוני הכניסות. נסה שוב בעוד רגע.', 'Could not load visit data. Try again shortly.') + '</p>');
     } finally { loading = false; }
   }
 
   shell('<p class="muted">' + t('טוען נתונים…', 'Loading…') + '</p>');
+  // While the store screen is open, refresh every 30 seconds so "in store now" stays current.
+  setInterval(() => { if (view.classList.contains('active') && document.visibilityState === 'visible') load(true); }, 30000);
   document.addEventListener('click', e => { if (e.target.closest('[data-view="store"]')) setTimeout(() => load(false), 80); });
   window.addEventListener('novabuild:auth-state', () => load(true));
   window.addEventListener('novabuild:language', () => load(true));

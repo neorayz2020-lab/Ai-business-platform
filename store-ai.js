@@ -1,6 +1,6 @@
 /* NovaBuild AI: "בוט החנות" — builds the online store from a description, right inside the store screen.
    Uses the existing engines only:
-   - generate-website (Supabase, Gemini with backups) in "Online store" mode → store copy + 4-8 products
+   - generate-website (Supabase, Gemini with backups) in "Online store" mode → store copy + as many products as the owner asks for (up to 60)
    - /api/ai-image (Workers AI) → a product photo, saved to the owner's media folder (https URL)
    - NovaBuildAuth.updateEcommerceStore / saveEcommerceProduct → saved under the owner's RLS
    Products are saved INACTIVE with stock 0 and the store stays a draft: nothing is sold before the owner checks
@@ -10,21 +10,22 @@
   if (!view || document.getElementById('storeAiPanel')) return;
   const $ = id => document.getElementById(id);
   const auth = () => window.NovaBuildAuth;
-  const MAX_PRODUCTS = 8, MAX_IMAGES = 6;
+  const MAX_PRODUCTS = 60; // owner picks how many (1-60); every product gets an AI photo when the option is on
 
   const panel = document.createElement('div');
   panel.className = 'panel store-ai-panel';
   panel.id = 'storeAiPanel';
   panel.innerHTML =
     '<div class="section-heading"><div><h3>🤖 בוט החנות</h3>' +
-    '<p class="muted">תאר מה החנות מוכרת. הבוט יבנה את החנות, יכתוב מוצרים, יצור להם תמונות וישמור הכול כאן.</p></div>' +
+    '<p class="muted">תאר מה החנות מוכרת. הבוט יבנה את החנות, יכתוב מוצרים, יצור תמונה לכל מוצר וישמור הכול כאן.</p></div>' +
     '<span class="tag">AI</span></div>' +
     '<form id="storeAiForm" class="ecommerce-settings-form">' +
     '<label>שם החנות<input id="storeAiName" maxlength="120" placeholder="למשל: AVERA"></label>' +
     '<label>מה מוכרים? (קטגוריה מרכזית)<input id="storeAiCategory" maxlength="120" placeholder="למשל: תכשיטים"></label>' +
     '<label class="ecommerce-wide">תאר את החנות<textarea id="storeAiBrief" rows="4" maxlength="1500" required ' +
     'placeholder="למשל: חנות תכשיטים יוקרתית לנשים, שרשראות וטבעות זהב, מחירים 200–1500 ₪, משלוח לכל הארץ"></textarea></label>' +
-    '<label class="ecommerce-check ecommerce-wide"><input id="storeAiImages" type="checkbox" checked> ליצור תמונה לכל מוצר (עד ' + MAX_IMAGES + ')</label>' +
+    '<label>כמה מוצרים ליצור?<input id="storeAiCount" type="number" min="1" max="' + MAX_PRODUCTS + '" step="1" value="8" inputmode="numeric"></label>' +
+    '<label class="ecommerce-check"><input id="storeAiImages" type="checkbox" checked> ליצור תמונה לכל מוצר</label>' +
     '<div class="ecommerce-settings-actions"><button class="primary" type="submit" id="storeAiGo">הפעל את בוט החנות</button></div>' +
     '</form>' +
     '<ol class="store-ai-steps" id="storeAiSteps" hidden></ol>' +
@@ -51,12 +52,45 @@
     return auth().saveImageToMedia(img.imageBase64, img.mimeType, 'product');
   }
 
+  // More products when the owner asks for more than the website engine returns (it returns up to 8).
+  // Uses the app's own Workers AI text route (/api/ai-text, signed-in users only), 10 products per request.
+  async function moreProducts(list, wanted, ctx) {
+    const c = auth()?.getClient?.(); const token = c ? (await c.auth.getSession()).data?.session?.access_token : '';
+    if (!token) return list;
+    const out = [...list]; let tries = 0;
+    while (out.length < wanted && tries < Math.ceil(wanted / 10) + 2) {
+      tries++;
+      const n = Math.min(10, wanted - out.length);
+      const have = out.map(p => clean(p.name, 60)).join(' | ');
+      const prompt = 'Online store: ' + (ctx.name || '') + (ctx.category ? ' (' + ctx.category + ')' : '') + '. Owner brief: ' + ctx.brief.slice(0, 1200) +
+        '\nAlready created products: ' + (have || 'none') +
+        '\nWrite ' + n + ' NEW, different products for this store, in Hebrew. Return ONLY a JSON array, no other text. Each item: ' +
+        '{"name": string (Hebrew, max 60 chars), "description": string (Hebrew, 1-2 sentences), "category": string (Hebrew), ' +
+        '"price": number in ILS (realistic; 0 if unknown), "imagePrompt": string (English product photo description, no text or logos), "featured": boolean}.';
+      try {
+        const r = await fetch('/api/ai-text', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ system: 'You write product catalogues for online stores. Reply with valid JSON only.', messages: [{ role: 'user', content: prompt }], max_tokens: 3500, temperature: 0.7 }) });
+        const body = await r.json().catch(() => ({}));
+        if (!r.ok || !body.text) break;
+        const m = String(body.text).match(/\[[\s\S]*\]/);
+        const arr = m ? JSON.parse(m[0]) : [];
+        const names = new Set(out.map(p => clean(p.name, 180)));
+        for (const p of Array.isArray(arr) ? arr : []) {
+          const nm = clean(p?.name, 180);
+          if (nm && !names.has(nm) && out.length < wanted) { names.add(nm); out.push(p); }
+        }
+      } catch (_) { /* try the next batch */ }
+    }
+    return out;
+  }
+
   $('storeAiForm').addEventListener('submit', async event => {
     event.preventDefault();
     const brief = $('storeAiBrief').value.trim();
     const name = $('storeAiName').value.trim();
     const category = $('storeAiCategory').value.trim();
     const wantImages = $('storeAiImages').checked;
+    const wanted = Math.min(MAX_PRODUCTS, Math.max(1, Math.round(Number($('storeAiCount').value) || 8)));
     if (brief.length < 10) { setStatus('כתוב לפחות משפט אחד על מה שהחנות מוכרת.', true); return; }
     if (!auth()?.getCurrentUser?.()) { setStatus('צריך להתחבר לחשבון כדי להפעיל את בוט החנות.', true); return; }
     const button = $('storeAiGo'); button.disabled = true;
@@ -68,9 +102,15 @@
         businessName: name || 'החנות שלי', siteType: 'Online store', siteStyle: 'luxury', conversionGoal: 'sales',
         brief: ('חנות אונליין' + (category ? ' של ' + category : '') + '. ' + brief).slice(0, 1800), contactUrl: ''
       });
-      const products = (Array.isArray(site?.products) ? site.products : []).filter(p => clean(p?.name, 180)).slice(0, MAX_PRODUCTS);
+      let products = (Array.isArray(site?.products) ? site.products : []).filter(p => clean(p?.name, 180));
+      if (products.length < wanted) {
+        s.done('נכתבו ' + products.length + ' מוצרים ראשונים');
+        s = step('כותב עוד ' + (wanted - products.length) + ' מוצרים…');
+        products = await moreProducts(products, wanted, { name: name || site.name || '', category, brief });
+      }
+      products = products.slice(0, wanted);
       if (!products.length) { s.fail('ה-AI לא החזיר מוצרים. נסה לתאר בפירוט מה מוכרים.'); throw new Error('no-products'); }
-      s.done('נכתבו ' + products.length + ' מוצרים');
+      s.done('נכתבו ' + products.length + ' מוצרים' + (products.length < wanted ? ' (ה-AI החזיר פחות ממה שביקשת)' : ''));
 
       // 2. Store details (name/description only; currency, shipping and status stay as the owner set them).
       s = step('שומר את פרטי החנות…');
@@ -79,12 +119,15 @@
       s.done('פרטי החנות נשמרו');
 
       // 3. Products, each with an optional AI photo. One failure never stops the rest.
-      let saved = 0, withImage = 0;
+      let saved = 0, withImage = 0, imageQuota = '';
       for (let i = 0; i < products.length; i++) {
         const p = products[i];
-        s = step('מוצר ' + (i + 1) + '/' + products.length + ': ' + clean(p.name, 60) + (wantImages && i < MAX_IMAGES ? ' (יוצר תמונה…)' : ''));
+        s = step('מוצר ' + (i + 1) + '/' + products.length + ': ' + clean(p.name, 60) + (wantImages ? ' (יוצר תמונה…)' : ''));
         let image = '';
-        if (wantImages && i < MAX_IMAGES) { try { image = await productImage(p, name || site.name || '', category); } catch (_) { image = ''; } }
+        if (wantImages) {
+          try { image = await productImage(p, name || site.name || '', category); }
+          catch (e) { image = ''; if (/מכסה|quota|429/i.test(String(e?.message))) imageQuota = String(e.message); }
+        }
         try {
           await auth().saveEcommerceProduct({
             name: clean(p.name, 180),
@@ -94,12 +137,12 @@
             stock: 0, sku: '', image_url: image, variants: [], is_active: false, is_featured: p.featured === true
           });
           saved++; if (image) withImage++;
-          s.done('✓ ' + clean(p.name, 60) + (image ? ' · עם תמונה' : wantImages && i < MAX_IMAGES ? ' · בלי תמונה (מנוע התמונות לא זמין)' : ''));
+          s.done('✓ ' + clean(p.name, 60) + (image ? ' · עם תמונה' : wantImages ? ' · בלי תמונה (' + (imageQuota ? 'נגמרה המכסה היומית' : 'מנוע התמונות לא זמין') + ')' : ''));
         } catch (e) { s.fail('✕ ' + clean(p.name, 60) + ': ' + (e?.message || 'שמירה נכשלה')); }
       }
       if (!saved) throw new Error('save');
       setStatus('הבוט סיים: נשמרו ' + saved + ' מוצרים' + (withImage ? ' (' + withImage + ' עם תמונה)' : '') +
-        ' כטיוטות. גלול לקטלוג, בדוק מחיר ומלאי, סמן „מוצר פעיל” ואז „סמן כמפורסמת”.');
+        ' כטיוטות.' + (imageQuota ? ' ' + imageQuota + ' אפשר להוסיף תמונות לשאר המוצרים מחר.' : '') + ' גלול לקטלוג, בדוק מחיר ומלאי, סמן „מוצר פעיל” ואז „סמן כמפורסמת”.');
       document.querySelector('.nav-item[data-view="store"]')?.click(); // reloads the catalog (ecommerce.js)
       setTimeout(() => document.getElementById('productRows')?.closest('.panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 900);
     } catch (e) {
