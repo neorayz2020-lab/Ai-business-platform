@@ -38,3 +38,9 @@
 }
 .ecommerce-download{margin-top:10px}
 #view-store .store-ai-panel{border:1px solid rgba(215,184,121,.35);background:linear-gradient(135deg,rgba(215,184,121,.08),transparent 60%)}
+#view-store .store-ai-steps{margin:14px 0 4px;padding:0 18px 0 0;display:grid;gap:6px;font-size:13px}
+#view-store .store-ai-steps li[data-state="run"]{color:#d7b879}
+#view-store .store-ai-steps li[data-state="run"]::after{content:" …";animation:nbpulse 1s infinite}
+#view-store .store-ai-steps li[data-state="done"]{color:#86efac}
+#view-store .store-ai-steps li[data-state="fail"]{color:#fca5a5}
+@keyframes nbpulse{50%{opacity:.3}}

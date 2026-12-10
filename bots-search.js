@@ -28,6 +28,7 @@
   // [he name, en name, he role, en role, open, icon, keywords, active]
   const BOTS = [
     ['בוט בניית אתרים', 'Website bot', 'בונה אתר יוקרתי מכמה מילים', 'Builds a premium site from a few words', 'builder', 'site', 'אתר דף נחיתה עיצוב חנות website landing page store', true],
+    ['בוט החנות', 'Store bot', 'בונה חנות, מוצרים ותמונות מתיאור', 'Builds your store, products and photos from a description', 'store', 'site', 'חנות אונליין מוצרים קטלוג איקומרס תכשיטים מכירה store shop products ecommerce catalog', true],
     ['בוט קידום ומימון', 'Promotion bot', 'מפרסם ברשתות ומנהל תקציב', 'Runs ads across networks within your budget', 'promote', 'promote', 'פרסום קמפיין מודעות תקציב פייסבוק אינסטגרם טיקטוק ads campaign budget facebook', true],
     ['בוט אסטרטגיית פרסום', 'Ad strategy bot', 'חוקר איפה כדאי לך לפרסם', 'Finds where your ads will work best', 'adstrategy', 'ads', 'מחקר אסטרטגיה רשתות גוגל research strategy google', true],
     ['בוט לידים', 'Leads bot', 'מנתח פנייה ומנסח תשובה', 'Reads an inquiry and drafts the reply', 'leadbot', 'leads', 'לקוח פנייה תשובה וואטסאפ lead reply whatsapp customer', true],
