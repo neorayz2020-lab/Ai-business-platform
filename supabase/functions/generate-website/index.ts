@@ -62,6 +62,7 @@ async function getUserId(req: Request): Promise<string | null> {
 
 // Optional richer-site fields: keep only well-formed, bounded text (the front end escapes everything again).
 function cleanExtras(website: any) {
+  if (Array.isArray(website.products)) website.products = website.products.slice(0, 8).map((p: any, i: number) => ({ name: str(p?.name, 90), description: str(p?.description, 240), category: str(p?.category, 60), price: Number.isFinite(Number(p?.price)) && Number(p.price) >= 0 ? Number(p.price) : 0, currency: str(p?.currency, 8) || "ILS", imagePrompt: str(p?.imagePrompt, 420), sku: str(p?.sku, 40) || `DEMO-${String(i + 1).padStart(3, "0")}`, featured: p?.featured === true }));
   const str = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
   const pairs = (arr: unknown, n: number) => Array.isArray(arr) ? arr.slice(0, n).map((x: any) => ({ title: str(x?.title, 70), text: str(x?.text, 260) })).filter((x) => x.title && x.text) : [];
   const highlights = pairs(website.highlights, 4), reasons = pairs(website.reasons, 3);
@@ -272,6 +273,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     "If the brief contains a phone number, WhatsApp, email or address, make buttonText and the contact copy invite that exact channel (for example 'Book on WhatsApp'), and never invent contact details that were not supplied.",
     "QUALITY BAR: write like a top-tier agency. The headline must state the customer outcome in plain words (not the business name, not a slogan cliche). Use specific verbs and concrete nouns. Each service card names a clear offer plus the benefit. Remove filler such as 'professional', 'quality', 'unique' unless backed by a concrete detail. Make the first CTA and the final CTA match the conversion goal.",
     "FAQs must answer realistic customer questions based only on the business brief. Do not invent price, warranty, response time, guarantees or operating hours; say that the details are confirmed with the business if unknown.",
+    "ECOMMERCE STORE MODE: When Site type is Online store, design a real product-catalog experience rather than a services website. Return a products array of 4-8 sample catalogue items, each with name, short description, category, price (number only; if the brief gives no prices use 0 and mark it as 'price to be confirmed' in the description), currency (ILS unless another currency is explicitly requested), imagePrompt (English, no text/logos), sku (short unique demo SKU), and featured (boolean). Never claim products are in stock or prices are verified. Product items are DEMO CONTENT for the owner to replace before publishing. Keep all standard fields too.",
     "Choose the design system that fits the business. luxury for premium service brands; architectural for construction, property, interiors and professional trades; editorial for consultancies and creative services; corporate for B2B and technology; minimal for focused specialists. Choose the palette accordingly.",
     "Business name: " + businessName,
     "Site type: " + siteType,
@@ -315,7 +317,8 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
       ctaTitle: { type: "STRING" },
       ctaText: { type: "STRING" },
       imagePrompts: { type: "OBJECT", properties: { hero: { type: "STRING" }, about: { type: "STRING" }, ambience: { type: "STRING" } }, required: ["hero","about","ambience"] },
-      imageKeywords: { type: "STRING" }
+      imageKeywords: { type: "STRING" },
+      products: { type: "ARRAY", minItems: 4, maxItems: 8, items: { type: "OBJECT", properties: { name: { type: "STRING" }, description: { type: "STRING" }, category: { type: "STRING" }, price: { type: "NUMBER" }, currency: { type: "STRING" }, imagePrompt: { type: "STRING" }, sku: { type: "STRING" }, featured: { type: "BOOLEAN" } }, required: ["name","description","category","price","currency","imagePrompt","sku","featured"] } }
     },
     required: ["designStyle","palette","layout","eyebrow","headline","subheadline","buttonText","servicesTitle","sections","benefitsTitle","benefits","processTitle","processSteps","faqTitle","faqs","aboutTitle","aboutText","contactHeading","contactText","visualLabel","visualNote"]
   };
