@@ -343,6 +343,39 @@
       if (error) throw new Error(error.message || 'לא הצלחנו לשמור את טיוטות המוצרים.');
       return { store, products: data || [], created: (data || []).length, alreadyConfigured: false };
     },
+    async listEcommerceCoupons() {
+      const store = await this.getOrCreateEcommerceStore();
+      const { data, error } = await client.from('ecommerce_coupons').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).limit(200);
+      if (error) throw new Error(error.message || 'לא הצלחנו לטעון קופונים.');
+      return data || [];
+    },
+    async saveEcommerceCoupon(payload) {
+      if (!client || !currentUser) throw new Error('צריך להתחבר כדי לנהל קופונים.');
+      const store = await this.getOrCreateEcommerceStore();
+      const code = String(payload.code || '').trim().toUpperCase();
+      const type = payload.discount_type === 'fixed' ? 'fixed' : 'percent';
+      const value = Number(payload.discount_value);
+      const minimum = Number(payload.minimum_subtotal || 0);
+      const maxUses = payload.max_uses === '' || payload.max_uses == null ? null : Number(payload.max_uses);
+      if (!/^[A-Z0-9_-]{3,32}$/.test(code)) throw new Error('קוד קופון חייב להכיל 3–32 תווים באנגלית, מספרים, מקף או קו תחתון.');
+      if (!Number.isFinite(value) || value <= 0 || (type === 'percent' && value > 100)) throw new Error('ערך ההנחה אינו תקין.');
+      if (!Number.isFinite(minimum) || minimum < 0) throw new Error('סכום מינימום אינו תקין.');
+      if (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1)) throw new Error('מגבלת שימוש חייבת להיות מספר שלם חיובי.');
+      const expires = payload.expires_at ? new Date(payload.expires_at).toISOString() : null;
+      const record = { store_id:store.id, owner_id:currentUser.id, code, discount_type:type, discount_value:value, minimum_subtotal:minimum, max_uses:maxUses, expires_at:expires, is_active:payload.is_active !== false, updated_at:new Date().toISOString() };
+      const id = String(payload.id || '');
+      const query = /^[0-9a-f-]{36}$/i.test(id)
+        ? client.from('ecommerce_coupons').update(record).eq('id',id).eq('store_id',store.id).select('*').single()
+        : client.from('ecommerce_coupons').insert(record).select('*').single();
+      const { data, error } = await query;
+      if (error) throw new Error(error.message || 'לא הצלחנו לשמור קופון. ייתכן שהקוד כבר קיים.');
+      return data;
+    },
+    async deleteEcommerceCoupon(id) {
+      if (!client || !currentUser) throw new Error('צריך להתחבר.');
+      const { error } = await client.from('ecommerce_coupons').delete().eq('id',id);
+      if (error) throw new Error(error.message || 'לא הצלחנו למחוק קופון.');
+    },
     async listEcommerceOrders() {
       const store = await this.getOrCreateEcommerceStore();
       const { data: orders, error } = await client.from('ecommerce_orders').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).limit(100);
