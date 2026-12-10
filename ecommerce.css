@@ -44,3 +44,5 @@
 #view-store .store-ai-steps li[data-state="done"]{color:#86efac}
 #view-store .store-ai-steps li[data-state="fail"]{color:#fca5a5}
 @keyframes nbpulse{50%{opacity:.3}}
+#view-store .ecommerce-shop-link{color:#d7b879;font-weight:700;overflow-wrap:anywhere;text-decoration:none}
+#view-store .ecommerce-copy-link{margin:10px 0 6px}

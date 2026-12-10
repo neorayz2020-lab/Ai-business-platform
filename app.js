@@ -432,7 +432,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
           description: brief,
           products: Array.isArray(website.products) ? website.products : []
         });
-        if (storeSync.store?.slug) $('#siteContact').value = location.origin + '/storefront.html?slug=' + encodeURIComponent(storeSync.store.slug);
+        if (storeSync.store?.slug) $('#siteContact').value = location.origin + '/shop/' + encodeURIComponent(storeSync.store.slug);
       } catch (storeError) {
         storeSync = { error: storeError?.message || 'לא הצלחנו לשמור את קטלוג החנות.' };
       }
