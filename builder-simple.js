@@ -31,7 +31,7 @@
 
 
   // ---- One entry point for "build me a site": used by the builder form, the home box and chips.
-  const guessType = t => /חנות|תכשיט|מוצר|למכור|איקומרס|אי-?קומרס|e-?commerce|online store|sell products|\\bshop\\b|\\bstore\\b|jewelry|jewellery|sell online/i.test(t) ? 'Online store'
+  const guessType = t => /חנות|תכשיט|מוצר|למכור|איקומרס|אי-?קומרס|e-?commerce|online store|sell products|\bshop\b|\bstore\b|jewelry|jewellery|sell online/i.test(t) ? 'Online store'
     : /תיק עבודות|מעצב|צלם|portfolio|photographer|designer/i.test(t) ? 'Portfolio'
     : /דף נחיתה|קמפיין|landing page/i.test(t) ? 'Landing page' : 'Business website';
   const guessName = t => { const m = String(t).match(/(?:בשם|שם העסק|העסק נקרא|קוראים לעסק|קוראים לו|נקרא|called|named)[: ]+["“”']?([^,.!"“”'\n]{2,40})/i); return m ? m[1].trim() : ''; };
