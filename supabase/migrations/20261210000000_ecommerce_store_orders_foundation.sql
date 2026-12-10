@@ -8,6 +8,9 @@ create table if not exists public.ecommerce_stores (
   name text not null check (char_length(name) between 1 and 160),
   description text not null default '' check (char_length(description) <= 2000),
   currency text not null default 'ILS' check (currency in ('ILS','USD','EUR','GBP')),
+  shipping_fee numeric(12,2) not null default 0 check (shipping_fee >= 0),
+  free_shipping_threshold numeric(12,2) not null default 0 check (free_shipping_threshold >= 0),
+  return_policy text not null default '' check (char_length(return_policy) <= 3000),
   status text not null default 'draft' check (status in ('draft','published','paused')),
   settings jsonb not null default '{}'::jsonb check (jsonb_typeof(settings) = 'object' and pg_column_size(settings) < 50000),
   created_at timestamptz not null default now(),
@@ -112,8 +115,9 @@ returns jsonb language plpgsql security definer set search_path = public, pg_tem
 declare
   v_store public.ecommerce_stores%rowtype; v_order_id uuid; v_order_number text;
   v_customer_name text; v_email text; v_phone text; v_address jsonb;
-  v_subtotal numeric(12,2) := 0; v_shipping numeric(12,2); v_item jsonb;
-  v_product public.ecommerce_products%rowtype; v_qty integer; v_count integer := 0;
+  v_subtotal numeric(12,2) := 0; v_shipping numeric(12,2) := 0; v_shipping_fee numeric(12,2) := 0;
+  v_free_threshold numeric(12,2) := 0; v_item jsonb; v_product public.ecommerce_products%rowtype;
+  v_qty integer; v_count integer := 0;
 begin
   if p_customer is null or jsonb_typeof(p_customer) <> 'object' then raise exception 'Invalid customer details' using errcode = '22023'; end if;
   if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then raise exception 'Cart must contain between 1 and 30 items' using errcode = '22023'; end if;
@@ -122,8 +126,6 @@ begin
   v_address := case when jsonb_typeof(p_customer->'address') = 'object' then p_customer->'address' else '{}'::jsonb end;
   if v_customer_name = '' then raise exception 'Customer name is required' using errcode = '22023'; end if;
   if length(v_email) > 0 and v_email !~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then raise exception 'Invalid email address' using errcode = '22023'; end if;
-  if coalesce(p_shipping,0) < 0 or coalesce(p_shipping,0) > 100000 then raise exception 'Invalid shipping amount' using errcode = '22023'; end if;
-  v_shipping := round(coalesce(p_shipping,0),2);
   select * into v_store from public.ecommerce_stores where slug = p_store_slug and status = 'published';
   if not found then raise exception 'Store not found or not published' using errcode = 'P0002'; end if;
   for v_item in select value from jsonb_array_elements(p_items) loop
@@ -136,9 +138,12 @@ begin
     v_subtotal := v_subtotal + (v_product.price * v_qty); v_count := v_count + 1;
     if v_count > 30 then raise exception 'Too many cart items' using errcode = '22023'; end if;
   end loop;
+  v_shipping_fee := greatest(0,coalesce(v_store.shipping_fee,0));
+  v_free_threshold := greatest(0,coalesce(v_store.free_shipping_threshold,0));
+  v_shipping := case when v_free_threshold > 0 and v_subtotal >= v_free_threshold then 0 else v_shipping_fee end;
   v_order_number := 'NB-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
   insert into public.ecommerce_orders(store_id,owner_id,order_number,customer_name,customer_email,customer_phone,shipping_address,subtotal,shipping_total,discount_total,total,currency,customer_note)
-  values (v_store.id,v_store.owner_id,v_order_number,v_customer_name,v_email,v_phone,v_address,round(v_subtotal,2),v_shipping,0,round(v_subtotal+v_shipping,2),v_store.currency,left(coalesce(p_customer_note,''),2000))
+  values (v_store.id,v_store.owner_id,v_order_number,v_customer_name,v_email,v_phone,v_address,round(v_subtotal,2),round(v_shipping,2),0,round(v_subtotal+v_shipping,2),v_store.currency,left(coalesce(p_customer_note,''),2000))
   returning id into v_order_id;
   for v_item in select value from jsonb_array_elements(p_items) loop
     v_qty := (v_item->>'quantity')::integer;
@@ -146,13 +151,13 @@ begin
     insert into public.ecommerce_order_items(order_id,store_id,owner_id,product_id,product_name,sku,quantity,unit_price,line_total)
     values (v_order_id,v_store.id,v_store.owner_id,v_product.id,v_product.name,v_product.sku,v_qty,v_product.price,round(v_product.price*v_qty,2));
   end loop;
-  return jsonb_build_object('order_id',v_order_id,'order_number',v_order_number,'total',round(v_subtotal+v_shipping,2),'currency',v_store.currency,'payment_status','unpaid');
+  return jsonb_build_object('order_id',v_order_id,'order_number',v_order_number,'subtotal',round(v_subtotal,2),'shipping',round(v_shipping,2),'total',round(v_subtotal+v_shipping,2),'currency',v_store.currency,'payment_status','unpaid');
 end; $$;
 revoke all on function public.create_public_store_order(text,jsonb,jsonb,numeric,text) from public;
 grant execute on function public.create_public_store_order(text,jsonb,jsonb,numeric,text) to anon, authenticated;
 grant select on public.ecommerce_stores, public.ecommerce_products to authenticated;
 revoke select on public.ecommerce_stores from anon;
-grant select (id, slug, name, description, currency, status) on public.ecommerce_stores to anon;
+grant select (id, slug, name, description, currency, status, shipping_fee, free_shipping_threshold, return_policy) on public.ecommerce_stores to anon;
 revoke select on public.ecommerce_products from anon;
 grant select (id, store_id, name, description, category, price, currency, image_url, sku, stock, variants, is_active, is_featured, created_at) on public.ecommerce_products to anon;
 grant select, insert, update, delete on public.ecommerce_stores, public.ecommerce_products to authenticated;
