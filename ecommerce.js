@@ -24,6 +24,9 @@
     $('storeNameInput').value = store.name || '';
     $('storeDescriptionInput').value = store.description || '';
     $('storeCurrencySelect').value = store.currency || 'ILS';
+    $('storeShippingFee').value = Number(store.shipping_fee || 0);
+    $('storeFreeShipping').value = Number(store.free_shipping_threshold || 0);
+    $('storeReturnPolicy').value = store.return_policy || '';
     const badge = $('storeStatusBadge');
     if (badge) { badge.textContent = statusText(store.status); badge.className = 'tag ' + (store.status === 'published' ? 'green-tag' : ''); }
     if ($('toggleStorePublish')) $('toggleStorePublish').textContent = store.status === 'published' ? 'העבר לטיוטה' : 'סמן כמפורסמת';
@@ -130,7 +133,13 @@
     event.preventDefault();
     const button=$('saveStoreSettings'); button.disabled=true;
     try {
-      store = await auth().updateEcommerceStore({name:$('storeNameInput').value,description:$('storeDescriptionInput').value,currency:$('storeCurrencySelect').value});
+      const shippingFee = Number($('storeShippingFee').value || 0);
+      const freeThreshold = Number($('storeFreeShipping').value || 0);
+      if (!Number.isFinite(shippingFee) || shippingFee < 0 || !Number.isFinite(freeThreshold) || freeThreshold < 0) throw new Error('עלות המשלוח וסף המשלוח החינמי חייבים להיות מספרים חיוביים או אפס.');
+      store = await auth().updateEcommerceStore({
+        name:$('storeNameInput').value, description:$('storeDescriptionInput').value, currency:$('storeCurrencySelect').value,
+        shipping_fee:shippingFee, free_shipping_threshold:freeThreshold, return_policy:$('storeReturnPolicy').value
+      });
       renderStore(); setStatus('storeSettingsStatus','פרטי החנות נשמרו.');
     } catch(error) { setStatus('storeSettingsStatus',error?.message||'שמירת פרטי החנות נכשלה.',true); }
     finally { button.disabled=false; }
