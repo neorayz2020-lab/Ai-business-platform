@@ -44,7 +44,7 @@ async function aiImage(request, env) {
 const TEXT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 async function aiText(request, env) {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-  if (!env.AI) return json({ error: 'Workers AI is not connected to this Worker.', code: 'WORKERS_AI_NOT_BOUND' }, 503);
+  if (!env.AI && !env.ANTHROPIC_API_KEY) return json({ error: 'No text AI provider is configured.', code: 'TEXT_AI_NOT_CONFIGURED' }, 503);
   const auth = request.headers.get('authorization') || '';
   const who = auth.startsWith('Bearer ') ? await fetch(SUPABASE_URL + '/auth/v1/user', { headers: { apikey: PUBLISHABLE_KEY, Authorization: auth } }).catch(() => null) : null;
   if (!who || !who.ok) return json({ error: 'AUTH_REQUIRED' }, 401);
@@ -54,15 +54,51 @@ async function aiText(request, env) {
   if (!messages.length) return json({ error: 'Missing messages' }, 400);
   const system = String(input?.system || '').slice(0, 12000);
   try {
-    const args = { messages: [...(system ? [{ role: 'system', content: system }] : []), ...messages], max_tokens: Math.min(Number(input?.max_tokens) || 2000, 6000), temperature: Math.min(Number(input?.temperature) || .5, 1) };
+    const maxTokens = Math.min(Number(input?.max_tokens) || 2000, 6000);
+    const temperature = Math.min(Number(input?.temperature) || .5, 1);
+
+    // Premium store-building text engine. Keep the API key in a Worker secret, never in browser code.
+    // If Anthropic is not configured or is temporarily unavailable, retain the existing Cloudflare AI fallback.
+    if (env.ANTHROPIC_API_KEY) {
+      try {
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': env.ANTHROPIC_API_KEY,
+            'anthropic-version': '2023-06-01'
+          },
+          body: JSON.stringify({
+            model: 'claude-fable-5-2',
+            max_tokens: maxTokens,
+            temperature,
+            ...(system ? { system } : {}),
+            messages
+          })
+        });
+        const data = await response.json().catch(() => ({}));
+        const claudeText = Array.isArray(data?.content)
+          ? data.content.filter(part => part?.type === 'text').map(part => part.text || '').join('\n')
+          : '';
+        if (response.ok && claudeText.trim()) return json({ text: claudeText, model: 'claude-fable-5-2', provider: 'anthropic' });
+        throw new Error('Anthropic API ' + response.status + ': ' + String(data?.error?.message || 'empty response').slice(0, 180));
+      } catch (error) {
+        // Continue to the already-configured provider; never expose the API key or raw request headers.
+        if (!env.AI) throw new Error('Premium AI failed and no backup provider is configured: ' + String(error?.message || error).slice(0, 180));
+      }
+    }
+
+    if (!env.AI) return json({ error: 'Premium AI is unavailable and no backup provider is configured.', code: 'TEXT_AI_BACKUP_UNAVAILABLE' }, 503);
+    const args = { messages: [...(system ? [{ role: 'system', content: system }] : []), ...messages], max_tokens: maxTokens, temperature };
     let out; let lastError;
+    let usedModel = '';
     for (const model of [TEXT_MODEL, '@cf/meta/llama-3.3-70b-instruct-fp8-fast']) {
-      try { out = await env.AI.run(model, args); break; } catch (error) { lastError = error; }
+      try { out = await env.AI.run(model, args); usedModel = model; break; } catch (error) { lastError = error; }
     }
     if (!out) throw lastError;
     const text = typeof out?.response === 'string' ? out.response : String(out?.choices?.[0]?.message?.content || '');
     if (!text.trim()) return json({ error: 'empty' }, 502);
-    return json({ text, model: TEXT_MODEL });
+    return json({ text, model: usedModel, provider: 'cloudflare' });
   } catch (error) {
     return json({ error: 'WORKERS_AI_FAILED', detail: String(error?.message || error).slice(0, 160) }, 503);
   }
