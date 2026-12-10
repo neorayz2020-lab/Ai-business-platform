@@ -1,0 +1,114 @@
+/* NovaBuild Signature — the app's single design system layer (loaded last).
+   One set of tokens and components for every screen: dark graphite base, one restrained gold accent,
+   consistent radius, spacing, type, buttons, fields, cards, states and motion. It only restyles:
+   no layout logic, ids or behaviour change. Customer sites and stores keep their own designs (separate files). */
+
+:root{
+  /* Colour */
+  --nb-bg:#0a0b0d; --nb-bg-2:#0e1013;
+  --nb-surface:#121418; --nb-surface-2:#171a1f; --nb-surface-3:#1d2127;
+  --nb-line:rgba(255,255,255,.08); --nb-line-strong:rgba(255,255,255,.14);
+  --nb-text:#f3f4f6; --nb-text-2:#c9ccd3; --nb-muted:#8b9099; --nb-faint:#5d626b;
+  --nb-accent:#d4b06a; --nb-accent-2:#e7cc93; --nb-accent-ink:#17130a;
+  --nb-accent-soft:rgba(212,176,106,.12); --nb-accent-line:rgba(212,176,106,.35);
+  --nb-ok:#4ade80; --nb-ok-soft:rgba(74,222,128,.12);
+  --nb-err:#f87171; --nb-err-soft:rgba(248,113,113,.12);
+  --nb-warn:#fbbf24;
+  /* Type */
+  --nb-font:'Heebo','Assistant','Rubik',-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif;
+  --nb-fs-xs:12px; --nb-fs-sm:13px; --nb-fs:15px; --nb-fs-lg:17px; --nb-fs-h3:18px; --nb-fs-h2:22px; --nb-fs-h1:clamp(26px,4.2vw,38px);
+  /* Space, shape, depth, motion */
+  --nb-s1:4px; --nb-s2:8px; --nb-s3:12px; --nb-s4:16px; --nb-s5:20px; --nb-s6:24px; --nb-s8:32px;
+  --nb-r-sm:10px; --nb-r:14px; --nb-r-lg:20px; --nb-r-pill:999px;
+  --nb-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 12px 32px -18px rgba(0,0,0,.7);
+  --nb-ease:cubic-bezier(.2,.8,.2,1); --nb-fast:140ms; --nb-med:220ms;
+  --nb-tap:44px;
+}
+
+/* Base */
+html body{background:var(--nb-bg)!important;color:var(--nb-text);font-family:var(--nb-font)!important;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;-webkit-tap-highlight-color:transparent}
+html body :is(button,input,select,textarea){font-family:var(--nb-font)!important}
+html body :is(h1,h2,h3,h4){font-family:var(--nb-font)!important;color:var(--nb-text)!important;letter-spacing:-.015em}
+html body .page-heading h1{font-size:var(--nb-fs-h1)!important;line-height:1.15!important}
+html body .muted{color:var(--nb-muted)!important}
+html body .fine-print{color:var(--nb-faint)!important;font-size:var(--nb-fs-xs)!important;line-height:1.6}
+/* Hebrew must never be letter-spaced: small headings ("eyebrows") looked like broken letters. */
+html body :is(.eyebrow,.workspace-label,.tiny,.sf-eyebrow,[class*="eyebrow"],[class*="kicker"]){letter-spacing:.02em!important;text-transform:none}
+html[lang="en"] body :is(.eyebrow,.workspace-label,[class*="eyebrow"]){letter-spacing:.14em!important}
+html body .eyebrow{color:var(--nb-accent)!important;font-size:var(--nb-fs-xs)!important;font-weight:600!important}
+
+/* Cards */
+html body :is(.panel,.metric,.tool-card){background:var(--nb-surface)!important;border:1px solid var(--nb-line)!important;border-radius:var(--nb-r-lg)!important;box-shadow:var(--nb-shadow)!important}
+html body .panel{padding:var(--nb-s6)!important}
+/* A card inside a card becomes a flat section, not a second frame. */
+html body .panel :is(.panel,.nb-quickstart){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html body :is(details.panel,.merged-section,.photo-panel){border-color:var(--nb-line)!important;background:var(--nb-surface-2)!important;border-radius:var(--nb-r)!important}
+html body details>summary{cursor:pointer;min-height:var(--nb-tap);display:flex;align-items:center;gap:var(--nb-s2);border-color:var(--nb-line)!important}
+html body .section-heading{align-items:flex-start;gap:var(--nb-s3)!important;margin-bottom:var(--nb-s4)!important}
+html body .section-heading h3{font-size:var(--nb-fs-h3)!important;margin:0 0 var(--nb-s1)!important}
+
+/* Fields: one style, 16px text on phones so iOS never zooms in, generous tap height. */
+html body .panel label{margin:var(--nb-s4) 0 var(--nb-s2)!important;color:var(--nb-text-2)!important;font-size:var(--nb-fs-sm)!important;font-weight:600}
+html body :is(.ecommerce-settings-form,.ecommerce-product-form) label{margin:0!important}
+html body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea){
+  background:var(--nb-bg-2)!important;border:1px solid var(--nb-line-strong)!important;border-radius:var(--nb-r)!important;color:var(--nb-text)!important;
+  min-height:var(--nb-tap);padding:12px 14px!important;font-size:var(--nb-fs)!important;transition:border-color var(--nb-fast),box-shadow var(--nb-fast)}
+html body textarea{line-height:1.6!important}
+html body :is(input,textarea)::placeholder{color:var(--nb-faint)!important}
+html body :is(input,select,textarea):focus{outline:none!important;border-color:var(--nb-accent-line)!important;box-shadow:0 0 0 3px var(--nb-accent-soft)!important}
+html body :is(input,select,textarea)[aria-invalid="true"]{border-color:var(--nb-err)!important;box-shadow:0 0 0 3px var(--nb-err-soft)!important}
+html body input[type=checkbox]{accent-color:var(--nb-accent);width:20px;height:20px}
+@media (max-width:820px){html body :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px!important}}
+
+/* Buttons: primary = the one gold action; secondary = quiet outline. Scoped to the content area so the
+   compact top-bar buttons (settings gear, account) keep their own size. */
+html body :is(.content,#nb-help-panel,[role=dialog]) :is(.primary,.secondary){min-height:var(--nb-tap);border-radius:var(--nb-r)!important;font-weight:700!important;font-size:var(--nb-fs-sm)!important;padding:11px 18px!important;
+  transition:transform var(--nb-fast) var(--nb-ease),filter var(--nb-fast),background var(--nb-fast),border-color var(--nb-fast)!important;display:inline-flex;align-items:center;justify-content:center;gap:var(--nb-s2)}
+html body :is(.content,#nb-help-panel,[role=dialog]) .primary{background:linear-gradient(180deg,var(--nb-accent-2),var(--nb-accent))!important;color:var(--nb-accent-ink)!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:0 8px 24px -12px rgba(212,176,106,.55)!important}
+html body :is(.content,#nb-help-panel,[role=dialog]) .secondary{background:var(--nb-surface-2)!important;color:var(--nb-text)!important;border:1px solid var(--nb-line-strong)!important;box-shadow:none!important}
+html body :is(.primary,.secondary):active{transform:scale(.98)}
+@media (hover:hover){html body .primary:hover{filter:brightness(1.05)}html body .secondary:hover{border-color:var(--nb-accent-line)!important;background:var(--nb-surface-3)!important}}
+html body :is(.primary,.secondary):disabled,html body :is(.primary,.secondary)[aria-disabled="true"]{opacity:.45;cursor:not-allowed;transform:none!important;filter:none!important}
+html body :focus-visible{outline:2px solid var(--nb-accent)!important;outline-offset:2px!important}
+
+/* Tags and status messages */
+html body .tag{background:var(--nb-surface-3)!important;color:var(--nb-text-2)!important;border:1px solid var(--nb-line)!important;border-radius:var(--nb-r-pill)!important;padding:4px 10px!important;font-size:var(--nb-fs-xs)!important;font-weight:600}
+html body .green-tag{background:var(--nb-ok-soft)!important;color:var(--nb-ok)!important;border-color:transparent!important}
+html body :is(.auth-message,[role="status"]){font-size:var(--nb-fs-sm)}
+html body :is(.auth-message,[role="status"])[data-kind="error"]{color:var(--nb-err)!important}
+html body .notice{background:var(--nb-surface-2)!important;border:1px solid var(--nb-line)!important;border-radius:var(--nb-r)!important;color:var(--nb-text-2)!important}
+html body .notice.warning{border-color:rgba(251,191,36,.3)!important}
+
+/* Tables */
+html body table th{color:var(--nb-muted)!important;font-weight:600;letter-spacing:0!important;text-transform:none!important;font-size:var(--nb-fs-xs)!important}
+html body table :is(th,td){border-bottom:1px solid var(--nb-line)!important}
+
+/* Old purple layer: neutralise the leftovers. */
+html body :is(.nav-item em,.beta-tag,.pill){background:var(--nb-accent-soft)!important;color:var(--nb-accent)!important;border-color:transparent!important}
+html body :is(.card-link,.text-link){color:var(--nb-accent)!important}
+html body .progress-track>div{background:linear-gradient(90deg,var(--nb-accent),var(--nb-accent-2))!important}
+
+/* Side menu */
+html body .nav-item{min-height:var(--nb-tap);border-radius:var(--nb-r)!important;color:var(--nb-text-2)!important;transition:background var(--nb-fast),color var(--nb-fast)!important}
+html body .nav-item.active{background:var(--nb-accent-soft)!important;color:var(--nb-text)!important;box-shadow:inset -2px 0 0 var(--nb-accent)!important;border-color:transparent!important}
+@media (hover:hover){html body .nav-item:not(.active):hover{background:var(--nb-surface-2)!important;color:var(--nb-text)!important}}
+
+/* iPhone: safe areas, no sideways scroll, room for the floating assistant button. */
+html,body{overflow-x:hidden}
+@media (max-width:820px){
+  html body .topbar{padding-top:env(safe-area-inset-top)!important}
+  html body .content{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+  html body .panel{padding:var(--nb-s5)!important;border-radius:var(--nb-r)!important}
+  html body .section-heading{flex-direction:column}
+  html body #nb-help-launcher{bottom:calc(16px + env(safe-area-inset-bottom))!important}
+}
+html body img{max-width:100%}
+
+/* Screen change: short and calm. */
+html body .view.active{animation:nb-in var(--nb-med) var(--nb-ease)!important}
+@keyframes nb-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  html body *,html body *::before,html body *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+html body #view-builder .panel .nb-quickstart{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin-bottom:var(--nb-s4)!important}
+html body .nb-quickstart .nb-example{background:var(--nb-surface-2)!important;border:1px solid var(--nb-line-strong)!important;color:var(--nb-text-2)!important;min-height:40px}
