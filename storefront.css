@@ -93,3 +93,21 @@ body[data-category="special"]{--sf-bg:#0e0b16;--sf-panel:#171225;--sf-line:rgba(
 body:is([data-category="fashion"],[data-category="food"],[data-category="home"],[data-category="beauty"],[data-category="pets"],[data-category="kids"]){background:var(--sf-bg)}
 body:is([data-category="fashion"],[data-category="food"],[data-category="home"],[data-category="beauty"],[data-category="pets"],[data-category="kids"]) :is(.sf-tools input,.sf-tools select,.sf-checkout input,.sf-checkout textarea,.sf-variant select){background:#fff;color:var(--sf-text)}
 body:is([data-category="fashion"],[data-category="food"],[data-category="home"],[data-category="beauty"],[data-category="pets"],[data-category="kids"],[data-category="auto"]) .sf-button{color:#fff}
+
+/* ---- Product page, share and WhatsApp (stage B) ---- */
+.sf-product h3 a,.sf-media a{color:inherit;text-decoration:none}
+.sf-detail-wrap{margin:0 0 34px}
+.sf-back{display:inline-flex;align-items:center;min-height:40px;color:var(--sf-muted);text-decoration:none;font-size:14px;margin-bottom:10px}
+.sf-detail{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0}
+.sf-detail-media img[data-main]{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
+.sf-detail .sf-product-body{padding:clamp(18px,3vw,34px)}
+.sf-detail-title{font-size:clamp(24px,3.4vw,38px);line-height:1.15;margin:4px 0 10px}
+.sf-detail-price{font-size:20px;margin:0 0 12px}.sf-detail-price strong{font-size:26px}
+.sf-detail-desc{color:var(--sf-muted);white-space:pre-line}
+.sf-detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.sf-detail-actions .sf-button{min-height:48px;padding:12px 22px;flex:1 1 160px}
+.sf-ghost{background:transparent!important;color:var(--sf-text)!important;border:1px solid var(--sf-line)!important}
+.sf-wa{position:fixed;inset-inline-start:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:50;width:56px;height:56px;border-radius:50%;
+  display:grid;place-items:center;background:#25d366;color:#fff;box-shadow:0 10px 28px -8px rgba(0,0,0,.5);text-decoration:none}
+.sf-wa[hidden]{display:none}
+@media (max-width:760px){.sf-detail{grid-template-columns:1fr}}
