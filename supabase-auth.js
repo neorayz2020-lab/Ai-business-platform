@@ -316,6 +316,30 @@
       const { error } = await client.from('ecommerce_products').delete().eq('id', id);
       if (error) throw new Error(error.message || 'לא הצלחנו למחוק את המוצר.');
     },
+    async syncEcommerceStoreFromWebsite(payload) {
+      if (!client || !currentUser) throw new Error('כדי לשמור קטלוג חנות צריך להתחבר לחשבון.');
+      let store = await this.getOrCreateEcommerceStore();
+      const { data: existing, error: listError } = await client.from('ecommerce_products').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).limit(300);
+      if (listError) throw new Error(listError.message || 'לא הצלחנו לבדוק את קטלוג החנות.');
+      if ((existing || []).length) return { store, products: existing, created: 0, alreadyConfigured: true };
+      store = await this.updateEcommerceStore({
+        name: String(payload.name || store.name).slice(0,160),
+        description: String(payload.description || store.description || '').slice(0,2000)
+      });
+      const drafts = (Array.isArray(payload.products) ? payload.products : []).slice(0,8).map((p,index) => ({
+        store_id: store.id, owner_id: currentUser.id,
+        name: String(p?.name || '').trim().slice(0,180),
+        description: ('טיוטת AI — יש לאמת מחיר, תיאור ומלאי לפני הפעלה. ' + String(p?.description || '')).slice(0,5000),
+        category: String(p?.category || '').slice(0,100),
+        price: Number.isFinite(Number(p?.price)) && Number(p.price) >= 0 ? Number(p.price) : 0,
+        currency: store.currency, image_url: '', sku: String(p?.sku || ('AI-' + String(index+1).padStart(3,'0'))).slice(0,100),
+        stock: 0, variants: [], is_active: false, is_featured: p?.featured === true
+      })).filter(p => p.name);
+      if (!drafts.length) return { store, products: [], created: 0, alreadyConfigured: false };
+      const { data, error } = await client.from('ecommerce_products').insert(drafts).select('*');
+      if (error) throw new Error(error.message || 'לא הצלחנו לשמור את טיוטות המוצרים.');
+      return { store, products: data || [], created: (data || []).length, alreadyConfigured: false };
+    },
     async listEcommerceOrders() {
       const store = await this.getOrCreateEcommerceStore();
       const { data: orders, error } = await client.from('ecommerce_orders').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).limit(100);
