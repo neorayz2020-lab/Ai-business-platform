@@ -220,12 +220,18 @@
     client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     $('productGrid').innerHTML = '<div class="sf-empty">טוען מוצרים…</div>';
     try {
-      const result = await client.from('ecommerce_stores').select('id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy,category,whatsapp').eq('slug', slug).eq('status', 'published').maybeSingle();
+      const result = await client.from('ecommerce_stores').select('id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy,category,whatsapp,theme').eq('slug', slug).eq('status', 'published').maybeSingle();
       if (result.error) throw result.error;
       if (!result.data) { $('storeName').textContent = 'החנות לא נמצאה'; $('productGrid').innerHTML = ''; say('storeMessage','החנות אינה מפורסמת או שהקישור שגוי.',true); return; }
       store = result.data; document.title = store.name + ' | חנות אונליין';
       document.body.dataset.category = store.category || 'custom';
-      $('storeName').textContent = store.name; $('storeDescription').textContent = store.description || '';
+      // Owner's design choices (validated when saved; re-checked here because this page shows them).
+      const th = store.theme && typeof store.theme === 'object' ? store.theme : {};
+      if (['luxury','minimal','bold','playful','classic'].includes(th.style)) document.body.dataset.style = th.style;
+      if (['serif','sans','rounded'].includes(th.font)) document.body.dataset.font = th.font;
+      if (['grid','large'].includes(th.layout)) document.body.dataset.layout = th.layout;
+      if (/^#[0-9a-f]{6}$/i.test(th.accent || '')) document.body.style.setProperty('--sf-gold', th.accent);
+      $('storeName').textContent = th.hero_title || store.name; $('storeDescription').textContent = th.hero_subtitle || store.description || '';
       if (store.return_policy) { $('returnPolicy').textContent = store.return_policy; $('returnPolicySection').hidden = false; }
       await loadProducts();
       say('storeMessage','הזמנות נשלחות לעסק לאישור. אין תשלום מקוון בשלב זה.');

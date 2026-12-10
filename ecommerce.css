@@ -49,3 +49,11 @@
 #view-store .ecommerce-upload{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #view-store .ecommerce-upload-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:14px;cursor:pointer;font-weight:700}
 #view-store #productRows s{opacity:.55;font-size:11px}
+#view-store .se-form textarea{width:100%;min-height:64px}
+#view-store .se-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#view-store .se-chip{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--nb-line-strong,rgba(255,255,255,.14));background:var(--nb-surface-2,#171a1f);color:var(--nb-text-2,#c9ccd3);font:600 12px inherit;cursor:pointer}
+#view-store .se-preview{margin-top:14px;padding:14px;border-radius:14px;background:var(--nb-bg-2,#0e1013);border:1px solid var(--nb-accent-line,rgba(212,176,106,.35))}
+#view-store .se-preview h4{margin:0 0 8px}
+#view-store .se-diff{width:100%;min-width:0;font-size:13px}
+#view-store .se-diff td{vertical-align:top;white-space:normal;overflow-wrap:anywhere}
+#view-store .se-swatch{display:inline-block;width:14px;height:14px;border-radius:4px;margin-inline-end:6px;vertical-align:-2px;border:1px solid rgba(255,255,255,.3)}

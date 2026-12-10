@@ -274,6 +274,17 @@
         return_policy: String(payload.return_policy ?? current.return_policy ?? '').trim().slice(0,3000),
         status: ['draft','published','paused'].includes(payload.status) ? payload.status : current.status,
         category: ['','jewelry','fashion','food','home','electronics','beauty','sports','pets','kids','auto','special','custom'].includes(payload.category) ? payload.category : (current.category || ''),
+        // Storefront design (display only). Unknown keys and values are dropped.
+        theme: payload.theme === undefined ? (current.theme || {}) : (() => {
+          const t = payload.theme && typeof payload.theme === 'object' ? payload.theme : {}, o = {};
+          if (['luxury','minimal','bold','playful','classic'].includes(t.style)) o.style = t.style;
+          if (/^#[0-9a-f]{6}$/i.test(String(t.accent || ''))) o.accent = String(t.accent).toLowerCase();
+          if (['serif','sans','rounded'].includes(t.font)) o.font = t.font;
+          if (['grid','large'].includes(t.layout)) o.layout = t.layout;
+          const title = String(t.hero_title || '').trim().slice(0, 120), sub = String(t.hero_subtitle || '').trim().slice(0, 300);
+          if (title) o.hero_title = title; if (sub) o.hero_subtitle = sub;
+          return o;
+        })(),
         // WhatsApp: digits only, Israeli 05x... becomes 9725x...; empty clears it.
         whatsapp: payload.whatsapp === undefined ? (current.whatsapp || '') : (() => { let d = String(payload.whatsapp || '').replace(/\D/g, ''); if (/^0\d{8,9}$/.test(d)) d = '972' + d.slice(1); return /^\d{8,15}$/.test(d) ? d : ''; })(),
         settings: payload.settings && typeof payload.settings === 'object' ? payload.settings : (current.settings || {}),
