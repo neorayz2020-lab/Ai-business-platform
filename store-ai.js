@@ -117,6 +117,51 @@
     return out;
   }
 
+  // Fallback: build a real store catalogue with the Worker's text model when generate-website is unavailable.
+  // This uses the signed-in user's token and the existing /api/ai-text route; no provider secret is exposed.
+  async function generateStoreWithWorkerAI(ctx) {
+    const c = auth()?.getClient?.();
+    const session = c ? await c.auth.getSession() : null;
+    const token = session?.data?.session?.access_token || '';
+    if (!token) throw new Error('צריך להתחבר כדי להפעיל את מנוע הגיבוי.');
+    const count = Math.min(10, ctx.wanted);
+    const prompt = 'Create the initial catalogue for a real online store. Store name: ' + (ctx.name || 'החנות שלי') +
+      '. Category: ' + (ctx.category || ctx.type) + '. Store type key: ' + ctx.type +
+      '. Owner brief: ' + ctx.brief.slice(0, 1200) +
+      '\nReturn ONLY one valid JSON object in Hebrew, no markdown, with this schema: ' +
+      '{"name":"store name","subheadline":"short Hebrew store description","aboutText":"short Hebrew about text","products":[' +
+      '{"name":"unique product name","description":"honest 1-2 sentence Hebrew description","category":"Hebrew subcategory",' +
+      '"price":number,"imagePrompt":"English photo prompt describing only the product, no text/logos","featured":boolean,' +
+      '"variants":["short option"]}]}.' +
+      '\nCreate exactly ' + count + ' distinct products. Prices should be plausible in Israeli shekels; do not invent certifications, guarantees, reviews, awards, ingredients, or claims. ' +
+      'Use product options appropriate to this type: ' + (TYPE_HINT[ctx.type] || TYPE_HINT.custom) +
+      '. Do not include stock claims. Use diverse, specific products rather than generic placeholders.';
+    const response = await fetch('/api/ai-text', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({
+        system: 'You are NovaBuild AI, a professional Hebrew e-commerce store and product catalogue generator. Return valid JSON only. Do not invent factual product claims.',
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: 5000,
+        temperature: 0.55
+      })
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !body.text) throw new Error(body.detail || body.error || 'מנוע הגיבוי לא זמין.');
+    const raw = String(body.text).replace(/^`{3}(?:json)?/i, '').replace(/`{3}$/i, '').trim();
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('מנוע הגיבוי לא החזיר קטלוג תקין.');
+    const data = JSON.parse(match[0]);
+    const products = (Array.isArray(data.products) ? data.products : []).filter(p => clean(p?.name, 180));
+    if (!products.length) throw new Error('מנוע הגיבוי לא החזיר מוצרים.');
+    return {
+      name: clean(data.name || ctx.name || 'החנות שלי', 160),
+      subheadline: clean(data.subheadline || data.aboutText || ctx.brief, 500),
+      aboutText: clean(data.aboutText || data.subheadline || ctx.brief, 2000),
+      products: products.slice(0, count)
+    };
+  }
+
   $('storeAiForm').addEventListener('submit', async event => {
     event.preventDefault();
     const brief = $('storeAiBrief').value.trim();
@@ -137,19 +182,30 @@
         brief: ('חנות אונליין' + (category ? ' של ' + category : '') + '. ' + brief).slice(0, 1800), contactUrl: ''
       };
       // The AI providers are sometimes briefly overloaded ("high demand"). Wait and try again (3 tries) instead of failing.
-      let site = null, lastError = null;
+      let site = null, lastError = null, usedTextFallback = false;
       for (let attempt = 1; attempt <= 3 && !site; attempt++) {
         try { site = await auth().generateWebsiteWithAI(request); }
         catch (e) {
           lastError = e;
-          const busy = /זמין|unavailable|demand|overload|503|429|timeout|load failed|failed to fetch/i.test(String(e?.message || ''));
+          const busy = /זמין|unavailable|demand|overload|503|429|timeout|load failed|failed to fetch|edge function returned a non-2xx/i.test(String(e?.message || ''));
           if (!busy || attempt === 3) break;
-          const wait = attempt * 20;
-          for (let left = wait; left > 0; left--) { s.update('מנוע ה-AI עמוס כרגע. מנסה שוב בעוד ' + left + ' שניות (ניסיון ' + (attempt + 1) + ' מתוך 3)'); await new Promise(r => setTimeout(r, 1000)); }
+          // Do not leave the owner waiting through repeated long retries if the independent Worker AI is available.
+          if (attempt === 1) {
+            s.update('המנוע הראשי עמוס — מנסה מנוע גיבוי לחנות…');
+            try {
+              site = await generateStoreWithWorkerAI({ name, category, brief, type: storeType, wanted });
+              usedTextFallback = true;
+              break;
+            } catch (fallbackError) {
+              lastError = fallbackError;
+            }
+          }
+          const wait = attempt * 10;
+          for (let left = wait; left > 0; left--) { s.update('מנועי ה-AI עמוסים כרגע. מנסה שוב בעוד ' + left + ' שניות (ניסיון ' + (attempt + 1) + ' מתוך 3)'); await new Promise(r => setTimeout(r, 1000)); }
           s.update('כותב את החנות והמוצרים עם AI… (ניסיון ' + (attempt + 1) + ' מתוך 3)');
         }
       }
-      if (!site) { s.fail('מנוע ה-AI לא זמין כרגע'); throw new Error('ai-busy|' + String(lastError?.message || '')); }
+      if (!site) { s.fail('מנוע ה-AI הראשי ומנוע הגיבוי לא זמינים כרגע'); throw new Error('ai-busy|' + String(lastError?.message || '')); }
       let products = (Array.isArray(site?.products) ? site.products : []).filter(p => clean(p?.name, 180));
       if (products.length < wanted) {
         s.done(products.length ? 'נכתבו ' + products.length + ' מוצרים ראשונים' : 'החנות נכתבה; המוצרים נכתבים בשלב נפרד');
@@ -158,7 +214,7 @@
       }
       products = products.slice(0, wanted);
       if (!products.length) { s.fail('ה-AI לא החזיר מוצרים. נסה לתאר בפירוט מה מוכרים.'); throw new Error('no-products'); }
-      s.done('נכתבו ' + products.length + ' מוצרים' + (products.length < wanted ? ' (ה-AI החזיר פחות ממה שביקשת)' : ''));
+      s.done('נכתבו ' + products.length + ' מוצרים' + (usedTextFallback ? ' באמצעות מנוע הגיבוי' : '') + (products.length < wanted ? ' (ה-AI החזיר פחות ממה שביקשת)' : ''));
 
       // 2. Store details (name/description only; currency, shipping and status stay as the owner set them).
       s = step('שומר את פרטי החנות…');
@@ -196,7 +252,7 @@
       setTimeout(() => document.getElementById('productRows')?.closest('.panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 900);
     } catch (e) {
       const m = String(e?.message || '');
-      if (m.startsWith('ai-busy|')) { setStatus('מנוע ה-AI עמוס או שהמכסה היומית שלו נגמרה. לא נשמר כלום. אפשר ללחוץ שוב בעוד כמה דקות, והפרטים שכתבת נשארים בטופס.', true); return; }
+      if (m.startsWith('ai-busy|')) { setStatus('מנוע ה-AI הראשי והגיבוי לא זמינים כרגע או שהמכסה היומית נגמרה. לא הושלמה יצירת החנות. הפרטים שכתבת נשארים בטופס; נסה שוב בעוד כמה דקות.', true); return; }
       setStatus(m === 'no-products' ? 'לא נוצרו מוצרים. נסה שוב עם תיאור מפורט יותר.'
         : m === 'save' ? 'שמירת המוצרים נכשלה. נסה שוב בעוד רגע.'
         : /quota|מכסה|429/i.test(m) ? m : 'הבוט לא הצליח להשלים: ' + (m || 'שגיאה לא ידועה') + '. נסה שוב בעוד רגע.', true);
