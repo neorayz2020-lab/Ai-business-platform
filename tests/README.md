@@ -7,3 +7,7 @@
 | `design-learning.test.mjs` | `node --experimental-strip-types --no-warnings tests/design-learning.test.mjs` | Preference precedence, user/project isolation in generation, SSRF/robots, no saving without approval |
 | `sql/design-learning-rls.sql` | local Postgres: `psql -f sql/supabase-stubs.sql -f ../supabase/migrations/20261211000000_ai_design_learning.sql -f sql/design-learning-rls.sql` | Row Level Security between users, projects, admin |
 | `ui/design-learning-ui.py` | serve the repo on :8765, then `python3 tests/ui/design-learning-ui.py` (Playwright + Chrome) | Teaching panel, review-before-save, change preview, approve, manager (mocked Supabase) |
+
+## Meta (Facebook / Instagram) connection security
+- `node --experimental-strip-types --no-warnings tests/social-meta.test.mjs` — signed one-time state, callback replay, cross-account attack blocked, claim single-use, appsecret_proof on every Graph call, encrypted tokens, honest "no pages", Business Portfolio pages, rate limits.
+- `python3 tests/ui/social-connect-ui.py` (needs `python3 -m http.server 8765` in the repo root) — the claim is removed from the address bar and sent once.
