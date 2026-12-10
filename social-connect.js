@@ -19,8 +19,11 @@
     kids.flat().forEach(k => k && n.append(k.nodeType ? k : document.createTextNode(String(k))));
     return n;
   };
-  async function call(body) {
-    const { data, error } = await client().functions.invoke('social-meta', { body });
+  // Every server call gives up after 45s, so the screen can never stay stuck on "working…".
+  async function call(body, ms = 45000) {
+    let timer;
+    const timeout = new Promise((_, bad) => { timer = setTimeout(() => bad(new Error('השרת לא ענה בזמן. בדוק את החיבור לאינטרנט ונסה שוב.')), ms); });
+    const { data, error } = await Promise.race([client().functions.invoke('social-meta', { body }), timeout]).finally(() => clearTimeout(timer));
     if (error) {
       let msg = error.message || 'שגיאה';
       try { const j = await error.context.json(); msg = j.error || msg; } catch (_) {}
@@ -59,6 +62,7 @@
     connections = data || [];
     if (pendingClaim) {
       const claim = pendingClaim; pendingClaim = '';
+      message = 'משלים את החיבור באופן מאובטח…'; render();
       try {
         const r = await call({ action: 'finalize', claim });
         message = '✓ חובר בהצלחה: ' + (r.accounts || []).join(', ');
@@ -77,7 +81,9 @@
   }
   async function disconnect(id) {
     if (!window.confirm('לנתק את החשבון? הפרסום באמצעותו ייפסק.')) return;
-    await client().from('social_connections').delete().eq('id', id); load();
+    const { error } = await client().from('social_connections').delete().eq('id', id);
+    message = error ? '✗ הניתוק נכשל: ' + error.message : '✓ החשבון נותק.';
+    load();
   }
   // Turn any picture into a clean JPEG (max 2048px). This also drops hidden photo data such as GPS location.
   async function toJpeg(file) {
@@ -106,20 +112,34 @@
     } catch (e) { photo = { url: '', preview: '', status: '✗ העלאת התמונה נכשלה: ' + (e.message || 'שגיאה') }; }
     busy = false; render();
   }
+  const label = c => (c.platform === 'instagram' ? 'Instagram ' : 'Facebook ') + c.account_name;
   async function publish(form) {
     const f = new FormData(form);
+    const targets = connections.filter(c => f.getAll('targets').includes(c.id));
+    const text = String(f.get('text') || '').trim();
+    const imageUrl = photo.url || String(f.get('imageUrl') || '').trim();
+    if (!targets.length) { message = 'בחר לפחות חשבון אחד לפרסום.'; return render(); }
+    if (!text) { message = 'כתוב טקסט לפוסט.'; return render(); }
+    if (!imageUrl && targets.some(c => c.platform === 'instagram')) { message = 'באינסטגרם חובה תמונה. העלה תמונה או בטל את הסימון של אינסטגרם.'; return render(); }
     if (!f.get('approved')) { message = 'כדי לפרסם צריך לסמן אישור מפורש.'; return render(); }
-    busy = true; message = 'מפרסם…'; render();
-    try {
-      const r = await call({ action: 'publish', approved: true, connectionId: f.get('connectionId'), text: f.get('text'), imageUrl: photo.url || f.get('imageUrl') });
-      message = '✓ פורסם בהצלחה' + (photo.url ? ' עם התמונה' : '') + ' (מזהה ' + r.externalId + ').';
-      photo = { url: '', preview: '', status: '' }; const t = root.querySelector('#socialText'); if (t) t.value = '';
-    } catch (e) { message = '✗ ' + e.message; }
+    busy = true;
+    const results = [];
+    for (const [i, c] of targets.entries()) {
+      message = 'מפרסם ב-' + label(c) + '… (' + (i + 1) + ' מתוך ' + targets.length + ')'; render();
+      try {
+        const r = await call({ action: 'publish', approved: true, connectionId: c.id, text, imageUrl }, 90000);
+        results.push('✓ ' + label(c) + ': פורסם' + (imageUrl ? ' עם תמונה' : '') + (r.externalId ? ' (מזהה ' + r.externalId + ')' : ''));
+      } catch (e) { results.push('✗ ' + label(c) + ': ' + e.message); }
+    }
+    const allOk = results.every(r => r.startsWith('✓'));
+    message = results.join('\n');
+    if (allOk) { photo = { url: '', preview: '', status: '' }; const t = root.querySelector('#socialText'); if (t) t.value = ''; const l = root.querySelector('#socialImage'); if (l) l.value = ''; }
     busy = false; render();
   }
   function render() {
     // Keep what the owner already typed when the panel redraws (for example after a picture upload).
-    const draft = { target: root.querySelector('#socialTarget')?.value, text: root.querySelector('#socialText')?.value, link: root.querySelector('#socialImage')?.value };
+    const boxes = [...root.querySelectorAll('input[name=targets]')];
+    const draft = { targets: boxes.length ? boxes.filter(b => b.checked).map(b => b.value) : null, text: root.querySelector('#socialText')?.value, link: root.querySelector('#socialImage')?.value };
     root.replaceChildren();
     root.append(el('p', { class: 'muted', text: 'חבר את דף הפייסבוק או חשבון האינסטגרם העסקי דרך ההתחברות הרשמית של Meta. שום פוסט לא יפורסם בלי אישור מפורש שלך על כל פוסט.' }));
     if (!user()) { root.append(el('p', { class: 'fine-print', text: 'התחבר לחשבון כדי לחבר רשתות חברתיות.' })); return; }
@@ -136,25 +156,24 @@
     if (connections.length) {
       root.append(el('ul', { class: 'sc-list' }, connections.map(c => el('li', { class: 'sc-row sc-ok' }, el('span', { class: 'sc-icon', text: '✓' }), el('div', {}, el('strong', { text: (c.platform === 'instagram' ? 'Instagram ' : 'Facebook ') + c.account_name })), el('button', { class: 'secondary', type: 'button', onclick: () => disconnect(c.id), text: 'נתק' })))));
       const form = el('form', { onsubmit: e => { e.preventDefault(); publish(e.target); } },
-        el('label', { for: 'socialTarget', text: 'לאן לפרסם?' }),
-        el('select', { id: 'socialTarget', name: 'connectionId' }, connections.map(c => el('option', { value: c.id, text: (c.platform === 'instagram' ? 'Instagram ' : 'Facebook ') + c.account_name }))),
+        el('fieldset', { class: 'sc-targets' }, el('legend', { text: 'לאן לפרסם? (אפשר לבחור כמה)' }),
+          connections.map((c, i) => el('label', { class: 'check-row' }, el('input', { type: 'checkbox', name: 'targets', value: c.id, checked: draft.targets ? draft.targets.includes(c.id) : i === 0 }), ' ' + label(c)))),
         el('label', { for: 'socialText', text: 'טקסט הפוסט' }), el('textarea', { id: 'socialText', name: 'text', rows: '4', maxlength: '2000', required: true, placeholder: 'כתוב את הפוסט, או הדבק טיוטה שה-AI הכין' }),
         el('label', { for: 'socialPhoto', text: 'תמונה לפוסט (חובה באינסטגרם, לא חובה בפייסבוק)' }),
         el('div', { class: 'sc-photo' },
           photo.preview ? el('img', { src: photo.preview, alt: 'תצוגה מקדימה של התמונה' }) : null,
           el('label', { class: 'secondary sc-photo-btn', for: 'socialPhoto', text: photo.url ? 'החלף תמונה' : '📷 העלה תמונה' }),
-          el('input', { id: 'socialPhoto', type: 'file', accept: 'image/*', hidden: true, onchange: e => uploadPhoto(e.target.files?.[0]) }),
+          el('input', { id: 'socialPhoto', type: 'file', accept: 'image/*', hidden: true, style: 'display:none', onchange: e => uploadPhoto(e.target.files?.[0]) }),
           photo.url ? el('button', { class: 'secondary', type: 'button', onclick: () => { photo = { url: '', preview: '', status: '' }; render(); }, text: 'הסר' }) : null),
         photo.status ? el('p', { class: 'fine-print', text: photo.status }) : null,
         photo.url ? null : el('details', { class: 'sc-photo-link' }, el('summary', { text: 'או הדבק קישור לתמונה' }), el('input', { id: 'socialImage', name: 'imageUrl', type: 'url', placeholder: 'https://…', 'aria-label': 'קישור לתמונה' })),
         el('label', { class: 'check-row' }, el('input', { type: 'checkbox', name: 'approved' }), ' אני מאשר/ת לפרסם את הפוסט הזה עכשיו'),
         el('button', { class: 'primary', type: 'submit', disabled: busy, text: 'פרסם' }));
       root.append(form);
-      if (draft.target && [...form.socialTarget.options].some(o => o.value === draft.target)) form.socialTarget.value = draft.target;
       if (draft.text) form.querySelector('#socialText').value = draft.text;
       if (draft.link && form.querySelector('#socialImage')) form.querySelector('#socialImage').value = draft.link;
     }
-    if (message) root.append(el('p', { class: 'gh-msg', text: message }));
+    if (message) root.append(el('p', { class: 'gh-msg', style: 'white-space:pre-line', role: 'status', text: message }));
   }
   window.addEventListener('novabuild:subscription', load);
   window.addEventListener('novabuild:cn-ready', paintCards);
@@ -164,5 +183,7 @@
     if (typeof window.showView === 'function') window.showView('connections');
     else document.querySelector('[data-view="connections"]')?.click();
   }, 300);
+  // Coming back with the browser's Back button from Meta: the page is restored as it was, so unlock the buttons.
+  window.addEventListener('pageshow', e => { if (e.persisted) { busy = false; render(); load(); } });
   render(); setTimeout(load, 800);
 })();

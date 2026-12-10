@@ -18,7 +18,7 @@ const m = await import(file);
 // ---- in-memory database + Meta mock ----
 const USER_A = '11111111-1111-4111-8111-111111111111', USER_B = '22222222-2222-4222-8222-222222222222';
 const tokens = { 'Bearer a': USER_A, 'Bearer b': USER_B };
-let tables, metaPages, metaBusinessPages, graphCalls, dbFail;
+let igPolls = 0, tables, metaPages, metaBusinessPages, graphCalls, dbFail;
 const reset = () => { tables = { social_oauth_flows: [], social_connections: [], social_tokens: [], social_publish_log: [] }; metaPages = [{ id: '1001', name: 'Glass Works', access_token: 'PAGE_TOKEN_1' }]; metaBusinessPages = []; graphCalls = []; dbFail = false; };
 const uuid = () => crypto.randomUUID();
 function matches(row, params) {
@@ -62,6 +62,10 @@ globalThis.fetch = async (input, init = {}) => {
     if (url.pathname.endsWith('/me/businesses')) return resp({ data: metaBusinessPages.length ? [{ id: '77' }] : [] });
     if (url.pathname.endsWith('/77/owned_pages')) return resp({ data: metaBusinessPages });
     if (url.pathname.endsWith('/feed')) return resp({ id: 'post_1' });
+    if (url.pathname.endsWith('/media')) { assert.ok(p.get('image_url') && p.get('caption')); return resp({ id: 'cont_' + (globalThis.igMode || 'ok') }); }
+    if (url.pathname.endsWith('/cont_ok')) { igPolls++; return resp({ status_code: igPolls < 2 ? 'IN_PROGRESS' : 'FINISHED' }); }
+    if (url.pathname.endsWith('/cont_err')) return resp({ status_code: 'ERROR' });
+    if (url.pathname.endsWith('/media_publish')) { assert.equal(p.get('creation_id'), 'cont_ok'); return resp({ id: 'ig_post_1' }); }
     if (url.pathname.endsWith('/photos')) { assert.ok(p.get('url') && p.get('caption')); return resp({ id: 'photo_1', post_id: 'page_post_photo' }); }
   }
   throw new Error('unexpected fetch ' + method + ' ' + url);
@@ -175,6 +179,16 @@ res = await post('Bearer a', { action: 'publish', approved: true, connectionId: 
 assert.equal((await res.json()).externalId, 'post_1'); ok('Facebook post without a picture stays a text post');
 res = await post('Bearer a', { action: 'publish', approved: true, connectionId: '33333333-3333-4333-8333-333333333333', text: 'hi', imageUrl: 'http://evil/x.jpg' });
 assert.equal(res.status, 400); ok('non-https picture link is refused');
+tables.social_connections.push({ id: '44444444-4444-4444-8444-444444444444', user_id: USER_A, platform: 'instagram', account_id: '9001', status: 'active' });
+tables.social_tokens.push({ connection_id: '44444444-4444-4444-8444-444444444444', token_encrypted: await m.encrypt('PAGE_TOKEN_1') });
+res = await post('Bearer a', { action: 'publish', approved: true, connectionId: '44444444-4444-4444-8444-444444444444', text: 'hi' });
+assert.equal(res.status, 400); ok('Instagram without a picture is refused');
+const realTimeout = globalThis.setTimeout; globalThis.setTimeout = (f) => realTimeout(f, 0);
+res = await post('Bearer a', { action: 'publish', approved: true, connectionId: '44444444-4444-4444-8444-444444444444', text: 'hi', imageUrl: 'https://x/a.jpg' });
+assert.equal((await res.json()).externalId, 'ig_post_1'); assert.ok(igPolls >= 2); ok('Instagram waits until the picture is processed, then publishes');
+globalThis.igMode = 'err';
+res = await post('Bearer a', { action: 'publish', approved: true, connectionId: '44444444-4444-4444-8444-444444444444', text: 'hi', imageUrl: 'https://x/a.jpg' });
+assert.equal(res.status, 422); ok('Instagram processing error gives a clear message'); globalThis.igMode = 'ok'; globalThis.setTimeout = realTimeout;
 for (let i = 0; i < 20; i++) tables.social_publish_log.push({ id: uuid(), user_id: USER_A, created_at: new Date().toISOString() });
 res = await post('Bearer a', { action: 'publish', approved: true, connectionId: '33333333-3333-4333-8333-333333333333', text: 'hi' });
 assert.equal(res.status, 429); ok('publishing is rate limited');

@@ -252,7 +252,16 @@ Deno.serve(async (req: Request) => {
         else { const r = await graph("/" + conn.account_id + "/feed", { message: text, access_token }, "POST"); externalId = r.id || ""; }
       } else {
         if (!/^https:\/\//.test(imageUrl)) return json({ error: "באינסטגרם חובה תמונה בכתובת https ציבורית.", code: "IMAGE_REQUIRED" }, 400);
-        const c = await graph("/" + conn.account_id + "/media", { image_url: imageUrl, caption: text, access_token }, "POST");
+        const c = await graph("/" + conn.account_id + "/media", { image_url: imageUrl, caption: text.slice(0, 2200), access_token }, "POST");
+        // Instagram processes the picture first; publishing before it is ready fails. Wait for FINISHED (up to ~30s).
+        let ready = false;
+        for (let i = 0; i < 15 && !ready; i++) {
+          const st = await graph("/" + c.id, { fields: "status_code", access_token });
+          if (st.status_code === "FINISHED") ready = true;
+          else if (st.status_code === "ERROR" || st.status_code === "EXPIRED") return json({ error: "אינסטגרם לא הצליח לעבד את התמונה. נסה תמונה אחרת (JPG).", code: "IG_MEDIA_ERROR" }, 422);
+          else await new Promise((r) => setTimeout(r, 2000));
+        }
+        if (!ready) return json({ error: "אינסטגרם עדיין מעבד את התמונה. נסה לפרסם שוב בעוד דקה.", code: "IG_MEDIA_PENDING" }, 504);
         const p = await graph("/" + conn.account_id + "/media_publish", { creation_id: c.id, access_token }, "POST"); externalId = p.id || "";
       }
       await db("social_publish_log", { method: "POST", body: JSON.stringify({ user_id: userId, connection_id: conn.id, platform: conn.platform, content_preview: text.slice(0, 300), external_id: externalId }) });

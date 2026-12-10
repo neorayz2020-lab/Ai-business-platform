@@ -611,3 +611,4 @@ html{scroll-behavior:smooth}
 .sc-photo img{width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid #e1e7f0}
 .sc-photo-btn{display:inline-flex;align-items:center;cursor:pointer;padding:9px 14px;border-radius:10px}
 .sc-photo-link{margin:4px 0 10px;font-size:13px}.sc-photo-link summary{cursor:pointer;color:#566579}
+.sc-targets{border:0;padding:0;margin:0 0 10px;display:grid;gap:6px}.sc-targets legend{font-weight:600;margin-bottom:6px}
