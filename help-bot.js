@@ -49,6 +49,7 @@
   const MENU = [
     ['promote', 'קידום ומימון', 'Promotion & ads'],
     ['builder', 'בונה אתרים', 'Website builder'],
+    ['store', 'בניית חנות אונליין', 'Online store builder'],
     ['creative', 'סטודיו תוכן', 'Content studio'],
     ['crm', 'לקוחות ולידים', 'Leads & customers'],
     ['account', 'העסק שלי', 'My business'],
@@ -179,7 +180,8 @@
     const action = data.action || 'NONE';
     if (action === 'OPEN_BUILDER' || action === 'BUILD_SITE' || action === 'EDIT_SITE') {
       navigate('builder');
-    } else if (action === 'OPEN_MARKETING') navigate('growth');
+    } else if (action === 'OPEN_STORE') navigate('store');
+    else if (action === 'OPEN_MARKETING') navigate('growth');
     else if (action === 'OPEN_LEADBOT') navigate('leadbot');
     else if (action === 'OPEN_SECURITY') navigate('security');
     else if (action === 'OPEN_SEO') navigate('seo');
