@@ -33,6 +33,8 @@
 
   function resolve({ name, type, brief, ai, choice }) {
     if (choice && THEMES[choice]) return choice;
+    // AI Design Learning: a colour theme from the owner's saved preferences (set by the server only when they exist).
+    if (ai && typeof ai.theme === 'string' && THEMES[ai.theme]) return ai.theme;
     const haystack = [name, type, brief].join(' ');
     for (const [key, theme] of Object.entries(THEMES).sort((a, b) => Number(!!a[1].modern) - Number(!!b[1].modern))) if (theme.kw.test(haystack)) return key;
     return FALLBACK_BY_PALETTE[ai?.palette] || 'noir';

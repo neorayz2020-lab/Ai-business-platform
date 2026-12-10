@@ -182,6 +182,8 @@
         businessName: name || 'החנות שלי', siteType: 'Online store', siteStyle: 'luxury', conversionGoal: 'sales',
         brief: ('חנות אונליין' + (category ? ' של ' + category : '') + '. ' + brief).slice(0, 1800), contactUrl: ''
       };
+      // AI Design Learning: the store's own saved preferences (project scope "store") plus the owner's personal ones.
+      try { const st = await auth().getOrCreateEcommerceStore?.(); if (st?.id) Object.assign(request, { designProjectKind: 'store', designProjectId: st.id }); } catch (_) { /* preferences are optional */ }
       // The AI providers are sometimes briefly overloaded ("high demand"). Wait and try again (3 tries) instead of failing.
       let site = null, lastError = null, usedTextFallback = false;
       for (let attempt = 1; attempt <= 3 && !site; attempt++) {

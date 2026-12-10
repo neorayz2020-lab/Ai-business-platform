@@ -470,7 +470,9 @@
       if (!client) throw new Error('Account service is not configured.');
       if (!currentUser) throw new Error('כדי ליצור אתר באמצעות AI צריך ליצור חשבון חינמי או להתחבר. לחץ על „חשבון / התחברות” למעלה.');
       const profile = businessProfile || await loadBusinessProfile();
-      const body = { ...payload, businessContext: profile ? JSON.stringify(profile) : '' };
+      // AI Design Learning: which project's/client's saved preferences to use (none unless the owner picked one).
+      const target = payload.designProjectId ? {} : (window.NovaBuildDesignLearning?.generationTarget?.() || {});
+      const body = { ...payload, ...target, businessContext: profile ? JSON.stringify(profile) : '' };
       // A long AI request on a phone can lose its connection (Safari: "Load failed"). That is not an AI error:
       // try once more before giving up, so the owner gets the AI site instead of the basic one.
       let { data, error } = await client.functions.invoke('generate-website', { body });
