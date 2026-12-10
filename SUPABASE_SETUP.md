@@ -59,6 +59,22 @@ only if their secrets exist (Supabase Dashboard → Edge Functions → Secrets):
 
 Image generation (`generate-creative`) uses Gemini only. After adding a secret, redeploy the four functions.
 
+### Claude: where the key goes and which model runs (Dec 2026)
+
+The Claude API is billed per use (console.anthropic.com → Billing). A Claude Pro subscription does not include API use.
+The same `ANTHROPIC_API_KEY` is needed in **two places**, because two different servers call Claude:
+
+| Where | Secret | What uses it | Model (default) | Change model with |
+|---|---|---|---|---|
+| Supabase → Edge Functions → Secrets | `ANTHROPIC_API_KEY` | `generate-website` (sites + stores) | `claude-sonnet-5-5` | `CLAUDE_SITE_MODEL` |
+| Cloudflare → Worker `app` → Settings → Variables and Secrets (type Secret) | `ANTHROPIC_API_KEY` | `/api/ai-text` (store bot catalogue, extra products, help bot backup) | `claude-haiku-5-5`; store catalogue: `claude-sonnet-5-5` | `CLAUDE_TEXT_MODEL`, `CLAUDE_PREMIUM_MODEL` |
+
+- `generate-website` works inside a 46-second budget (phones drop longer requests): Claude alone for 15 s, then the
+  Gemini models join and the first valid result wins. Gemini is only spent when Claude is slow or fails.
+- Every `/api/ai-text` call costs one unit of the user's daily `text` quota. If the quota service cannot be reached,
+  the request is answered by the free Workers AI model, never by the paid Claude API.
+- No expensive model (Opus/Fable) is a default anywhere; use one only after checking cost on real tasks.
+
 ## Luxe website builder, daily AI quota and lead emails (Dec 2026)
 
 Do these in order after merging the pull request:

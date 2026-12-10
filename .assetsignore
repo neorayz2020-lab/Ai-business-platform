@@ -16,3 +16,4 @@ package.json
 package-lock.json
 .dev.vars
 worker.js
+tests/

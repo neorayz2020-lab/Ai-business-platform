@@ -40,8 +40,27 @@ async function aiImage(request, env) {
   }
 }
 
-// Text backup for the Supabase AI functions when Gemini is over quota (same user check and daily text quota).
+// Text route used by the store bot, the help bot and as the last backup of the Supabase AI functions.
+// Every call costs one unit of the signed-in user's durable daily "text" quota (public.consume_ai_quota),
+// so a user cannot call the paid Claude API in a loop.
 const TEXT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
+// Claude models (the API key lives only in the Worker secret ANTHROPIC_API_KEY, never in browser code).
+// Defaults are the cost-sensitive choices; both can be changed with Worker variables without a code change.
+//   quality "high" (store catalogue): CLAUDE_PREMIUM_MODEL, default claude-sonnet-5-5
+//   everything else (chat, product batches): CLAUDE_TEXT_MODEL, default claude-haiku-5-5
+const CLAUDE_TEXT_MODEL = 'claude-haiku-5-5';
+const CLAUDE_PREMIUM_MODEL = 'claude-sonnet-5-5';
+const CLAUDE_TIMEOUT_MS = 25000;
+async function consumeTextQuota(auth) {
+  // Returns { allowed, quota } or null when the quota service cannot be reached.
+  try {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/consume_ai_quota', {
+      method: 'POST', headers: { apikey: PUBLISHABLE_KEY, Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_kind: 'text', p_cost: 1 }), signal: AbortSignal.timeout(6000)
+    });
+    return r.ok ? await r.json() : null;
+  } catch (_) { return null; }
+}
 async function aiText(request, env) {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   if (!env.AI && !env.ANTHROPIC_API_KEY) return json({ error: 'No text AI provider is configured.', code: 'TEXT_AI_NOT_CONFIGURED' }, 503);
@@ -53,13 +72,18 @@ async function aiText(request, env) {
     .map(m => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', content: String(m?.content || '').slice(0, 12000) })).filter(m => m.content);
   if (!messages.length) return json({ error: 'Missing messages' }, 400);
   const system = String(input?.system || '').slice(0, 12000);
+  const quota = await consumeTextQuota(auth);
+  if (quota && quota.allowed === false) return json({ error: 'הגעת למכסה היומית של בקשות AI (' + quota.quota + ' ביום). המכסה מתחדשת מחר.', code: 'DAILY_QUOTA' }, 429);
+  // The paid provider is used only when the quota was actually recorded; if the quota service is down,
+  // the request still gets an answer, but from the free Workers AI model.
+  const paidAllowed = Boolean(quota && quota.allowed === true);
   try {
-    const maxTokens = Math.min(Number(input?.max_tokens) || 2000, 6000);
-    const temperature = Math.min(Number(input?.temperature) || .5, 1);
+    const maxTokens = Math.min(Math.max(1, Number(input?.max_tokens) || 2000), 6000);
+    const t = Number(input?.temperature);
+    const temperature = Number.isFinite(t) ? Math.min(Math.max(t, 0), 1) : 0.5;
 
-    // Premium store-building text engine. Keep the API key in a Worker secret, never in browser code.
-    // If Anthropic is not configured or is temporarily unavailable, retain the existing Cloudflare AI fallback.
-    if (env.ANTHROPIC_API_KEY) {
+    if (env.ANTHROPIC_API_KEY && paidAllowed) {
+      const model = input?.quality === 'high' ? (env.CLAUDE_PREMIUM_MODEL || CLAUDE_PREMIUM_MODEL) : (env.CLAUDE_TEXT_MODEL || CLAUDE_TEXT_MODEL);
       try {
         const response = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
@@ -68,8 +92,9 @@ async function aiText(request, env) {
             'x-api-key': env.ANTHROPIC_API_KEY,
             'anthropic-version': '2023-06-01'
           },
+          signal: AbortSignal.timeout(CLAUDE_TIMEOUT_MS),
           body: JSON.stringify({
-            model: 'claude-fable-5-2',
+            model,
             max_tokens: maxTokens,
             temperature,
             ...(system ? { system } : {}),
@@ -80,10 +105,11 @@ async function aiText(request, env) {
         const claudeText = Array.isArray(data?.content)
           ? data.content.filter(part => part?.type === 'text').map(part => part.text || '').join('\n')
           : '';
-        if (response.ok && claudeText.trim()) return json({ text: claudeText, model: 'claude-fable-5-2', provider: 'anthropic' });
+        if (response.ok && claudeText.trim()) return json({ text: claudeText, model, provider: 'anthropic' });
         throw new Error('Anthropic API ' + response.status + ': ' + String(data?.error?.message || 'empty response').slice(0, 180));
       } catch (error) {
-        // Continue to the already-configured provider; never expose the API key or raw request headers.
+        // Continue to the free Workers AI model; never expose the API key or raw request headers.
+        console.warn('Claude text request failed; using Workers AI', String(error?.message || error).slice(0, 180));
         if (!env.AI) throw new Error('Premium AI failed and no backup provider is configured: ' + String(error?.message || error).slice(0, 180));
       }
     }

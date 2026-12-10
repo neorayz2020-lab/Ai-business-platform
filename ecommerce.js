@@ -210,6 +210,7 @@
         is_featured: $('productFeatured').checked, is_active: $('productActive').checked
       };
       if (payload.sale_price !== '' && Number(payload.sale_price) >= Number(payload.price)) throw new Error('מחיר המבצע צריך להיות נמוך מהמחיר הרגיל.');
+      if (payload.is_active && !(Number(payload.price) > 0)) throw new Error('אי אפשר להפעיל מוצר בלי מחיר. הזן מחיר גדול מ-0 או השאר את המוצר מוסתר.');
       await auth().saveEcommerceProduct(payload);
       resetProductForm();
       await loadDashboard();

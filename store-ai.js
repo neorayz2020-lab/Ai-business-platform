@@ -143,7 +143,8 @@
         system: 'You are NovaBuild AI, a professional Hebrew e-commerce store and product catalogue generator. Return valid JSON only. Do not invent factual product claims.',
         messages: [{ role: 'user', content: prompt }],
         max_tokens: 5000,
-        temperature: 0.55
+        temperature: 0.55,
+        quality: 'high' // the whole catalogue in one call: the Worker uses its premium Claude model when configured
       })
     });
     const body = await response.json().catch(() => ({}));
