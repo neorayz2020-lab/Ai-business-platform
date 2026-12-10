@@ -40,7 +40,7 @@
   const step = (text, state = 'run') => {
     steps.hidden = false;
     const li = document.createElement('li'); li.dataset.state = state; li.textContent = text; steps.append(li);
-    return { done: (t2) => { li.dataset.state = 'done'; if (t2) li.textContent = t2; }, fail: (t2) => { li.dataset.state = 'fail'; if (t2) li.textContent = t2; } };
+    return { done: (t2) => { li.dataset.state = 'done'; if (t2) li.textContent = t2; }, fail: (t2) => { li.dataset.state = 'fail'; if (t2) li.textContent = t2; }, update: (t2) => { li.textContent = t2; } };
   };
   const clean = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -98,10 +98,24 @@
     try {
       // 1. Store copy + products from the existing website engine (online-store mode).
       let s = step('כותב את החנות והמוצרים עם AI… (עד דקה)');
-      const site = await auth().generateWebsiteWithAI({
+      const request = {
         businessName: name || 'החנות שלי', siteType: 'Online store', siteStyle: 'luxury', conversionGoal: 'sales',
         brief: ('חנות אונליין' + (category ? ' של ' + category : '') + '. ' + brief).slice(0, 1800), contactUrl: ''
-      });
+      };
+      // The AI providers are sometimes briefly overloaded ("high demand"). Wait and try again (3 tries) instead of failing.
+      let site = null, lastError = null;
+      for (let attempt = 1; attempt <= 3 && !site; attempt++) {
+        try { site = await auth().generateWebsiteWithAI(request); }
+        catch (e) {
+          lastError = e;
+          const busy = /זמין|unavailable|demand|overload|503|429|timeout|load failed|failed to fetch/i.test(String(e?.message || ''));
+          if (!busy || attempt === 3) break;
+          const wait = attempt * 20;
+          for (let left = wait; left > 0; left--) { s.update('מנוע ה-AI עמוס כרגע. מנסה שוב בעוד ' + left + ' שניות (ניסיון ' + (attempt + 1) + ' מתוך 3)'); await new Promise(r => setTimeout(r, 1000)); }
+          s.update('כותב את החנות והמוצרים עם AI… (ניסיון ' + (attempt + 1) + ' מתוך 3)');
+        }
+      }
+      if (!site) { s.fail('מנוע ה-AI לא זמין כרגע'); throw new Error('ai-busy|' + String(lastError?.message || '')); }
       let products = (Array.isArray(site?.products) ? site.products : []).filter(p => clean(p?.name, 180));
       if (products.length < wanted) {
         s.done('נכתבו ' + products.length + ' מוצרים ראשונים');
@@ -147,6 +161,7 @@
       setTimeout(() => document.getElementById('productRows')?.closest('.panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 900);
     } catch (e) {
       const m = String(e?.message || '');
+      if (m.startsWith('ai-busy|')) { setStatus('מנוע ה-AI עמוס או שהמכסה היומית שלו נגמרה. לא נשמר כלום. אפשר ללחוץ שוב בעוד כמה דקות, והפרטים שכתבת נשארים בטופס.', true); return; }
       setStatus(m === 'no-products' ? 'לא נוצרו מוצרים. נסה שוב עם תיאור מפורט יותר.'
         : m === 'save' ? 'שמירת המוצרים נכשלה. נסה שוב בעוד רגע.'
         : /quota|מכסה|429/i.test(m) ? m : 'הבוט לא הצליח להשלים: ' + (m || 'שגיאה לא ידועה') + '. נסה שוב בעוד רגע.', true);
