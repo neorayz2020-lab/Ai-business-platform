@@ -139,3 +139,32 @@ html body .mobile-menu [data-icon]{display:inline-grid;place-items:center}
 html body .welcome-gate .gate-eyebrow{letter-spacing:.02em!important}
 html body .sidebar :is(.workspace-label,.brand small){letter-spacing:.02em!important}
 html[lang="en"] body .sidebar :is(.workspace-label,.brand small){letter-spacing:.14em!important}
+
+/* The app stays put: no pinch/double-tap zoom and no rubber-band bounce or sideways drift (owner's request).
+   Vertical and horizontal panning still work (e.g. wide tables). zoom-lock.js covers iOS Safari, which ignores user-scalable=no. */
+html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (max-width:820px){html body .sidebar{padding-top:calc(20px + env(safe-area-inset-top))!important}}
+
+/* Home command center (home-center.js) */
+html body .hc-greet{margin:0 0 var(--nb-s2)!important;color:var(--nb-text-2)!important;font-size:var(--nb-fs-lg)!important;font-weight:600}
+.home-center{margin:var(--nb-s6) 0}
+.hc-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--nb-s3);margin-bottom:var(--nb-s5)}
+.hc-tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;min-height:124px;padding:var(--nb-s5);border-radius:var(--nb-r-lg);
+  background:var(--nb-surface);border:1px solid var(--nb-line);color:var(--nb-text);font-family:var(--nb-font);cursor:pointer;
+  transition:border-color var(--nb-fast),background var(--nb-fast),transform var(--nb-fast) var(--nb-ease)}
+.hc-tile strong{font-size:var(--nb-fs);font-weight:700}
+.hc-tile small{color:var(--nb-muted);font-size:var(--nb-fs-xs);line-height:1.5}
+.hc-tile:active{transform:scale(.98)}
+@media (hover:hover){.hc-tile:hover{border-color:var(--nb-accent-line);background:var(--nb-surface-2)}}
+.hc-ico{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--nb-accent-soft);color:var(--nb-accent);margin-bottom:4px}
+.hc-ico.sm{width:36px;height:36px;margin:0;flex:none}
+.hc-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--nb-s2)}
+.hc-row{width:100%;display:flex;align-items:center;gap:var(--nb-s3);padding:10px 12px;min-height:56px;border-radius:var(--nb-r);background:var(--nb-surface-2);
+  border:1px solid var(--nb-line);color:var(--nb-text);font-family:var(--nb-font);text-align:start;cursor:pointer}
+@media (hover:hover){.hc-row:hover{border-color:var(--nb-accent-line)}}
+.hc-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hc-row-main strong{font-size:var(--nb-fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc-row-main small{color:var(--nb-muted);font-size:var(--nb-fs-xs)}
+.hc-empty{color:var(--nb-muted);font-size:var(--nb-fs-sm);margin:0}
+.hc-empty[data-kind="error"]{color:var(--nb-err)}
+@media (max-width:820px){.hc-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.hc-tile{min-height:112px;padding:var(--nb-s4)}}
