@@ -109,6 +109,7 @@
         price: $('productPrice').value, category: $('productCategory').value,
         stock: $('productStock').value, sku: $('productSku').value,
         image_url: $('productImage').value, description: $('productDescription').value,
+        variants: $('productVariants').value.split(',').map(value => value.trim()).filter(Boolean).slice(0,30).map(name => ({name})),
         is_featured: $('productFeatured').checked, is_active: $('productActive').checked
       };
       await auth().saveEcommerceProduct(payload);
@@ -127,6 +128,7 @@
       $('productId').value=p.id; $('productName').value=p.name||''; $('productPrice').value=p.price;
       $('productCategory').value=p.category||''; $('productStock').value=p.stock??0; $('productSku').value=p.sku||'';
       $('productImage').value=p.image_url||''; $('productDescription').value=p.description||'';
+      $('productVariants').value=Array.isArray(p.variants)?p.variants.map(value=>typeof value==='string'?value:(value?.name||'')).filter(Boolean).join(', '):'';
       $('productFeatured').checked=Boolean(p.is_featured); $('productActive').checked=Boolean(p.is_active);
       $('saveProductButton').textContent='עדכן מוצר'; $('productForm').classList.remove('hidden');
       $('productForm').scrollIntoView({behavior:'smooth',block:'center'}); $('productName').focus();
