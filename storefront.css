@@ -111,3 +111,23 @@ body:is([data-category="fashion"],[data-category="food"],[data-category="home"],
   display:grid;place-items:center;background:#25d366;color:#fff;box-shadow:0 10px 28px -8px rgba(0,0,0,.5);text-decoration:none}
 .sf-wa[hidden]{display:none}
 @media (max-width:760px){.sf-detail{grid-template-columns:1fr}}
+
+/* ---- Owner design choices from "עריכת החנות עם AI" (stage C). Placed last so they win over the category look. ---- */
+body[data-font="serif"]{font-family:'Frank Ruhl Libre',Georgia,'Times New Roman',serif}
+body[data-font="sans"]{font-family:Heebo,Assistant,system-ui,-apple-system,sans-serif}
+body[data-font="rounded"]{font-family:'Varela Round',Rubik,Assistant,system-ui,sans-serif}
+body[data-layout="large"] .sf-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+@media (max-width:760px){body[data-layout="large"] .sf-grid{grid-template-columns:1fr}}
+body[data-style="luxury"]{--sf-bg:#0b0b0d;--sf-panel:#141317;--sf-line:rgba(255,255,255,.1);--sf-text:#f5f2ec;--sf-muted:#a8a397;color-scheme:dark;background:radial-gradient(ellipse at 15% 0%,rgba(174,139,72,.14),transparent 40%),#0b0b0d}
+body[data-style="luxury"] .sf-hero h1{font-weight:500;letter-spacing:-.01em}
+body[data-style="luxury"] .sf-button{color:#17140e}
+body[data-style="luxury"] :is(.sf-tools input,.sf-tools select,.sf-checkout input,.sf-checkout textarea,.sf-variant select){background:#0f0e11;color:var(--sf-text)}
+body[data-style="minimal"] .sf-product{background:var(--sf-panel);border-radius:8px}
+body[data-style="minimal"] .sf-hero{padding:64px 0 36px}
+body[data-style="minimal"] .sf-hero h1{font-weight:600}
+body[data-style="bold"] .sf-hero h1{font-size:clamp(40px,7vw,80px);font-weight:900;letter-spacing:-.04em;text-transform:uppercase}
+body[data-style="bold"] .sf-product{border-width:2px}
+body[data-style="playful"] .sf-product,body[data-style="playful"] .sf-button,body[data-style="playful"] .sf-tools :is(input,select){border-radius:22px}
+body[data-style="playful"] .sf-hero h1{font-weight:800}
+body[data-style="classic"] .sf-hero h1{font-family:'Frank Ruhl Libre',Georgia,serif;font-weight:500}
+.sf-hero h1,.sf-hero p{overflow-wrap:anywhere}
