@@ -31,7 +31,20 @@
       card.classList.remove('cn-live', 'cn-off', 'cn-wait');
       if (mine.length) { card.classList.add('cn-live'); em.textContent = '✓ מחובר · ' + mine.map(c => c.account_name).join(', '); }
       else if (serverReady === false) { card.classList.add('cn-wait'); em.textContent = 'עוד לא הופעל'; }
-      else { card.classList.add('cn-off'); em.textContent = 'לא מחובר'; }
+      else { card.classList.add('cn-off'); em.textContent = 'לא מחובר · לחץ לחיבור'; }
+      // The Facebook / Instagram cards are buttons: they start Meta's official login (the same as the button in the panel below).
+      if (!card.dataset.cnClickable) {
+        card.dataset.cnClickable = '1';
+        card.setAttribute('role', 'button'); card.tabIndex = 0; card.style.cursor = 'pointer';
+        const go = () => {
+          if (!user()) { message = 'התחבר לחשבון כדי לחבר רשתות חברתיות.'; render(); root.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+          if (serverReady === false) { root.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+          if (!busy) connect();
+        };
+        card.addEventListener('click', go);
+        card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      }
+      card.setAttribute('aria-label', (card.dataset.net === 'instagram' ? 'Instagram' : 'Facebook') + ': ' + em.textContent);
     });
   }
   async function load() {
