@@ -168,3 +168,41 @@ html body .hc-greet{margin:0 0 var(--nb-s2)!important;color:var(--nb-text-2)!imp
 .hc-empty{color:var(--nb-muted);font-size:var(--nb-fs-sm);margin:0}
 .hc-empty[data-kind="error"]{color:var(--nb-err)}
 @media (max-width:820px){.hc-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.hc-tile{min-height:112px;padding:var(--nb-s4)}}
+
+/* Sign-in screen (welcome-gate.js), stage 5. Layout and styling only: the opening logo (.gate-brand / .gate-mark),
+   every field, button and the sign-in, sign-up and password-reset logic are unchanged.
+   Clear order: logo → headline → form. The sample chart with illustrative numbers is hidden, so the
+   screen shows no invented figures. */
+html body .welcome-gate{background:radial-gradient(ellipse 70% 50% at 85% -10%,rgba(212,176,106,.10),transparent 60%),var(--nb-bg)!important;backdrop-filter:none!important;
+  padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))!important}
+html body .welcome-gate .gate-card{max-width:980px!important;background:var(--nb-surface)!important;border:1px solid var(--nb-line)!important;border-radius:28px!important;
+  box-shadow:0 40px 120px -40px rgba(0,0,0,.8)!important;grid-template-rows:1fr repeat(5,auto) 1fr!important;row-gap:0!important;column-gap:clamp(28px,5vw,64px)!important;align-items:start!important}
+html body .welcome-gate .gate-card:before{background:linear-gradient(90deg,transparent,var(--nb-accent),transparent)!important;opacity:.7}
+html body .welcome-gate .gate-preview{display:none!important}
+html body .welcome-gate .gate-brand{grid-row:2!important}
+html body .welcome-gate .gate-eyebrow{grid-row:3!important;margin:18px 0 6px!important;font-size:var(--nb-fs-sm)!important;font-weight:600!important;color:var(--nb-accent)!important}
+html body .welcome-gate #gateTitle{grid-row:4!important;font-size:clamp(30px,4vw,46px)!important;line-height:1.12!important;letter-spacing:-.03em!important;margin:0 0 12px!important}
+html body .welcome-gate .gate-sub{grid-row:5!important;color:var(--nb-muted)!important;font-size:var(--nb-fs)!important;line-height:1.7!important;margin:0 0 18px!important}
+html body .welcome-gate .gate-points{grid-row:6!important;margin:0!important;padding:0!important;gap:10px!important}
+html body .welcome-gate .gate-points li{color:var(--nb-text-2)!important;font-size:var(--nb-fs-sm)!important}
+html body .welcome-gate .gate-points li:before{color:var(--nb-accent)!important}
+html body .welcome-gate .gate-form{grid-row:1 / span 7!important;align-self:center!important;background:var(--nb-bg-2)!important;border:1px solid var(--nb-line)!important;border-radius:var(--nb-r-lg)!important;gap:8px!important;box-shadow:none!important}
+html body .welcome-gate .gate-form label{color:var(--nb-text-2)!important;font-size:var(--nb-fs-sm)!important;font-weight:600!important;margin:8px 0 0!important}
+html body .welcome-gate .gate-form input{min-height:50px!important;border-radius:var(--nb-r)!important;background:var(--nb-bg)!important;border:1px solid var(--nb-line-strong)!important;font-size:16px!important;padding:12px 14px!important}
+html body .welcome-gate .gate-form input:focus{border-color:var(--nb-accent-line)!important;box-shadow:0 0 0 3px var(--nb-accent-soft)!important}
+html body .welcome-gate .gate-actions{margin-top:14px!important;gap:10px!important}
+html body .welcome-gate .gate-actions button{min-height:50px!important;border-radius:var(--nb-r)!important;font-size:var(--nb-fs)!important;font-weight:700!important}
+html body .welcome-gate .gate-actions .primary{background:linear-gradient(180deg,var(--nb-accent-2),var(--nb-accent))!important;color:var(--nb-accent-ink)!important;border:1px solid rgba(255,255,255,.18)!important}
+html body .welcome-gate .gate-actions .secondary{background:var(--nb-surface-2)!important;color:var(--nb-text)!important;border:1px solid var(--nb-line-strong)!important}
+html body .welcome-gate .gate-link{min-height:40px;font-size:var(--nb-fs-sm)!important}
+html body .welcome-gate .gate-msg{font-size:var(--nb-fs-sm)!important}
+@media (max-width:760px){
+  html body .welcome-gate .gate-card{display:flex!important;flex-direction:column!important;gap:0!important;padding:26px 20px!important;border-radius:24px!important}
+  html body .welcome-gate .gate-brand{order:1}
+  html body .welcome-gate .gate-eyebrow{order:2;margin:16px 0 4px!important}
+  html body .welcome-gate #gateTitle{order:3;font-size:32px!important;margin-bottom:8px!important}
+  html body .welcome-gate .gate-sub{order:4;font-size:var(--nb-fs-sm)!important;margin-bottom:18px!important}
+  html body .welcome-gate .gate-form{order:5;padding:18px!important}
+  html body .welcome-gate .gate-points{order:6;margin-top:20px!important}
+}
+@media (max-width:380px){html body .welcome-gate .gate-actions{grid-template-columns:1fr!important}}
