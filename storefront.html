@@ -17,7 +17,10 @@
       <div class="sf-catalog"><div class="sf-section-head"><h2>המוצרים שלנו</h2><span id="productCount"></span></div><div id="productGrid" class="sf-grid"></div></div>
       <aside class="sf-cart">
         <h2>הסל שלי</h2><div id="cartItems" class="sf-cart-items"><p class="sf-muted">הסל ריק כרגע.</p></div>
-        <div class="sf-total"><span>סה״כ מוצרים</span><strong id="cartTotal">₪0.00</strong></div>
+        <div class="sf-total"><span>סכום מוצרים</span><strong id="cartSubtotal">₪0.00</strong></div>
+        <div class="sf-total"><span>משלוח</span><strong id="cartShipping">₪0.00</strong></div>
+        <div class="sf-total sf-grand-total"><span>סה״כ לתשלום</span><strong id="cartTotal">₪0.00</strong></div>
+        <p id="shippingInfo" class="sf-note"></p>
         <p class="sf-note">ההזמנה נשלחת לחנות לאישור. תשלום מקוון עדיין לא זמין.</p>
         <form id="checkoutForm" class="sf-checkout">
           <label>שם מלא<input id="customerName" name="name" autocomplete="name" maxlength="160" required placeholder="השם שלך"></label>
@@ -29,6 +32,7 @@
         <p id="checkoutMessage" class="sf-message" role="status" aria-live="polite"></p>
       </aside>
     </section>
+    <section id="returnPolicySection" class="sf-return" hidden><h2>מדיניות החזרות והחלפות</h2><p id="returnPolicy"></p></section>
     <footer class="sf-footer">נבנה באמצעות NovaBuild AI · הזמנות ממתינות לאישור העסק, ללא חיוב מקוון.</footer>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
