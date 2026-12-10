@@ -37,3 +37,4 @@
   #view-store table { min-width:650px; }
 }
 .ecommerce-download{margin-top:10px}
+#view-store .store-ai-panel{border:1px solid rgba(215,184,121,.35);background:linear-gradient(135deg,rgba(215,184,121,.08),transparent 60%)}

@@ -456,7 +456,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
         ? 'האתר נוצר, אבל שמירת קטלוג החנות נכשלה: ' + storeSync.error
         : storeSync.alreadyConfigured
           ? 'החנות קושרה לקטלוג הקיים. לא דרסתי מוצרים שכבר שמרת.'
-          : 'נשמרו ' + storeSync.created + ' מוצרי AI כטיוטות לא פעילות. בדוק את הפרטים, המחירים והמלאי במסך „חנות אונליין” לפני הפעלה.';
+          : 'נשמרו ' + storeSync.created + ' מוצרי AI כטיוטות לא פעילות. בדוק את הפרטים, המחירים והמלאי במסך „בניית חנות אונליין” לפני הפעלה.';
       $('#siteOutput').append(storeNote);
     }
     status.textContent = 'האתר מוכן. עכשיו מצלמים לו תמונות מקוריות (בערך דקה)…';
