@@ -62,8 +62,10 @@ async function getUserId(req: Request): Promise<string | null> {
 
 // Optional richer-site fields: keep only well-formed, bounded text (the front end escapes everything again).
 function cleanExtras(website: any) {
-  if (Array.isArray(website.products)) website.products = website.products.slice(0, 8).map((p: any, i: number) => ({ name: str(p?.name, 90), description: str(p?.description, 240), category: str(p?.category, 60), price: Number.isFinite(Number(p?.price)) && Number(p.price) >= 0 ? Number(p.price) : 0, currency: str(p?.currency, 8) || "ILS", imagePrompt: str(p?.imagePrompt, 420), sku: str(p?.sku, 40) || `DEMO-${String(i + 1).padStart(3, "0")}`, featured: p?.featured === true }));
+  // Declare the sanitizer before processing optional arrays. Store generation includes products,
+  // so using it before initialization would throw a temporal-dead-zone ReferenceError.
   const str = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
+  if (Array.isArray(website.products)) website.products = website.products.slice(0, 8).map((p: any, i: number) => ({ name: str(p?.name, 90), description: str(p?.description, 240), category: str(p?.category, 60), price: Number.isFinite(Number(p?.price)) && Number(p.price) >= 0 ? Number(p.price) : 0, currency: str(p?.currency, 8) || "ILS", imagePrompt: str(p?.imagePrompt, 420), sku: str(p?.sku, 40) || `DEMO-${String(i + 1).padStart(3, "0")}`, featured: p?.featured === true }));
   const pairs = (arr: unknown, n: number) => Array.isArray(arr) ? arr.slice(0, n).map((x: any) => ({ title: str(x?.title, 70), text: str(x?.text, 260) })).filter((x) => x.title && x.text) : [];
   const highlights = pairs(website.highlights, 4), reasons = pairs(website.reasons, 3);
   website.highlights = highlights.length === 4 ? highlights : [];
@@ -227,7 +229,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
 
   const apiKey = Deno.env.get("gemini_api_key");
   const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!apiKey && !anthropicKey && !hasCloudflareAi()) return json({ error: "מנוע ה-AI אינו מוגדר. יש להגדיר ANTHROPIC_API_KEY או gemini_api_key ב-Supabase Edge Function Secrets.", code: "AI_NOT_CONFIGURED" }, 503);
+  // A no-key Cloudflare Worker backup is available through /api/ai-text, so do not block it here.
 
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json({ error: "Invalid JSON request.", code: "INVALID_JSON" }, 400); }
@@ -427,7 +429,8 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
         return json(won);
       } catch (_) { /* every Gemini model failed: continue with the backups */ }
     }
-    for (const modelName of [...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []), WORKER_BACKUP_MODEL]) {
+    // Try every configured backup before the no-key Worker fallback. Claude was previously configured but never reached here.
+    for (const modelName of [...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []), ...(hasClaudeKey() ? [CLAUDE_BACKUP_MODEL] : []), WORKER_BACKUP_MODEL]) {
       try { return json(await tryModel(modelName)); } catch (_) { /* next */ }
       if (![404,429,500,502,503,504].includes(lastStatus)) break;
     }
