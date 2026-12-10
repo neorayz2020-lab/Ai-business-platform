@@ -150,7 +150,11 @@ begin
 end; $$;
 revoke all on function public.create_public_store_order(text,jsonb,jsonb,numeric,text) from public;
 grant execute on function public.create_public_store_order(text,jsonb,jsonb,numeric,text) to anon, authenticated;
-grant select on public.ecommerce_stores, public.ecommerce_products to anon, authenticated;
+grant select on public.ecommerce_stores, public.ecommerce_products to authenticated;
+revoke select on public.ecommerce_stores from anon;
+grant select (id, slug, name, description, currency, status) on public.ecommerce_stores to anon;
+revoke select on public.ecommerce_products from anon;
+grant select (id, store_id, name, description, category, price, currency, image_url, sku, stock, variants, is_active, is_featured, created_at) on public.ecommerce_products to anon;
 grant select, insert, update, delete on public.ecommerce_stores, public.ecommerce_products to authenticated;
 grant select on public.ecommerce_orders, public.ecommerce_order_items to authenticated;
 revoke all on public.ecommerce_orders, public.ecommerce_order_items from anon;
