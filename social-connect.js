@@ -6,6 +6,11 @@
   const client = () => window.NovaBuildAuth?.getClient?.();
   const user = () => window.NovaBuildAuth?.getCurrentUser?.();
   let connections = [], message = '', busy = false;
+  // Coming back from Meta: read the one-time claim from the address fragment and remove it from the address bar right away.
+  const returnedStatus = new URLSearchParams(location.search).get('social');
+  const claimMatch = /(?:^#|&)claim=([A-Za-z0-9_-]{40,60})(?:&|$)/.exec(location.hash || '');
+  let pendingClaim = returnedStatus === 'review' && claimMatch ? claimMatch[1] : '';
+  if (returnedStatus) history.replaceState(null, '', location.pathname);
 
   const el = (tag, props = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -51,6 +56,15 @@
     if (!client() || !user()) { connections = []; paintCards(); return render(); }
     const { data } = await client().from('social_connections').select('id,platform,account_name,status').eq('status', 'active').order('created_at');
     connections = data || [];
+    if (pendingClaim) {
+      const claim = pendingClaim; pendingClaim = '';
+      try {
+        const r = await call({ action: 'finalize', claim });
+        message = '✓ חובר בהצלחה: ' + (r.accounts || []).join(', ');
+        const fresh = await client().from('social_connections').select('id,platform,account_name,status').eq('status', 'active').order('created_at');
+        connections = fresh.data || connections;
+      } catch (e) { message = '✗ ' + e.message; }
+    }
     if (serverReady === null) { try { serverReady = !!(await call({ action: 'ping' })).configured; } catch (_) { serverReady = null; } }
     paintCards(); render();
   }
@@ -78,9 +92,14 @@
     root.replaceChildren();
     root.append(el('p', { class: 'muted', text: 'חבר את דף הפייסבוק או חשבון האינסטגרם העסקי דרך ההתחברות הרשמית של Meta. שום פוסט לא יפורסם בלי אישור מפורש שלך על כל פוסט.' }));
     if (!user()) { root.append(el('p', { class: 'fine-print', text: 'התחבר לחשבון כדי לחבר רשתות חברתיות.' })); return; }
-    const q = new URLSearchParams(location.search).get('social');
-    const flash = { connected: 'החשבון חובר בהצלחה.', denied: 'ביטלת את האישור ב-Meta.', failed: 'החיבור נכשל. נסה שוב.' }[q];
-    if (flash) root.append(el('p', { class: 'auth-message', text: flash }));
+    const flash = {
+      review: pendingClaim ? 'משלים את החיבור באופן מאובטח…' : '',
+      denied: 'ביטלת את האישור ב-Meta.',
+      failed: 'החיבור נכשל. נסה שוב.',
+      expired: 'תוקף החיבור פג או שכבר נוצל. לחץ שוב על "חבר".',
+      no_pages: 'Meta לא החזיר אף עמוד פייסבוק. לחץ שוב על "חבר" וודא שסימנת את העמודים שלך במסך של Meta.',
+    }[returnedStatus];
+    if (flash && !message) root.append(el('p', { class: 'auth-message', text: flash }));
     if (serverReady === false) root.append(el('p', { class: 'fine-print', text: 'החיבור לפייסבוק ואינסטגרם עוד לא הופעל במערכת. נעדכן כאן ברגע שהוא יהיה זמין.' }));
     else root.append(el('div', { class: 'gh-actions' }, el('button', { class: 'primary', type: 'button', disabled: busy, onclick: connect, text: 'חבר פייסבוק / אינסטגרם' })));
     if (connections.length) {
@@ -100,11 +119,9 @@
   window.addEventListener('novabuild:cn-ready', paintCards);
   document.addEventListener('click', e => { if (e.target.closest?.('[data-view="account"],[data-view="connections"]')) setTimeout(load, 50); });
   // Coming back from Meta's login: open the connections page so the result message is visible, then clean the address bar.
-  const returned = new URLSearchParams(location.search).get('social');
-  if (returned) setTimeout(() => {
+  if (returnedStatus) setTimeout(() => {
     if (typeof window.showView === 'function') window.showView('connections');
     else document.querySelector('[data-view="connections"]')?.click();
-    setTimeout(() => history.replaceState(null, '', location.pathname), 4000);
   }, 300);
   render(); setTimeout(load, 800);
 })();
