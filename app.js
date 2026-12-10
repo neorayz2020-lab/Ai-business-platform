@@ -424,6 +424,19 @@ $('#makeAIWebsite').addEventListener('click', async () => {
       brief,
       contactUrl: $('#siteContact').value.trim()
     });
+    let storeSync = null;
+    if (String($('#siteType').value).toLowerCase() === 'online store' && window.NovaBuildAuth?.syncEcommerceStoreFromWebsite) {
+      try {
+        storeSync = await window.NovaBuildAuth.syncEcommerceStoreFromWebsite({
+          name: $('#siteName').value.trim() || website.name || 'החנות שלי',
+          description: brief,
+          products: Array.isArray(website.products) ? website.products : []
+        });
+        if (storeSync.store?.slug) $('#siteContact').value = location.origin + '/storefront.html?slug=' + encodeURIComponent(storeSync.store.slug);
+      } catch (storeError) {
+        storeSync = { error: storeError?.message || 'לא הצלחנו לשמור את קטלוג החנות.' };
+      }
+    }
     generatedSiteDesign = website;
     $('#siteHeadline').value = website.headline || '';
     $('#siteButton').value = website.buttonText || 'Contact us';
@@ -436,6 +449,16 @@ $('#makeAIWebsite').addEventListener('click', async () => {
     $('#contactHeadline').value = website.contactHeading || '';
     $('#contactText').value = website.contactText || '';
     generateWebsite(true);
+    if (storeSync) {
+      const storeNote = document.createElement('p');
+      storeNote.className = 'fine-print';
+      storeNote.textContent = storeSync.error
+        ? 'האתר נוצר, אבל שמירת קטלוג החנות נכשלה: ' + storeSync.error
+        : storeSync.alreadyConfigured
+          ? 'החנות קושרה לקטלוג הקיים. לא דרסתי מוצרים שכבר שמרת.'
+          : 'נשמרו ' + storeSync.created + ' מוצרי AI כטיוטות לא פעילות. בדוק את הפרטים, המחירים והמלאי במסך „חנות אונליין” לפני הפעלה.';
+      $('#siteOutput').append(storeNote);
+    }
     status.textContent = 'האתר מוכן. עכשיו מצלמים לו תמונות מקוריות (בערך דקה)…';
     autoSaveProject();
     addSiteImages(website, status);
