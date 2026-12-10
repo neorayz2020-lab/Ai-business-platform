@@ -840,23 +840,8 @@ $('#proInterestButton')?.addEventListener('click', () => {
   }
 });
 
-$('#addProduct').addEventListener('click', () => {
-  $('#productForm').classList.toggle('hidden');
-  if (!$('#productForm').classList.contains('hidden')) $('#productName').focus();
-});
-$('#productForm').addEventListener('submit', event => {
-  event.preventDefault();
-  const name = $('#productName').value.trim();
-  const price = Number($('#productPrice').value);
-  if (!name || !Number.isFinite(price) || price < 0) return;
-  const row = document.createElement('tr');
-  const nameCell = document.createElement('td'); nameCell.textContent = name;
-  const priceCell = document.createElement('td'); priceCell.textContent = '$' + price.toFixed(2);
-  const statusCell = document.createElement('td');
-  const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'טיוטה';
-  statusCell.append(tag); row.append(nameCell, priceCell, statusCell); $('#productRows').append(row);
-  event.target.reset(); event.target.classList.add('hidden');
-});
+// The store's product form (#addProduct / #productForm) is handled only by ecommerce.js, which saves to Supabase.
+// An older demo handler here reset the form before the real save read it, so products were sent with an empty name.
 
 $('#addLead').addEventListener('click', () => {
   $('#leadForm').classList.toggle('hidden');
