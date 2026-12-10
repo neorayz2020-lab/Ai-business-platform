@@ -322,6 +322,8 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     },
     required: ["designStyle","palette","layout","eyebrow","headline","subheadline","buttonText","servicesTitle","sections","benefitsTitle","benefits","processTitle","processSteps","faqTitle","faqs","aboutTitle","aboutText","contactHeading","contactText","visualLabel","visualNote"]
   };
+  // An online store must come back with its product drafts (the store bot saves them); otherwise models may skip the optional field.
+  if (/online store/i.test(siteType)) (schema.required as string[]).push("products");
 
   // Prefer Claude for premium site direction when an Anthropic API key is configured.
   // Gemini remains as a fallback so existing deployments continue to work unchanged.

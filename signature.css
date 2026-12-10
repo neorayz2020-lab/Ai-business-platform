@@ -133,7 +133,10 @@ html body .mobile-menu [data-icon]{display:inline-grid;place-items:center}
   html body.has-tabbar .content{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
   html body.has-tabbar #nb-help-launcher{bottom:calc(84px + env(safe-area-inset-bottom))!important}
   html body.has-tabbar .footer{padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}
-  html body:has(:is(input:not([type=checkbox]):not([type=radio]),textarea,select):focus) .nb-tabbar{display:none}
+  /* Hidden while typing. It comes back only after a short delay, so a tap on a button right after typing lands on
+     the button and not on the bar that would otherwise reappear under the finger. */
+  .nb-tabbar{transition:visibility 0s linear .45s}
+  html body:has(:is(input:not([type=checkbox]):not([type=radio]),textarea,select):focus) .nb-tabbar{visibility:hidden;pointer-events:none;transition-delay:0s}
   html body:has(.sidebar.open) .nb-tabbar{display:none}
 }
 html body .welcome-gate .gate-eyebrow{letter-spacing:.02em!important}

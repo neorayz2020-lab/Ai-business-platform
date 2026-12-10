@@ -277,12 +277,29 @@
         // Storefront design (display only). Unknown keys and values are dropped.
         theme: payload.theme === undefined ? (current.theme || {}) : (() => {
           const t = payload.theme && typeof payload.theme === 'object' ? payload.theme : {}, o = {};
-          if (['luxury','minimal','bold','playful','classic'].includes(t.style)) o.style = t.style;
+          if (['luxury','minimal','bold','playful','classic','boutique'].includes(t.style)) o.style = t.style;
           if (/^#[0-9a-f]{6}$/i.test(String(t.accent || ''))) o.accent = String(t.accent).toLowerCase();
           if (['serif','sans','rounded'].includes(t.font)) o.font = t.font;
           if (['grid','large'].includes(t.layout)) o.layout = t.layout;
           const title = String(t.hero_title || '').trim().slice(0, 120), sub = String(t.hero_subtitle || '').trim().slice(0, 300);
           if (title) o.hero_title = title; if (sub) o.hero_subtitle = sub;
+          const hex = v => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : '';
+          const https = v => /^https:\/\//i.test(String(v || '')) && String(v).length <= 2000 ? String(v) : '';
+          if (['light','dark'].includes(t.mode)) o.mode = t.mode;
+          ['bg','surface','text'].forEach(k => { const c = hex(t[k]); if (c) o[k] = c; });
+          [['logo_text',40],['logo_sub',40],['announcement',140],['hero_cta',40]].forEach(([k, n]) => { const v = String(t[k] || '').trim().slice(0, n); if (v) o[k] = v; });
+          ['logo_url','hero_image'].forEach(k => { const u = https(t[k]); if (u) o[k] = u; });
+          return o;
+        })(),
+        // Home page sections and information pages (public texts). Plain text only; the storefront escapes it.
+        content: payload.content === undefined ? (current.content || {}) : (() => {
+          const c = payload.content && typeof payload.content === 'object' ? payload.content : {}, o = {};
+          [['story_title',120],['story_text',1500],['news_title',120],['news_text',300]].forEach(([k, n]) => { const v = String(c[k] || '').trim().slice(0, n); if (v) o[k] = v; });
+          if (/^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9_.\/-]{1,80}$/.test(String(c.instagram || ''))) o.instagram = String(c.instagram);
+          const why = (Array.isArray(c.why_us) ? c.why_us : []).map(x => String(x || '').trim().slice(0, 120)).filter(Boolean).slice(0, 8); if (why.length) o.why_us = why;
+          const pages = {}; const src = c.pages && typeof c.pages === 'object' ? c.pages : {};
+          ['about','shipping','warranty','care','faq','privacy','terms','contact'].forEach(k => { const v = String(src[k] || '').trim().slice(0, 8000); if (v) pages[k] = v; });
+          if (Object.keys(pages).length) o.pages = pages;
           return o;
         })(),
         // WhatsApp: digits only, Israeli 05x... becomes 9725x...; empty clears it.
@@ -326,6 +343,7 @@
         brand: String(payload.brand || '').trim().slice(0,120),
         images: (Array.isArray(payload.images) ? payload.images : []).map(u => String(u || '').trim()).filter(u => /^https:\/\//i.test(u) && u.length <= 2000).slice(0,12),
         product_type: ['physical','custom','bundle','preorder','digital'].includes(payload.product_type) ? payload.product_type : 'physical',
+        tags: (Array.isArray(payload.tags) ? payload.tags : []).map(t => String(t || '').trim().slice(0, 40)).filter(Boolean).filter((t, i, a) => a.indexOf(t) === i).slice(0, 20),
         attributes: (() => { const a = {}; const src = payload.attributes && typeof payload.attributes === 'object' ? payload.attributes : {};
           Object.entries(src).slice(0,30).forEach(([k, v]) => { const key = String(k).trim().slice(0,60), val = String(v ?? '').trim().slice(0,400); if (key && val) a[key] = val; }); return a; })(),
         is_active: payload.is_active !== false, is_featured: payload.is_featured === true,

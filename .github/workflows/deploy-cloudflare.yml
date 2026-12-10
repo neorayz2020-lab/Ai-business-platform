@@ -27,6 +27,7 @@ jobs:
           node --check ecommerce.js
           node --check store-ai.js
           node --check store-ai-editor.js
+          node --check store-design.js
           node --check store-analytics.js
           node --check icons.js
           node --check bottom-nav.js
@@ -75,7 +76,7 @@ jobs:
       - name: Check deployable files
         run: |
           set -eu
-          for f in index.html storefront.html storefront.js storefront.css ecommerce.js store-ai.js store-ai-editor.js store-analytics.js icons.js bottom-nav.js zoom-lock.js home-center.js editor-bar.js signature.css ecommerce.css styles.css config.js app.js supabase-auth.js agents.js i18n.js i18n-he-en.js theme-pro.css motion.css splash.js promote.js layout.js help-bot.js friendly-mode.js creative-studio.js system-check.js social-connect.js builder-simple.js site-photos.js growth-hub.js site-themes.js site-luxe.js error-monitor.js admin.js account-delete.js accessibility.html welcome-gate.js manifest.webmanifest icons/apple-touch-icon.png icons/icon-192.png icons/icon-512.png simple-start.js ad-strategist.js home-dashboard.js publish-site.js help-bot.css i18n.css friendly-mode.css creative-studio.css _headers wrangler.toml .assetsignore; do
+          for f in index.html storefront.html storefront.js storefront.css ecommerce.js store-ai.js store-ai-editor.js store-design.js store-analytics.js icons.js bottom-nav.js zoom-lock.js home-center.js editor-bar.js signature.css ecommerce.css styles.css config.js app.js supabase-auth.js agents.js i18n.js i18n-he-en.js theme-pro.css motion.css splash.js promote.js layout.js help-bot.js friendly-mode.js creative-studio.js system-check.js social-connect.js builder-simple.js site-photos.js growth-hub.js site-themes.js site-luxe.js error-monitor.js admin.js account-delete.js accessibility.html welcome-gate.js manifest.webmanifest icons/apple-touch-icon.png icons/icon-192.png icons/icon-512.png simple-start.js ad-strategist.js home-dashboard.js publish-site.js help-bot.css i18n.css friendly-mode.css creative-studio.css _headers wrangler.toml .assetsignore; do
             test -s "$f" || { echo "::error::Missing or empty $f"; exit 1; }
           done
           grep -q 'directory = "."' wrangler.toml

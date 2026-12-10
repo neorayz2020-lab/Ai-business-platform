@@ -3,16 +3,19 @@
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   // A downloaded store file has its slug built in (NB_STORE_SLUG); the hosted page reads it from /shop/<slug> (or the older ?slug=).
-  const pathMatch = location.pathname.match(/^\/shop\/([a-z0-9-]+)(?:\/p\/([0-9a-f-]{36}))?\/?$/);
+  const pathMatch = location.pathname.match(/^\/shop\/([a-z0-9-]+)(?:\/p\/([0-9a-f-]{36})|\/page\/([a-z]+))?\/?$/);
   const slug = String(window.NB_STORE_SLUG || (pathMatch || [])[1] || params.get('slug') || '').toLowerCase().slice(0, 60);
   // Product page: /shop/<store>/p/<id> on the hosted store, ?p=<id> in a downloaded store file or the older link.
   const productId = String((pathMatch || [])[2] || params.get('p') || '').toLowerCase();
+  const PAGES = { about: 'אודות', shipping: 'משלוחים', returns: 'החלפות והחזרות', warranty: 'אחריות', care: 'טיפול בתכשיט', faq: 'שאלות ותשובות', privacy: 'מדיניות פרטיות', terms: 'תנאי שימוש', contact: 'צור קשר' };
+  const pageKey = (() => { const k = String((pathMatch || [])[3] || params.get('page') || ''); return PAGES[k] ? k : ''; })();
+  const pageHref = k => location.pathname.startsWith('/shop/') ? '/shop/' + encodeURIComponent(slug) + '/page/' + k : '?' + (params.get('slug') ? 'slug=' + encodeURIComponent(slug) + '&' : '') + 'page=' + k;
   const productHref = id => location.pathname.startsWith('/shop/') ? '/shop/' + encodeURIComponent(slug) + '/p/' + id
     : '?' + (params.get('slug') ? 'slug=' + encodeURIComponent(slug) + '&' : '') + 'p=' + id;
   const storeHref = () => location.pathname.startsWith('/shop/') ? '/shop/' + encodeURIComponent(slug) : '?' + (params.get('slug') ? 'slug=' + encodeURIComponent(slug) : '');
   const config = window.NOVABUILD_CONFIG || {};
   // cart: key "productId|variant" -> { id, variant, qty }
-  let client = null, store = null, products = [], cart = new Map(), busy = false, query = '', activeCat = '', sortBy = 'featured';
+  let client = null, store = null, products = [], cart = new Map(), busy = false, query = '', activeCat = '', activeTag = '', sortBy = 'featured', bestIds = [];
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const mark = code => ({ILS:'₪',USD:'$',EUR:'€',GBP:'£'}[code] || code || '₪');
   const money = value => mark(store?.currency) + Number(value || 0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -56,7 +59,7 @@
 
   function visibleProducts() {
     const q = query.trim().toLowerCase();
-    let list = products.filter(p => (!activeCat || (p.category || '') === activeCat) &&
+    let list = products.filter(p => (!activeCat || (p.category || '') === activeCat) && (!activeTag || (Array.isArray(p.tags) && p.tags.includes(activeTag))) &&
       (!q || [p.name, p.description, p.category, p.brand, ...Object.values(p.attributes || {})].join(' ').toLowerCase().includes(q)));
     if (sortBy === 'sale') list = list.filter(onSale);
     const by = { 'price-asc': (a, b) => basePrice(a) - basePrice(b), 'price-desc': (a, b) => basePrice(b) - basePrice(a), new: (a, b) => String(b.created_at).localeCompare(String(a.created_at)) }[sortBy];
@@ -136,6 +139,78 @@
       '</div></article>';
     updateWhatsapp(p);
   }
+
+  // ---- Store home: header, announcement, hero, sections, footer, information pages ----
+  const ICO = d => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
+  const tagsInStore = () => { const n = new Map(); products.forEach(p => (Array.isArray(p.tags) ? p.tags : []).forEach(t => n.set(t, (n.get(t) || 0) + 1))); return [...n.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
+  const content = () => (store?.content && typeof store.content === 'object' ? store.content : {});
+  const pagesAvailable = () => { const c = content().pages || {}; const out = Object.keys(PAGES).filter(k => c[k]); if (store?.return_policy) out.splice(Math.min(2, out.length), 0, 'returns'); return [...new Set(out)]; };
+  function cardMini(p) {
+    const img = imagesOf(p)[0];
+    return '<article class="sf-mini"><a href="' + esc(productHref(p.id)) + '">' + (img ? '<img src="' + esc(img) + '" alt="' + esc(p.name) + '" loading="lazy">' : '<div class="sf-product-placeholder" aria-hidden="true"></div>') + '</a>' +
+      '<div class="sf-mini-body"><a href="' + esc(productHref(p.id)) + '"><strong>' + esc(p.name) + '</strong></a>' +
+      (onSale(p) ? '<span class="sf-price"><s>' + money(p.price) + '</s><strong>' + money(p.sale_price) + '</strong></span>' : '<span class="sf-price"><strong>' + money(p.price) + '</strong></span>') +
+      '<button class="sf-button" type="button" data-quick="' + esc(p.id) + '" ' + (Number(p.stock) < 1 ? 'disabled' : '') + '>' + (Number(p.stock) < 1 ? 'אזל מהמלאי' : (variantsOf(p).length ? 'לבחירת אפשרות' : 'הוספה לסל')) + '</button></div></article>';
+  }
+  function renderShell() {
+    const th = store?.theme || {}, c = content();
+    $('sfLogoText').textContent = th.logo_text || store.name; $('sfLogoSub').textContent = th.logo_sub || '';
+    $('sfLogo').href = storeHref() || '#';
+    if (/^https:\/\//i.test(th.logo_url || '')) { $('sfLogo').innerHTML = '<img src="' + esc(th.logo_url) + '" alt="' + esc(th.logo_text || store.name) + '">'; }
+    const ann = $('sfAnnounce');
+    const thr = Number(store.free_shipping_threshold || 0);
+    const annText = th.announcement || (thr > 0 ? 'משלוח חינם בקנייה מעל ' + money(thr) : '');
+    ann.hidden = !annText; ann.textContent = annText;
+    if (/^https:\/\//i.test(th.hero_image || '')) { $('sfHeroImg').src = th.hero_image; $('sfHeroImg').alt = th.hero_title || store.name; $('sfHeroImg').hidden = false; $('sfHero').classList.add('has-img'); }
+    if (th.hero_cta) { $('sfHeroCta').textContent = th.hero_cta; $('sfHeroCta').hidden = false; }
+    const tags = tagsInStore().slice(0, 4), pages = pagesAvailable();
+    const nav = [['home', 'ראשי'], ['all', 'כל המוצרים'], ...tags.map(t => ['tag:' + t, t]), ['new', 'חדשים'], ...(bestIds.length ? [['best', 'הנמכרים ביותר']] : []),
+      ...(pages.includes('about') ? [['page:about', 'אודות']] : []), ...(pages.includes('contact') || waNumber() ? [['page:contact', 'יצירת קשר']] : [])];
+    $('sfNav').innerHTML = nav.map(([k, label]) => '<a href="' + esc(k.startsWith('page:') ? pageHref(k.slice(5)) : k === 'home' ? (storeHref() || '#') : '#sfCatalog') + '" data-nav="' + esc(k) + '">' + esc(label) + '</a>').join('');
+    $('sfFooterLinks').innerHTML = (pages.length ? '<nav aria-label="מידע">' + pages.map(k => '<a href="' + esc(pageHref(k)) + '">' + esc(PAGES[k]) + '</a>').join('') + '</nav>' : '') +
+      '<div class="sf-social">' + (waNumber() ? '<a href="https://wa.me/' + waNumber() + '" target="_blank" rel="noopener">וואטסאפ</a>' : '') + (c.instagram ? '<a href="' + esc(c.instagram) + '" target="_blank" rel="noopener">אינסטגרם</a>' : '') + '</div>';
+    // After the catalog: brand story, why us, newsletter (each only if the owner wrote it).
+    const why = Array.isArray(c.why_us) ? c.why_us : [];
+    $('sfAfter').innerHTML =
+      (c.story_text ? '<section class="sf-story"><h2>' + esc(c.story_title || 'הסיפור שלנו') + '</h2><p>' + esc(c.story_text) + '</p></section>' : '') +
+      (why.length ? '<section class="sf-why"><h2>למה לבחור בנו</h2><ul>' + why.map(w => '<li>' + ICO('M5 12l5 5L20 7') + '<span>' + esc(w) + '</span></li>').join('') + '</ul></section>' : '') +
+      (c.news_title ? '<section class="sf-news"><h2>' + esc(c.news_title) + '</h2>' + (c.news_text ? '<p>' + esc(c.news_text) + '</p>' : '') +
+        '<form id="sfNewsForm" class="sf-news-form"><input id="sfNewsEmail" type="email" required maxlength="254" placeholder="כתובת דוא״ל" autocomplete="email" aria-label="כתובת דוא״ל">' +
+        '<label class="sf-consent"><input id="sfNewsConsent" type="checkbox" required> אני מסכים/ה לקבל עדכונים והטבות בדוא״ל. אפשר להסיר בכל עת.</label>' +
+        '<button class="sf-button" type="submit">הרשמה</button><p id="sfNewsMsg" class="sf-message" role="status"></p></form></section>' : '');
+  }
+  function renderHome() {
+    const host = $('sfHome'); if (!host) return;
+    if (productId || pageKey || !products.length) { host.innerHTML = ''; return; }
+    const cats = [...new Set(products.map(p => (p.category || '').trim()).filter(Boolean))].slice(0, 8);
+    const catImg = c => imagesOf(products.find(p => p.category === c && imagesOf(p).length) || {})[0];
+    const best = bestIds.map(id => products.find(p => p.id === id)).filter(Boolean).slice(0, 6);
+    const fresh = [...products].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 4);
+    host.innerHTML =
+      (cats.length > 1 ? '<section class="sf-cat-tiles"><h2>קטגוריות</h2><div>' + cats.map(c => '<button type="button" data-tile="' + esc(c) + '">' + (catImg(c) ? '<img src="' + esc(catImg(c)) + '" alt="" loading="lazy">' : '') + '<span>' + esc(c) + '</span></button>').join('') + '</div></section>' : '') +
+      (best.length ? '<section class="sf-row" id="sfBest"><h2>הנמכרים ביותר</h2><div class="sf-row-grid">' + best.map(cardMini).join('') + '</div></section>' : '') +
+      (products.length > 4 ? '<section class="sf-row" id="sfNew"><h2>חדשים באתר</h2><div class="sf-row-grid">' + fresh.map(cardMini).join('') + '</div></section>' : '');
+  }
+  function renderPage() {
+    const host = $('sfPage'); if (!host) return;
+    if (!pageKey) { host.hidden = true; return; }
+    const c = content().pages || {};
+    let text = pageKey === 'returns' ? (store?.return_policy || '') : (c[pageKey] || '');
+    if (pageKey === 'contact' && !text && waNumber()) text = 'אפשר לפנות אלינו בוואטסאפ, בכפתור הירוק בפינת המסך.';
+    host.hidden = false; document.title = PAGES[pageKey] + ' | ' + (store?.name || '');
+    if (!text) { host.innerHTML = '<a class="sf-back" href="' + esc(storeHref()) + '">→ לחנות</a><div class="sf-empty">העמוד הזה עדיין לא נכתב.</div>'; return; }
+    // FAQ: lines "ש: ..." / "ת: ..." become question and answer pairs; other pages are paragraphs.
+    let body;
+    if (pageKey === 'faq') {
+      const pairs = []; text.split('\n').forEach(l => { const q = l.match(/^\s*(?:ש|שאלה)\s*[:：]\s*(.+)/), a = l.match(/^\s*(?:ת|תשובה)\s*[:：]\s*(.+)/); if (q) pairs.push([q[1], '']); else if (a && pairs.length) pairs[pairs.length - 1][1] += (pairs[pairs.length - 1][1] ? ' ' : '') + a[1]; });
+      body = pairs.length ? pairs.map(([q, a]) => '<details class="sf-faq"><summary>' + esc(q) + '</summary><p>' + esc(a) + '</p></details>').join('') : text.split(/\n{2,}/).map(t => '<p>' + esc(t) + '</p>').join('');
+    } else body = text.split(/\n{2,}/).map(t => '<p>' + esc(t).replace(/\n/g, '<br>') + '</p>').join('');
+    host.innerHTML = '<a class="sf-back" href="' + esc(storeHref()) + '">→ לחנות</a><article class="sf-page-body"><h1>' + esc(PAGES[pageKey]) + '</h1>' + body + '</article>';
+  }
+  async function loadBestsellers() {
+    try { const { data } = await client.rpc('store_bestsellers', { p_slug: slug, p_limit: 6 }); bestIds = (Array.isArray(data) ? data : []).map(r => r.product_id); } catch (_) { bestIds = []; }
+  }
+  function goCatalog() { document.getElementById('sfCatalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   function renderCart() {
     const host = $('cartItems');
     const lines = [...cart.entries()].map(([key, l]) => ({ key, ...l, product: products.find(p => p.id === l.id) })).filter(l => l.product);
@@ -156,10 +231,11 @@
       ? (subtotal >= threshold ? 'המשלוח חינם להזמנה זו.' : 'משלוח חינם ברכישה מעל ' + money(threshold) + '.')
       : (fee > 0 ? 'עלות המשלוח להזמנה זו: ' + money(fee) + '.' : 'משלוח ללא עלות.');
     $('submitOrder').disabled = busy || lines.length === 0;
+    const cc = $('sfCartCount'); if (cc) { const n = lines.reduce((a, l) => a + l.qty, 0); cc.textContent = n; cc.hidden = !n; }
   }
 
   async function loadProducts() {
-    const items = await client.from('ecommerce_products').select('id,name,description,category,price,sale_price,currency,image_url,images,brand,product_type,attributes,sku,stock,variants,is_featured,created_at').eq('store_id', store.id).eq('is_active', true).order('is_featured', {ascending:false}).order('created_at', {ascending:false});
+    const items = await client.from('ecommerce_products').select('id,name,description,category,price,sale_price,currency,image_url,images,brand,product_type,attributes,tags,sku,stock,variants,is_featured,created_at').eq('store_id', store.id).eq('is_active', true).order('is_featured', {ascending:false}).order('created_at', {ascending:false});
     if (items.error) throw items.error;
     products = items.data || [];
     // Drop cart lines whose product was removed, and trim quantities to the stock that is left.
@@ -172,6 +248,8 @@
       for (const [key, l] of [...cart.entries()]) { if (over <= 0) break; if (l.id !== p.id) continue; const cut = Math.min(over, l.qty); l.qty -= cut; over -= cut; if (l.qty < 1) cart.delete(key); }
     }
     renderCats(); renderProducts(); renderDetail(); renderCart();
+    if (store) { renderShell(); renderHome(); renderPage(); }
+    const cc = $('sfCartCount'); if (cc) { const n = [...cart.values()].reduce((a, l) => a + l.qty, 0); cc.textContent = n; cc.hidden = !n; }
   }
 
   // Visit tracking for the store owner's stats: entry, time in store, exit, and whether the visit ended in an order.
@@ -220,19 +298,27 @@
     client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     $('productGrid').innerHTML = '<div class="sf-empty">טוען מוצרים…</div>';
     try {
-      const result = await client.from('ecommerce_stores').select('id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy,category,whatsapp,theme').eq('slug', slug).eq('status', 'published').maybeSingle();
+      const result = await client.from('ecommerce_stores').select('id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy,category,whatsapp,theme,content').eq('slug', slug).eq('status', 'published').maybeSingle();
       if (result.error) throw result.error;
       if (!result.data) { $('storeName').textContent = 'החנות לא נמצאה'; $('productGrid').innerHTML = ''; say('storeMessage','החנות אינה מפורסמת או שהקישור שגוי.',true); return; }
       store = result.data; document.title = store.name + ' | חנות אונליין';
       document.body.dataset.category = store.category || 'custom';
       // Owner's design choices (validated when saved; re-checked here because this page shows them).
       const th = store.theme && typeof store.theme === 'object' ? store.theme : {};
-      if (['luxury','minimal','bold','playful','classic'].includes(th.style)) document.body.dataset.style = th.style;
+      if (['luxury','minimal','bold','playful','classic','boutique'].includes(th.style)) document.body.dataset.style = th.style;
       if (['serif','sans','rounded'].includes(th.font)) document.body.dataset.font = th.font;
       if (['grid','large'].includes(th.layout)) document.body.dataset.layout = th.layout;
       if (/^#[0-9a-f]{6}$/i.test(th.accent || '')) document.body.style.setProperty('--sf-gold', th.accent);
+      // Owner's palette (light or dark). Muted text and lines are derived from the text colour.
+      const hex = v => /^#[0-9a-f]{6}$/i.test(v || '');
+      if (th.mode === 'light' || th.mode === 'dark') document.body.dataset.mode = th.mode;
+      if (hex(th.bg)) document.body.style.setProperty('--sf-bg', th.bg);
+      if (hex(th.surface)) document.body.style.setProperty('--sf-panel', th.surface);
+      if (hex(th.text)) { document.body.style.setProperty('--sf-text', th.text); document.body.style.setProperty('--sf-muted', 'color-mix(in srgb, ' + th.text + ' 62%, transparent)'); document.body.style.setProperty('--sf-line', 'color-mix(in srgb, ' + th.text + ' 13%, transparent)'); }
+      if (productId || pageKey) $('sfHero').hidden = true;
       $('storeName').textContent = th.hero_title || store.name; $('storeDescription').textContent = th.hero_subtitle || store.description || '';
       if (store.return_policy) { $('returnPolicy').textContent = store.return_policy; $('returnPolicySection').hidden = false; }
+      await loadBestsellers();
       await loadProducts();
       say('storeMessage','הזמנות נשלחות לעסק לאישור. אין תשלום מקוון בשלב זה.');
       recordVisit();
@@ -263,6 +349,37 @@
     const sh = e.target.closest('[data-share]'); if (sh) { const p = products.find(x => x.id === sh.dataset.share); if (p) share(p); return; }
     const t = e.target.closest('[data-thumb]'); if (t) { const card = t.closest('.sf-product'); const m = card?.querySelector('[data-main]'); if (m) m.src = t.dataset.src; card?.querySelectorAll('[data-thumb]').forEach(x => x.classList.toggle('on', x === t)); return; }
     const add = e.target.closest('[data-add]'); if (add) addFrom(add);
+  });
+  $('sfNav')?.addEventListener('click', e => {
+    const a = e.target.closest('[data-nav]'); if (!a) return;
+    const k = a.dataset.nav;
+    if (k === 'home' || k.startsWith('page:')) return; // normal links
+    e.preventDefault(); $('sfNav').classList.remove('open'); $('sfMenuBtn')?.setAttribute('aria-expanded', 'false');
+    if (productId || pageKey) { location.href = (storeHref() || location.pathname) + '#sfCatalog'; return; }
+    activeTag = k.startsWith('tag:') ? k.slice(4) : ''; activeCat = '';
+    if (k === 'new') { sortBy = 'new'; if ($('sfSort')) $('sfSort').value = 'new'; }
+    if (k === 'best') { document.getElementById('sfBest')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    $('sfCatalogTitle').textContent = activeTag || (k === 'new' ? 'חדשים באתר' : 'כל המוצרים');
+    renderCats(); renderProducts(); goCatalog();
+  });
+  $('sfMenuBtn')?.addEventListener('click', () => { const open = $('sfNav').classList.toggle('open'); $('sfMenuBtn').setAttribute('aria-expanded', String(open)); });
+  $('sfSearchBtn')?.addEventListener('click', () => { goCatalog(); setTimeout(() => $('sfSearch')?.focus(), 350); });
+  $('sfCartBtn')?.addEventListener('click', () => $('sfCart')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  $('sfHome')?.addEventListener('click', e => {
+    const tile = e.target.closest('[data-tile]'); if (tile) { activeCat = tile.dataset.tile; activeTag = ''; $('sfCatalogTitle').textContent = activeCat; renderCats(); renderProducts(); goCatalog(); return; }
+    const q = e.target.closest('[data-quick]'); if (!q) return;
+    const p = products.find(x => x.id === q.dataset.quick); if (!p) return;
+    if (variantsOf(p).length) { location.href = productHref(p.id); return; }
+    if (qtyInCart(p.id) >= Number(p.stock)) { say('checkoutMessage', 'אין מספיק מלאי מהמוצר הזה.', true); return; }
+    const key = p.id + '|', line = cart.get(key); if (line) line.qty = Math.min(99, line.qty + 1); else cart.set(key, { id: p.id, variant: '', qty: 1 });
+    renderCart(); q.textContent = 'נוסף לסל ✓'; setTimeout(() => { q.textContent = 'הוספה לסל'; }, 1500);
+  });
+  document.addEventListener('submit', async e => {
+    if (e.target.id !== 'sfNewsForm') return; e.preventDefault();
+    const email = $('sfNewsEmail').value.trim(), ok = $('sfNewsConsent').checked, msg = $('sfNewsMsg');
+    if (!ok) { msg.textContent = 'צריך לאשר קבלת עדכונים.'; msg.dataset.kind = 'error'; return; }
+    try { const { error } = await client.rpc('subscribe_to_store', { p_slug: slug, p_email: email, p_consent: true }); if (error) throw error; msg.textContent = 'נרשמת בהצלחה. תודה!'; msg.dataset.kind = 'info'; e.target.reset(); }
+    catch (err) { msg.textContent = /Invalid email/i.test(String(err?.message)) ? 'כתובת הדוא״ל אינה תקינה.' : 'ההרשמה לא הצליחה כרגע. נסה שוב.'; msg.dataset.kind = 'error'; }
   });
   $('sfSearch')?.addEventListener('input', e => { query = e.target.value; renderProducts(); });
   $('sfSort')?.addEventListener('change', e => { sortBy = e.target.value; renderProducts(); });

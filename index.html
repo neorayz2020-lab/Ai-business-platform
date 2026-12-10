@@ -34,8 +34,8 @@
   <link rel="stylesheet" href="theme-pro.css?v=20261209-1">
   <link rel="stylesheet" href="motion.css?v=20261209-1">
   <link rel="stylesheet" href="app-plus.css?v=20261210-1">
-  <link rel="stylesheet" href="ecommerce.css?v=20261210-6">
-  <link rel="stylesheet" href="signature.css?v=20261210-7">
+  <link rel="stylesheet" href="ecommerce.css?v=20261210-7">
+  <link rel="stylesheet" href="signature.css?v=20261210-8">
 </head>
 <body>
   <!-- Opening screen: the NovaBuild mark draws itself, glows, then fades into the sign-in screen (splash.js removes it). -->
@@ -318,6 +318,7 @@
               <label>מלאי<input id="productStock" type="number" min="0" step="1" value="0" required></label>
               <label>מק״ט<input id="productSku" maxlength="100" placeholder="אופציונלי"></label>
               <label>מחיר מבצע (לא חובה)<input id="productSalePrice" type="number" min="0" step="0.01" placeholder="נמוך מהמחיר הרגיל"></label>
+              <label>קולקציות / תגיות (מופרד בפסיקים)<input id="productTags" maxlength="400" placeholder="למשל: נשים, יומיומי"></label>
               <label>מותג (לא חובה)<input id="productBrand" maxlength="120" placeholder="שם המותג"></label>
               <label>סוג מוצר<select id="productType"><option value="physical">מוצר פיזי</option><option value="custom">בהתאמה אישית</option><option value="bundle">מארז</option><option value="preorder">בהזמנה מראש</option><option value="digital">מוצר דיגיטלי</option></select></label>
               <label>אפשרויות / וריאציות<input id="productVariants" maxlength="1000" placeholder="למשל: S, M, L או מידה 56=650 (אפשרות עם מחיר משלה)"></label>
@@ -511,10 +512,11 @@
   <script src="config.js?v=20261209-1"></script><script src="error-monitor.js?v=20261209-1"></script>
   <script src="site-luxe.js?v=20261210-1"></script><script src="site-themes.js?v=20261209-1"></script>
   <script src="app.js?v=20261210-4"></script>
-  <script src="supabase-auth.js?v=20261210-7"></script>
-  <script src="ecommerce.js?v=20261210-11"></script>
-  <script src="store-ai.js?v=20261210-5"></script>
-  <script src="store-ai-editor.js?v=20261210-1"></script>
+  <script src="supabase-auth.js?v=20261210-9"></script>
+  <script src="ecommerce.js?v=20261210-12"></script>
+  <script src="store-ai.js?v=20261210-6"></script>
+  <script src="store-ai-editor.js?v=20261210-2"></script>
+  <script src="store-design.js?v=20261210-2"></script>
   <script src="store-analytics.js?v=20261210-2"></script>
   <script src="icons.js?v=20261210-1"></script>
   <script src="bottom-nav.js?v=20261210-1"></script>

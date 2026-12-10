@@ -78,7 +78,7 @@ async function rest(path) {
     return r.ok ? await r.json() : null;
   } catch (_) { return null; }
 }
-async function shopPage(request, env, url, slug, productId) {
+async function shopPage(request, env, url, slug, productId, pageKey = '') {
   let res = await env.ASSETS.fetch(new Request(new URL('/storefront.html', url), { method: 'GET' }));
   for (let i = 0; i < 3 && res.status >= 300 && res.status < 400 && res.headers.get('location'); i++)
     res = await env.ASSETS.fetch(new Request(new URL(res.headers.get('location'), url), { method: 'GET' }));
@@ -103,6 +103,9 @@ async function shopPage(request, env, url, slug, productId) {
           offers: { '@type': 'Offer', url: canonical, priceCurrency: p.currency || store.currency || 'ILS', price: price.toFixed(2),
             availability: Number(p.stock) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', seller: { '@type': 'Organization', name: store.name } } };
       }
+    } else if (pageKey) {
+      const names = { about: 'אודות', shipping: 'משלוחים', returns: 'החלפות והחזרות', warranty: 'אחריות', care: 'טיפול בתכשיט', faq: 'שאלות ותשובות', privacy: 'מדיניות פרטיות', terms: 'תנאי שימוש', contact: 'צור קשר' };
+      title = names[pageKey] + ' | ' + store.name; canonical = base + '/page/' + pageKey;
     } else {
       ld = { '@context': 'https://schema.org', '@type': 'Store', name: store.name, description: clip(store.description, 500) || undefined, url: base };
     }
@@ -144,10 +147,10 @@ export default {
     // Public store pages: /shop/<store> (catalog), /shop/<store>/p/<product-id> (product page), /shop/<store>/sitemap.xml.
     const shopMap = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])\/sitemap\.xml$/);
     if (shopMap) return shopSitemap(url, shopMap[1]);
-    const shop = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])(?:\/p\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))?\/?$/);
+    const shop = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])(?:\/p\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|\/page\/(about|shipping|returns|warranty|care|faq|privacy|terms|contact))?\/?$/);
     if (shop) {
       if (request.method !== 'GET' && request.method !== 'HEAD') return page(405, 'Method not allowed');
-      return shopPage(request, env, url, shop[1], shop[2] || '');
+      return shopPage(request, env, url, shop[1], shop[2] || '', shop[3] || '');
     }
     const m = url.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])\/?$/);
     if (!m) return env.ASSETS.fetch(request);
