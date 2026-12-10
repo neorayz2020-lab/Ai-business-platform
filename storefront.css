@@ -30,3 +30,7 @@ body{margin:0;background:radial-gradient(ellipse at 15% 0%,rgba(174,139,72,.12),
 @media(max-width:1050px){.sf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-layout{grid-template-columns:minmax(0,1fr) 310px}}
 @media(max-width:760px){.sf-layout{grid-template-columns:1fr}.sf-cart{position:static;grid-row:1}.sf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-hero{padding-top:34px}.sf-product-body{padding:12px}.sf-product-bottom{align-items:flex-start;flex-direction:column}.sf-product-bottom .sf-button{width:100%}}
 @media(max-width:420px){.sf-grid{grid-template-columns:1fr}.sf-shell{width:calc(100% - 26px)}.sf-top{padding:0 13px}}
+
+.sf-grand-total{border-top:1px solid var(--sf-line);padding-top:12px;margin-top:10px;font-weight:800}
+.sf-return{border:1px solid var(--sf-line);border-radius:16px;background:var(--sf-panel);padding:20px;margin-top:24px}
+.sf-return h2{font-size:19px;margin:0 0 8px}.sf-return p{color:var(--sf-muted);white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
