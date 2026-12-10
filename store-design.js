@@ -19,6 +19,7 @@
     '<form id="sdForm" class="ecommerce-settings-form">' +
     '<h4 class="ecommerce-wide sd-h">צבעים וסגנון</h4>' +
     '<label>מצב<select id="sdMode"><option value="">לפי סוג החנות</option><option value="light">בהיר</option><option value="dark">כהה</option></select></label>' +
+    '<label>סגנון<select id="sdStyle"><option value="">לפי סוג החנות</option><option value="boutique">בוטיק — תמונה גדולה וקטגוריות עם תמונות</option><option value="luxury">יוקרתי</option><option value="minimal">מינימליסטי</option><option value="classic">קלאסי</option><option value="bold">נועז</option><option value="playful">צבעוני</option></select></label>' +
     '<label>גופן<select id="sdFont"><option value="">ברירת מחדל</option><option value="serif">קלאסי עם סריפים</option><option value="sans">מודרני נקי</option><option value="rounded">מעוגל ורך</option></select></label>' +
     '<div class="ecommerce-wide sd-colors">' + [['sdBg', 'רקע'], ['sdSurface', 'כרטיסים'], ['sdText', 'טקסט'], ['sdAccent', 'צבע מוביל']].map(([id, l]) => '<label class="sd-color">' + l + '<input id="' + id + '" type="color"><input id="' + id + 'Hex" class="sd-hex" maxlength="7" dir="ltr" placeholder="#000000"></label>').join('') + '</div>' +
     '<h4 class="ecommerce-wide sd-h">לוגו ופס הודעה</h4>' +
@@ -54,7 +55,7 @@
 
   function fill() {
     const th = store?.theme || {}, c = store?.content || {}, pg = c.pages || {};
-    $('sdMode').value = th.mode || ''; $('sdFont').value = th.font || '';
+    $('sdMode').value = th.mode || ''; $('sdFont').value = th.font || ''; $('sdStyle').value = th.style || '';
     colorPairs.forEach(([id, k]) => { $(id + 'Hex').value = th[k] || ''; if (th[k]) $(id).value = th[k]; });
     $('sdLogoText').value = th.logo_text || ''; $('sdLogoSub').value = th.logo_sub || ''; $('sdLogoUrl').value = th.logo_url || '';
     $('sdAnnounce').value = th.announcement || ''; $('sdHeroTitle').value = th.hero_title || ''; $('sdHeroSub').value = th.hero_subtitle || '';
@@ -96,7 +97,7 @@
       if (!store) store = (await auth().listEcommerceProducts()).store;
       const theme = { ...(store.theme || {}) };
       const set = (k, v) => { if (v) theme[k] = v; else delete theme[k]; };
-      set('mode', $('sdMode').value); set('font', $('sdFont').value);
+      set('mode', $('sdMode').value); set('font', $('sdFont').value); set('style', $('sdStyle').value);
       colorPairs.forEach(([id, k]) => set(k, /^#[0-9a-f]{6}$/i.test($(id + 'Hex').value) ? $(id + 'Hex').value : ''));
       [['logo_text', 'sdLogoText'], ['logo_sub', 'sdLogoSub'], ['logo_url', 'sdLogoUrl'], ['announcement', 'sdAnnounce'], ['hero_title', 'sdHeroTitle'], ['hero_subtitle', 'sdHeroSub'], ['hero_cta', 'sdHeroCta'], ['hero_image', 'sdHeroImg']]
         .forEach(([k, id]) => set(k, $(id).value.trim()));

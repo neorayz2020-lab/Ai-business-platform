@@ -277,7 +277,7 @@
         // Storefront design (display only). Unknown keys and values are dropped.
         theme: payload.theme === undefined ? (current.theme || {}) : (() => {
           const t = payload.theme && typeof payload.theme === 'object' ? payload.theme : {}, o = {};
-          if (['luxury','minimal','bold','playful','classic'].includes(t.style)) o.style = t.style;
+          if (['luxury','minimal','bold','playful','classic','boutique'].includes(t.style)) o.style = t.style;
           if (/^#[0-9a-f]{6}$/i.test(String(t.accent || ''))) o.accent = String(t.accent).toLowerCase();
           if (['serif','sans','rounded'].includes(t.font)) o.font = t.font;
           if (['grid','large'].includes(t.layout)) o.layout = t.layout;

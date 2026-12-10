@@ -305,7 +305,7 @@
       document.body.dataset.category = store.category || 'custom';
       // Owner's design choices (validated when saved; re-checked here because this page shows them).
       const th = store.theme && typeof store.theme === 'object' ? store.theme : {};
-      if (['luxury','minimal','bold','playful','classic'].includes(th.style)) document.body.dataset.style = th.style;
+      if (['luxury','minimal','bold','playful','classic','boutique'].includes(th.style)) document.body.dataset.style = th.style;
       if (['serif','sans','rounded'].includes(th.font)) document.body.dataset.font = th.font;
       if (['grid','large'].includes(th.layout)) document.body.dataset.layout = th.layout;
       if (/^#[0-9a-f]{6}$/i.test(th.accent || '')) document.body.style.setProperty('--sf-gold', th.accent);

@@ -17,7 +17,7 @@
     '<div class="section-heading"><div><h3>עריכת החנות עם AI</h3>' +
     '<p class="muted">כתוב מה לשנות. תראה בדיוק מה ישתנה, ורק אחרי אישור זה נשמר. מחירים, מלאי ופרסום לא משתנים מכאן.</p></div><span class="tag">AI</span></div>' +
     '<form id="seForm" class="se-form"><textarea id="seInput" rows="2" maxlength="600" placeholder="למשל: תעשה את החנות יותר יוקרתית · צבע כחול · הוסף קטגוריה טבעות · שנה את הכותרת ל..."></textarea>' +
-    '<div class="se-chips">' + ['תעשה את החנות יותר יוקרתית', 'עיצוב מינימליסטי ונקי', 'צבע זהב', 'כרטיסי מוצר גדולים', 'כתוב תיאור חנות שיווקי יותר'].map(t => '<button type="button" class="se-chip" data-say="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>' +
+    '<div class="se-chips">' + ['סגנון בוטיק עם תמונה גדולה', 'תעשה את החנות יותר יוקרתית', 'עיצוב מינימליסטי ונקי', 'צבע זהב', 'כרטיסי מוצר גדולים', 'כתוב תיאור חנות שיווקי יותר'].map(t => '<button type="button" class="se-chip" data-say="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>' +
     '<div class="ecommerce-settings-actions"><button class="primary" type="submit" id="seGo">הצג שינויים</button><button class="secondary" type="button" id="seUndo" hidden>בטל את השינוי האחרון</button></div></form>' +
     '<div id="sePreview" class="se-preview" hidden></div><p id="seStatus" class="auth-message" role="status"></p>';
   const bot = document.getElementById('storeAiPanel');
@@ -28,7 +28,7 @@
 
   const COLORS = { 'זהב': '#d4b06a', 'כסף': '#b8bec8', 'שחור': '#1f1f1f', 'לבן': '#f2f2f2', 'אדום': '#d33a3a', 'בורדו': '#7d1d2c', 'כחול': '#3b82f6', 'נייבי': '#1e3a8a',
     'תכלת': '#38bdf8', 'ירוק': '#22a06b', 'זית': '#6d7b42', 'ורוד': '#e86a9a', 'סגול': '#8b5cf6', 'כתום': '#f08a24', 'צהוב': '#eab308', 'חום': '#8b5e34', 'בז': '#cdb89a', 'טורקיז': '#14b8a6' };
-  const STYLE_NAMES = { luxury: 'יוקרתי', minimal: 'מינימליסטי', bold: 'נועז', playful: 'צבעוני ושמח', classic: 'קלאסי' };
+  const STYLE_NAMES = { luxury: 'יוקרתי', minimal: 'מינימליסטי', bold: 'נועז', playful: 'צבעוני ושמח', classic: 'קלאסי', boutique: 'בוטיק (תמונה גדולה, קטגוריות עם תמונות)' };
   const FONT_NAMES = { serif: 'קלאסי עם סריפים', sans: 'מודרני נקי', rounded: 'מעוגל ורך' };
   const stem = w => w.replace(/(ות|ים|יות)$/, '');
 
@@ -39,6 +39,7 @@
     if (/מינימל|נקי|פשוט/i.test(t)) { theme.style = 'minimal'; theme.font = 'sans'; }
     if (/צבעונ|שמח|צעיר|כיפי/i.test(t)) { theme.style = 'playful'; theme.font = 'rounded'; }
     if (/נועז|בולט|חזק|דרמטי/i.test(t)) theme.style = 'bold';
+    if (/בוטיק|מגזיני|כמו בתמונה|תמונה גדולה/i.test(t)) { theme.style = 'boutique'; theme.font = theme.font || 'sans'; }
     if (/קלאסי/i.test(t) && !theme.style) theme.style = 'classic';
     for (const [name, hex] of Object.entries(COLORS)) if (new RegExp('(צבע|בצבע|ל?צבע)?\\s*' + name).test(t) && /צבע|גוון/.test(t)) { theme.accent = hex; break; }
     if (/כרטיס.*גדול|תמונות גדולות|מוצרים גדולים/.test(t)) theme.layout = 'large';
@@ -63,7 +64,7 @@
     const list = products.slice(0, 40).map(p => ({ id: p.id, name: p.name, category: p.category || '', description: clean(p.description, 160) }));
     const prompt = 'Store: ' + JSON.stringify({ name: store.name, description: store.description, category: store.category, theme: store.theme || {}, return_policy: clean(store.return_policy, 300) }) +
       '\nProducts: ' + JSON.stringify(list) + '\nOwner request (Hebrew): ' + text +
-      '\nReturn ONLY JSON: {"theme":{"style":"luxury|minimal|bold|playful|classic (optional)","accent":"#rrggbb (optional)","font":"serif|sans|rounded (optional)","layout":"grid|large (optional)","hero_title":"optional Hebrew","hero_subtitle":"optional Hebrew"},' +
+      '\nReturn ONLY JSON: {"theme":{"style":"luxury|minimal|bold|playful|classic|boutique (optional)","accent":"#rrggbb (optional)","font":"serif|sans|rounded (optional)","layout":"grid|large (optional)","hero_title":"optional Hebrew","hero_subtitle":"optional Hebrew"},' +
       '"store":{"name":"optional","description":"optional Hebrew marketing description, max 2 sentences","return_policy":"optional"},' +
       '"products":[{"id":"existing id","description":"optional Hebrew","category":"optional Hebrew"}],"note":"one short Hebrew sentence explaining the change"}. ' +
       'Change only what the request asks. Never change prices, stock, discounts or publishing. Do not invent certifications, reviews, awards or stock facts. Omit fields you do not change.';

@@ -152,7 +152,7 @@
       if (!site) { s.fail('מנוע ה-AI לא זמין כרגע'); throw new Error('ai-busy|' + String(lastError?.message || '')); }
       let products = (Array.isArray(site?.products) ? site.products : []).filter(p => clean(p?.name, 180));
       if (products.length < wanted) {
-        s.done('נכתבו ' + products.length + ' מוצרים ראשונים');
+        s.done(products.length ? 'נכתבו ' + products.length + ' מוצרים ראשונים' : 'החנות נכתבה; המוצרים נכתבים בשלב נפרד');
         s = step('כותב עוד ' + (wanted - products.length) + ' מוצרים…');
         products = await moreProducts(products, wanted, { name: name || site.name || '', category, brief, type: storeType });
       }
