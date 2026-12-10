@@ -241,6 +241,109 @@
       const { error } = await client.from('website_projects').delete().eq('id', id);
       if (error) throw new Error(error.message || 'Could not delete the website.');
     },
+    // Ecommerce store administration. All writes use the signed-in Supabase session and RLS.
+    async getOrCreateEcommerceStore() {
+      if (!client || !currentUser) throw new Error('כדי לנהל חנות צריך להתחבר לחשבון.');
+      const { data: existing, error: readError } = await client.from('ecommerce_stores').select('*').eq('owner_id', currentUser.id).limit(1).maybeSingle();
+      if (readError) throw new Error(readError.message || 'לא הצלחנו לטעון את החנות.');
+      if (existing) return existing;
+      const profile = businessProfile || await loadBusinessProfile();
+      const name = String(profile?.business_name || 'החנות שלי').trim().slice(0, 160) || 'החנות שלי';
+      const slug = 'store-' + currentUser.id.replace(/-/g, '').slice(0, 16).toLowerCase();
+      const { data, error } = await client.from('ecommerce_stores').insert({
+        owner_id: currentUser.id, slug, name, description: String(profile?.description || '').slice(0, 2000),
+        currency: 'ILS', status: 'draft', settings: { shipping_mode: 'manual', return_policy: '' }
+      }).select('*').single();
+      if (error) {
+        // A second tab may have created the store at the same time; reload before reporting failure.
+        const { data: raced } = await client.from('ecommerce_stores').select('*').eq('owner_id', currentUser.id).limit(1).maybeSingle();
+        if (raced) return raced;
+        throw new Error(error.message || 'לא הצלחנו ליצור חנות.');
+      }
+      return data;
+    },
+    async updateEcommerceStore(payload) {
+      if (!client || !currentUser) throw new Error('צריך להתחבר כדי לשנות את החנות.');
+      const current = await this.getOrCreateEcommerceStore();
+      const record = {
+        name: String(payload.name || current.name).trim().slice(0, 160) || current.name,
+        description: String(payload.description ?? current.description ?? '').trim().slice(0, 2000),
+        currency: ['ILS','USD','EUR','GBP'].includes(payload.currency) ? payload.currency : current.currency,
+        status: ['draft','published','paused'].includes(payload.status) ? payload.status : current.status,
+        settings: payload.settings && typeof payload.settings === 'object' ? payload.settings : (current.settings || {}),
+        updated_at: new Date().toISOString()
+      };
+      const { data, error } = await client.from('ecommerce_stores').update(record).eq('id', current.id).eq('owner_id', currentUser.id).select('*').single();
+      if (error) throw new Error(error.message || 'לא הצלחנו לעדכן את החנות.');
+      return data;
+    },
+    async listEcommerceProducts() {
+      const store = await this.getOrCreateEcommerceStore();
+      const { data, error } = await client.from('ecommerce_products').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).limit(300);
+      if (error) throw new Error(error.message || 'לא הצלחנו לטעון מוצרים.');
+      return { store, products: data || [] };
+    },
+    async saveEcommerceProduct(payload) {
+      if (!client || !currentUser) throw new Error('צריך להתחבר כדי לשמור מוצרים.');
+      const store = await this.getOrCreateEcommerceStore();
+      const name = String(payload.name || '').trim().slice(0,180);
+      const price = Number(payload.price);
+      const stock = Number(payload.stock);
+      if (!name) throw new Error('צריך להזין שם מוצר.');
+      if (!Number.isFinite(price) || price < 0) throw new Error('המחיר אינו תקין.');
+      if (!Number.isInteger(stock) || stock < 0) throw new Error('המלאי חייב להיות מספר שלם שאינו שלילי.');
+      const sku = String(payload.sku || '').trim().slice(0,100);
+      const record = {
+        store_id: store.id, owner_id: currentUser.id, name,
+        description: String(payload.description || '').trim().slice(0,5000),
+        category: String(payload.category || '').trim().slice(0,100),
+        price, currency: store.currency,
+        image_url: /^https:\/\//i.test(String(payload.image_url || '')) ? String(payload.image_url).slice(0,2000) : '',
+        sku, stock, variants: Array.isArray(payload.variants) ? payload.variants.slice(0,30) : [],
+        is_active: payload.is_active !== false, is_featured: payload.is_featured === true,
+        updated_at: new Date().toISOString()
+      };
+      const id = String(payload.id || '');
+      const query = /^[0-9a-f-]{36}$/i.test(id)
+        ? client.from('ecommerce_products').update(record).eq('id', id).eq('store_id', store.id).select('*').single()
+        : client.from('ecommerce_products').insert(record).select('*').single();
+      const { data, error } = await query;
+      if (error) throw new Error(error.message || 'לא הצלחנו לשמור את המוצר.');
+      return data;
+    },
+    async deleteEcommerceProduct(id) {
+      if (!client || !currentUser) throw new Error('צריך להתחבר.');
+      const { error } = await client.from('ecommerce_products').delete().eq('id', id);
+      if (error) throw new Error(error.message || 'לא הצלחנו למחוק את המוצר.');
+    },
+    async listEcommerceOrders() {
+      const store = await this.getOrCreateEcommerceStore();
+      const { data: orders, error } = await client.from('ecommerce_orders').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).limit(100);
+      if (error) throw new Error(error.message || 'לא הצלחנו לטעון הזמנות.');
+      const ids = (orders || []).map(order => order.id);
+      let items = [];
+      if (ids.length) {
+        const result = await client.from('ecommerce_order_items').select('*').in('order_id', ids).order('created_at', { ascending: true });
+        if (result.error) throw new Error(result.error.message || 'לא הצלחנו לטעון פרטי הזמנות.');
+        items = result.data || [];
+      }
+      return { store, orders: orders || [], items };
+    },
+    async updateEcommerceOrderStatus(id, status) {
+      if (!client || !currentUser) throw new Error('צריך להתחבר.');
+      if (!['pending','confirmed','processing','shipped','completed','cancelled','refunded'].includes(status)) throw new Error('סטטוס הזמנה לא תקין.');
+      const { data, error } = await client.from('ecommerce_orders').update({ status, updated_at: new Date().toISOString() }).eq('id', id).eq('owner_id', currentUser.id).select('*').single();
+      if (error) throw new Error(error.message || 'לא הצלחנו לעדכן את ההזמנה.');
+      return data;
+    },
+    async submitEcommerceOrder(slug, customer, items, shipping = 0, note = '') {
+      if (!client) throw new Error('שירות החנות אינו מוגדר.');
+      const { data, error } = await client.rpc('create_public_store_order', {
+        p_store_slug: slug, p_customer: customer, p_items: items, p_shipping: shipping, p_customer_note: note
+      });
+      if (error) throw new Error(error.message || 'לא הצלחנו לשלוח את ההזמנה.');
+      return data;
+    },
     async runBusinessAgent(mode, payload) {
       if (!client) throw new Error('שירות החשבון אינו מוגדר.');
       if (!currentUser) throw new Error('כדי להשתמש בסוכני AI צריך ליצור חשבון חינמי או להתחבר. לחץ על „חשבון / התחברות” למעלה.');
