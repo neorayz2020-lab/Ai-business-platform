@@ -174,6 +174,11 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans','Heebo',Arial,
 .pricing-card>button{width:100%;margin-top:auto}
 .pricing-featured-badge{position:absolute;top:17px;right:20px;font-size:9px;font-weight:800;color:#3a708d;background:#e5f0f4;border-radius:30px;padding:6px 10px}
 .pricing-disclaimer{font-size:9px;line-height:1.6;color:#8a949d;margin:12px 0 0;text-align:center}
+.pricing-grid-3{grid-template-columns:repeat(3,minmax(0,1fr));max-width:1180px}
+.pricing-lock{display:inline-block;font-size:10px;font-weight:800;color:#b08a3e;background:#d4af6a1f;border:1px solid #d4af6a66;border-radius:30px;padding:5px 10px;margin-bottom:10px}
+.pricing-card-featured .pricing-lock{margin-top:26px}
+.pricing-card-locked>button[disabled]{opacity:.6;cursor:not-allowed}
+.pricing-disclaimer-wide{max-width:900px;margin:0 auto 22px;font-size:11px}
 .account-quick{white-space:nowrap}
 
 /* Reduce emoji-like decorative elements in the live assistant */
@@ -211,7 +216,7 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans','Heebo',Arial,
   .sales-bottom-cta{align-items:flex-start;flex-direction:column;padding:23px 20px}
   .sales-bottom-cta .sales-actions{width:100%}
   .sales-bottom-cta .sales-actions button{flex:1}
-  .pricing-grid{grid-template-columns:1fr}
+  .pricing-grid,.pricing-grid-3{grid-template-columns:1fr}
   .pricing-card{padding:23px}
 }
 

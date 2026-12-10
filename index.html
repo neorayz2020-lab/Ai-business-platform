@@ -180,24 +180,32 @@
           <div class="panel" id="trendsPanel"><div class="section-heading"><div><h3>מה חם עכשיו בתחום שלך?</h3><p class="muted">כותבים תחום במילים ספורות ומקבלים טרנדים ורעיונות לתוכן.</p></div></div><div id="trendsRoot"></div></div>
         </section>
         <section class="view" id="view-pricing">
-          <div class="page-heading"><div class="eyebrow">PLANS THAT GROW WITH YOUR BUSINESS</div><h1>בחר את הדרך שלך לצמוח</h1><p class="muted">מתחילים בחינם. משדרגים כשצריכים יותר יכולות, חיבורים ואוטומציות.</p></div>
-          <div class="pricing-grid">
+          <div class="page-heading"><div class="eyebrow">PLANS THAT GROW WITH YOUR BUSINESS</div><h1>בחר את הדרך שלך לצמוח</h1><p class="muted">מתחילים בחינם. משדרגים כשרוצים שהבוטים יעבדו בשבילך: יפרסמו, יביאו לידים וינהלו את הפרסום.</p></div>
+          <div class="pricing-grid pricing-grid-3">
             <article class="pricing-card">
-              <div class="pricing-label">STARTER</div><h2>Free</h2><p>לפתוח סביבת עבודה, להכיר את הכלים ולהתחיל לבנות.</p>
+              <div class="pricing-label">STARTER</div><h2>Free</h2><p>להכיר את NovaBuild, לבנות אתר ראשון ולהתחיל לקבל פניות.</p>
               <div class="pricing-price">חינם <small>ללא הגבלת זמן</small></div>
-              <ul><li>פרופיל עסק אישי</li><li>יצירת טיוטת אתר בסיסית</li><li>עוזר AI ושאלות עסקיות</li><li>תכנון שיווק והכנת תשובות ללידים</li><li>שמירת תוכניות עבודה בחשבון</li></ul>
+              <ul><li>אתר עסקי אחד עם טופס לידים וכפתור וואטסאפ</li><li>עוזר AI לשאלות עסקיות</li><li>ניהול לידים בסיסי</li><li>יצירות AI בכמות מוגבלת בחודש</li><li>הכנת פוסטים ומודעות (פרסום ידני)</li></ul>
               <button class="secondary" data-view="account">פתיחת חשבון חינמי</button>
             </article>
-            <article class="pricing-card pricing-card-featured">
-              <div class="pricing-featured-badge">למי שרוצה לגדול</div>
-              <div class="pricing-label">PRO</div><h2>Pro</h2><p>יותר יכולות, אוטומציות וחיבורי פלטפורמות — כשהחשבון מוכן לכך.</p>
-              <div class="pricing-price">בקרוב <small>מחיר ומסלול תשלום יפורסמו עם הפעלת הסליקה</small></div>
-              <ul><li>כל מה שכלול בחבילת Free</li><li>יכולות מתקדמות לבניית אתרים</li><li>ניהול צוות AI ותהליכי עבודה מורחבים</li><li>חיבורי שיווק ופרסום לפלטפורמות מאושרות</li><li>אוטומציות לידים וערוצי שירות</li><li>כלי אבטחה ודוחות מתקדמים</li></ul>
-              <button class="primary" id="proInterestButton" type="button">בדיקת זמינות Pro</button>
+            <article class="pricing-card pricing-card-featured pricing-card-locked">
+              <div class="pricing-featured-badge">הכי משתלם</div>
+              <div class="pricing-lock">🔒 נעול · ייפתח בקרוב</div>
+              <div class="pricing-label">PRO</div><h2>Pro</h2><p>הבוטים מתחילים לעבוד בשבילך: מפרסמים ברשתות ומביאים לקוחות.</p>
+              <div class="pricing-price">₪149 <small>לחודש · לפני מע״מ</small></div>
+              <ul><li>כל מה שבחבילת Free</li><li>עד 5 אתרים, כל אחד בסגנון אחר</li><li>פרסום אוטומטי בפייסבוק ובאינסטגרם, רק באישור שלך</li><li>מנהל פרסום AI שבונה תוכנית קמפיין</li><li>הרבה יותר יצירות AI: לוגואים, מודעות ותמונות</li><li>התראות לידים בזמן אמת</li><li>גרף פעילות שיווקית עם נתונים אמיתיים</li></ul>
+              <button class="primary" id="proInterestButton" type="button" disabled>🔒 נעול כרגע</button>
               <p id="proInterestStatus" class="auth-message" role="status" aria-live="polite"></p>
-              <p class="pricing-disclaimer">חבילת Pro וסליקה עדיין אינן פעילות. לא יבוצע חיוב ולא תתבצע הרשמה בתשלום במסך הזה.</p>
+            </article>
+            <article class="pricing-card pricing-card-locked">
+              <div class="pricing-lock">🔒 נעול · ייפתח בקרוב</div>
+              <div class="pricing-label">BUSINESS AI</div><h2>Business AI</h2><p>מנהל שיווק דיגיטלי מלא: הבוטים מנהלים את הפרסום, הוואטסאפ והלידים.</p>
+              <div class="pricing-price">₪349 <small>לחודש · לפני מע״מ · תקציב המודעות בנפרד</small></div>
+              <ul><li>כל מה שבחבילת Pro</li><li>עד 15 אתרים</li><li>בוט וואטסאפ של Nova שעונה ללקוחות ואוסף לידים</li><li>ניהול מודעות בכל הרשתות, ה-AI בוחר איפה לפרסם</li><li>המלצות שבועיות לשיפור, שמחכות לאישור שלך</li><li>יצירות AI כמעט בלי הגבלה</li><li>תמיכה אישית בעדיפות</li></ul>
+              <button class="secondary" type="button" disabled>🔒 נעול כרגע</button>
             </article>
           </div>
+          <p class="pricing-disclaimer pricing-disclaimer-wide">החבילות בתשלום עדיין נעולות. אין כרגע אפשרות רכישה ולא יבוצע שום חיוב. המחירים והמגבלות ייכנסו לתוקף רק כשהחבילות ייפתחו.</p>
           <div class="notice"><span>i</span><div><strong>שקיפות לגבי החיבורים</strong><p>פרסום אוטומטי, שליחה אוטומטית ב־WhatsApp ושינוי תקציבי פרסום יופעלו רק לאחר חיבור OAuth רשמי לכל פלטפורמה, אישור המשתמש והשלמת בדיקות אבטחה.</p></div></div>
         </section>
         <section class="view" id="view-builder">
