@@ -1,0 +1,76 @@
+name: Security checks
+
+# Security bot (part 1 of 2): runs on every change to main, on every pull request, and every Monday.
+# If anything fails, GitHub emails the repository owner. Part 2 is a daily scheduled check of the live database and logs.
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Leaked keys scan (full history)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan for API keys, tokens and private keys
+        run: |
+          set -e
+          PATTERN='sk-ant-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|sb_secret_[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}|EAA[A-Za-z0-9]{60,}|re_[A-Za-z0-9]{20,}_[A-Za-z0-9]{10,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJ[A-Za-z0-9_-]*cm9sZSI6InNlcnZpY2Vfcm9sZS[A-Za-z0-9_-]*'
+          HITS=$(git log --all -p | grep -cE "$PATTERN" || true)
+          if [ "$HITS" != "0" ]; then
+            git log --all -p | grep -nE "$PATTERN" | sed -E 's/([A-Za-z_-]{3,8})[A-Za-z0-9_-]{8,}/\1***MASKED***/g' | head -5
+            echo "::error::A secret-looking value was found in the code history. Revoke it at the provider and create a new one."
+            exit 1
+          fi
+          echo "No leaked keys found."
+
+  tests:
+    name: Security and behaviour tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Meta connection security tests
+        run: node --experimental-strip-types --no-warnings tests/social-meta.test.mjs
+      - name: AI text endpoint tests
+        run: node --experimental-strip-types --no-warnings tests/ai-text.test.mjs
+      - name: Website generator tests
+        run: node --experimental-strip-types --no-warnings tests/generate-website.test.mjs
+      - name: Design learning tests
+        run: node --experimental-strip-types --no-warnings tests/design-learning.test.mjs
+      - name: Front-end rules
+        run: |
+          set -e
+          # No secret keys or AI-provider keys in browser files.
+          if grep -nE "service_role\"?\s*[:=]|sk-ant-|SUPABASE_SERVICE_ROLE_KEY" --include=*.js --include=*.html -r . | grep -v "^./worker.js" | grep -v "^./supabase/" | grep -v "^./tests/"; then
+            echo "::error::A server-only key name appears in browser code."; exit 1; fi
+          # The app may only talk to its own database.
+          grep -q "connect-src 'self' https://cpluijlgsuaamaycwojm.supabase.co" _headers || { echo "::error::connect-src in _headers was widened."; exit 1; }
+          echo "Front-end rules OK."
+
+  codeql:
+    name: Code scanning (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
