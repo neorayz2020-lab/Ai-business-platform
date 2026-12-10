@@ -37,7 +37,10 @@
       link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'פתח תצוגת חנות';
       const note = document.createElement('span');
       note.textContent = store.status === 'published' ? ' · קטלוג ציבורי פעיל; תשלום מקוון עדיין לא זמין.' : ' · העבר למפורסמת כדי לאפשר ללקוחות לצפות בקטלוג.';
-      host.append(link, note);
+      const download = document.createElement('button');
+      download.type = 'button'; download.className = 'secondary ecommerce-download'; download.id = 'downloadStoreFile';
+      download.textContent = 'הורד את החנות כקובץ אתר';
+      host.append(link, note, document.createElement('br'), download);
     }
   }
   function renderProducts() {
@@ -94,6 +97,36 @@
       setStatus('orderListStatus','לא הצלחנו לטעון הזמנות.',true);
     } finally { loading = false; }
   }
+  // Builds one self-contained HTML file of the public store. It stays live: products, stock and orders
+  // still come from NovaBuild through the public (publishable) key and the secure order function.
+  async function downloadStoreFile(button) {
+    if (!store?.slug) return;
+    button.disabled = true; setStatus('storeSettingsStatus','מכין את קובץ החנות…');
+    try {
+      const get = async path => { const r = await fetch(path + '?dl=' + Date.now(), {cache:'no-store'}); if (!r.ok) throw new Error(path); return r.text(); };
+      const [html, css, js] = await Promise.all([get('storefront.html'), get('storefront.css'), get('storefront.js')]);
+      const cfg = window.NOVABUILD_CONFIG || {};
+      if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) throw new Error('config');
+      const safeJs = code => code.replace(/<\/script/gi, '<\\/script');
+      const boot = 'window.NOVABUILD_CONFIG=' + JSON.stringify({supabaseUrl:cfg.supabaseUrl, supabaseAnonKey:cfg.supabaseAnonKey}) + ';window.NB_STORE_SLUG=' + JSON.stringify(store.slug) + ';';
+      let out = html
+        .replace(/<link rel="stylesheet" href="storefront\.css[^"]*">/, () => '<style>\n' + css.replace(/<\/style/gi, '') + '\n</style>')
+        .replace(/<script src="config\.js[^"]*"><\/script>/, () => '<script>' + boot + '</script>')
+        .replace(/<script src="storefront\.js[^"]*"><\/script>/, () => '<script>\n' + safeJs(js) + '\n</script>')
+        .replace('<a class="sf-brand" href="/">', () => '<a class="sf-brand" href="' + escapeHtml(location.origin) + '/" target="_blank" rel="noopener">')
+        .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(store.name || 'חנות אונליין') + '</title>');
+      if (/storefront\.(css|js)|config\.js/.test(out.replace(/storefront\.html/g, ''))) throw new Error('inline');
+      const blob = new Blob([out], {type:'text/html;charset=utf-8'});
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = store.slug + '.html'; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setStatus('storeSettingsStatus', store.status === 'published'
+        ? 'קובץ החנות הורד. אפשר להעלות אותו לכל אחסון אתרים — המוצרים, המלאי וההזמנות ממשיכים להגיע ל-NovaBuild.'
+        : 'קובץ החנות הורד, אבל החנות עדיין בטיוטה. סמן אותה כמפורסמת כדי שלקוחות יראו מוצרים ויוכלו להזמין.');
+    } catch (_) { setStatus('storeSettingsStatus','לא הצלחנו להכין את קובץ החנות. נסה שוב.',true); }
+    finally { button.disabled = false; }
+  }
+  document.addEventListener('click', event => { const b = event.target.closest('#downloadStoreFile'); if (b) downloadStoreFile(b); });
   $('addProduct')?.addEventListener('click', () => {
     resetProductForm();
     $('productForm')?.classList.remove('hidden');

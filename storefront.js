@@ -2,7 +2,8 @@
 (() => {
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  const slug = String(params.get('slug') || '').toLowerCase().slice(0, 60);
+  // A downloaded store file has its slug built in (NB_STORE_SLUG); the hosted page reads it from ?slug=.
+  const slug = String(window.NB_STORE_SLUG || params.get('slug') || '').toLowerCase().slice(0, 60);
   const config = window.NOVABUILD_CONFIG || {};
   // cart: key "productId|variant" -> { id, variant, qty }
   let client = null, store = null, products = [], cart = new Map(), busy = false;
