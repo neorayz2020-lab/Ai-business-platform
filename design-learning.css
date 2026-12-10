@@ -1,0 +1,35 @@
+/* AI Design Learning (design-learning.js). Uses the app's dark theme variables from styles.css. */
+.dl-panel{margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel2)}
+.dl-panel>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.dl-panel>summary::-webkit-details-marker{display:none}
+.dl-panel[open]>summary{margin-bottom:10px}
+.dl-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.dl-tab{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.dl-tab[aria-selected="true"]{background:var(--purple);border-color:var(--purple);color:#fff}
+.dl-tab-body,.dl-review,.dl-remember,.dl-rules{display:grid;gap:10px}
+.dl-panel textarea,.dl-panel input:not([type=checkbox]):not([type=file]),.dl-panel select,.dl-modal textarea,.dl-modal select,.dl-feedback textarea,.dl-feedback select{width:100%;box-sizing:border-box}
+.dl-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dl-row>select,.dl-row>input{flex:1 1 160px;width:auto}
+.dl-scope{display:grid;gap:6px;margin-top:6px}
+.dl-check{display:inline-flex;gap:6px;align-items:center;font-size:13px}
+.dl-suggestion,.dl-item{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.dl-item.dl-off{opacity:.55}
+.dl-item-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}
+.dl-chips{display:flex;gap:6px;flex-wrap:wrap}
+.dl-chip{font-size:11px;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--purple),transparent 82%);color:var(--text)}
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.dl-img-preview{max-width:100%;max-height:220px;border-radius:12px;object-fit:contain}
+.dl-results{margin-top:10px}
+.dl-feedback{display:grid;gap:8px;margin:0 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.dl-feedback-area{display:grid;gap:8px}
+.dl-danger{color:#ff8f8f}
+.dl-modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgba(5,8,18,.72)}
+.dl-modal-card{width:min(760px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:grid;gap:12px;padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);color:var(--text)}
+.dl-modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dl-modal-head h3,.dl-plan h3{margin:0}
+.dl-list,.dl-group{display:grid;gap:10px}
+.dl-group h4{margin:8px 0 0}
+.dl-preview{width:100%;height:min(60dvh,560px);border:1px solid var(--line);border-radius:12px;background:#fff}
+.dl-settings-entry{display:grid;gap:6px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.dl-plan>.builder-actions{position:sticky;bottom:-18px;margin:0 -18px -18px;padding:12px 18px;background:var(--panel);border-top:1px solid var(--line)}
+.dl-plan ol{margin:0;padding-inline-start:20px;display:grid;gap:4px}

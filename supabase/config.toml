@@ -12,3 +12,7 @@ verify_jwt = false
 # submit-site-lead receives anonymous contact-form posts from published customer sites; it validates input itself.
 [functions.submit-site-lead]
 verify_jwt = false
+
+# AI Design Learning: signed-in users only (analyzes taste material and plans site changes; never saves by itself).
+[functions.design-learning]
+verify_jwt = true
