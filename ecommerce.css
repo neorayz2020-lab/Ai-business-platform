@@ -1,0 +1,38 @@
+/* NovaBuild AI ecommerce dashboard */
+#view-store .ecommerce-settings-form,
+#view-store .ecommerce-product-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:16px; }
+#view-store .ecommerce-settings-form label,
+#view-store .ecommerce-product-form label { display:flex; flex-direction:column; gap:7px; color:var(--text,#e9eaf0); font-size:13px; min-width:0; }
+#view-store .ecommerce-settings-form input,
+#view-store .ecommerce-settings-form select,
+#view-store .ecommerce-settings-form textarea,
+#view-store .ecommerce-product-form input:not([type="checkbox"]):not([type="hidden"]),
+#view-store .ecommerce-product-form textarea { width:100%; min-width:0; box-sizing:border-box; border:1px solid var(--line,rgba(255,255,255,.12)); border-radius:10px; background:var(--surface-2,rgba(255,255,255,.04)); color:inherit; padding:11px 12px; font:inherit; }
+#view-store .ecommerce-settings-form select,
+#view-store .ecommerce-order-status { color:inherit; background:var(--surface-2,#171a22); }
+#view-store .ecommerce-wide { grid-column:1/-1; }
+#view-store .ecommerce-settings-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; grid-column:1/-1; }
+#view-store .ecommerce-check { display:flex; flex-direction:row; align-items:center; gap:8px; }
+#view-store .ecommerce-check input { width:16px; height:16px; accent-color:var(--accent,#d7b879); }
+#view-store .ecommerce-product-cell { display:flex; align-items:center; gap:10px; min-width:170px; }
+#view-store .ecommerce-product-cell strong,
+#view-store .ecommerce-product-cell small,
+#view-store #orderRows td small { display:block; }
+#view-store .ecommerce-product-cell small,
+#view-store #orderRows td small { margin-top:4px; opacity:.7; font-size:11px; max-width:260px; white-space:normal; }
+#view-store .ecommerce-thumb { width:42px; height:42px; object-fit:cover; border-radius:8px; border:1px solid var(--line,rgba(255,255,255,.12)); flex:none; }
+#view-store .ecommerce-no-thumb { display:grid; place-items:center; font-size:22px; opacity:.5; }
+#view-store .ecommerce-row-actions { display:flex; gap:6px; }
+#view-store .ecommerce-row-actions button { padding:6px 9px; font-size:12px; white-space:nowrap; }
+#view-store .ecommerce-delete { color:#fca5a5; }
+#view-store .ecommerce-order-status { border:1px solid var(--line,rgba(255,255,255,.12)); border-radius:8px; padding:7px; max-width:135px; }
+#view-store #productRows td, #view-store #orderRows td { vertical-align:middle; }
+#view-store .auth-message[data-kind="error"], #view-store [role="status"][data-kind="error"] { color:#fca5a5; }
+#view-store .auth-message, #view-store .fine-print { overflow-wrap:anywhere; }
+@media(max-width:700px) {
+  #view-store .ecommerce-settings-form, #view-store .ecommerce-product-form { grid-template-columns:minmax(0,1fr); }
+  #view-store .ecommerce-wide, #view-store .ecommerce-settings-actions { grid-column:1; }
+  #view-store .ecommerce-settings-actions button { flex:1 1 auto; }
+  #view-store .table-wrap { overflow-x:auto; }
+  #view-store table { min-width:650px; }
+}
