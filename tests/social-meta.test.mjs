@@ -62,6 +62,7 @@ globalThis.fetch = async (input, init = {}) => {
     if (url.pathname.endsWith('/me/businesses')) return resp({ data: metaBusinessPages.length ? [{ id: '77' }] : [] });
     if (url.pathname.endsWith('/77/owned_pages')) return resp({ data: metaBusinessPages });
     if (url.pathname.endsWith('/feed')) return resp({ id: 'post_1' });
+    if (url.pathname.endsWith('/photos')) { assert.ok(p.get('url') && p.get('caption')); return resp({ id: 'photo_1', post_id: 'page_post_photo' }); }
   }
   throw new Error('unexpected fetch ' + method + ' ' + url);
 };
@@ -168,6 +169,12 @@ res = await post('Bearer a', { action: 'publish', connectionId: '33333333-3333-4
 assert.equal(res.status, 400); ok('publish without explicit approval is refused');
 res = await post('Bearer b', { action: 'publish', approved: true, connectionId: '33333333-3333-4333-8333-333333333333', text: 'hi' });
 assert.equal(res.status, 404); ok("another user cannot publish to your page");
+res = await post('Bearer a', { action: 'publish', approved: true, connectionId: '33333333-3333-4333-8333-333333333333', text: 'hi', imageUrl: 'https://proj.supabase.co/storage/v1/object/public/media/x/a.jpg' });
+assert.equal((await res.json()).externalId, 'page_post_photo'); ok('Facebook post with a picture is published as a photo post');
+res = await post('Bearer a', { action: 'publish', approved: true, connectionId: '33333333-3333-4333-8333-333333333333', text: 'hi' });
+assert.equal((await res.json()).externalId, 'post_1'); ok('Facebook post without a picture stays a text post');
+res = await post('Bearer a', { action: 'publish', approved: true, connectionId: '33333333-3333-4333-8333-333333333333', text: 'hi', imageUrl: 'http://evil/x.jpg' });
+assert.equal(res.status, 400); ok('non-https picture link is refused');
 for (let i = 0; i < 20; i++) tables.social_publish_log.push({ id: uuid(), user_id: USER_A, created_at: new Date().toISOString() });
 res = await post('Bearer a', { action: 'publish', approved: true, connectionId: '33333333-3333-4333-8333-333333333333', text: 'hi' });
 assert.equal(res.status, 429); ok('publishing is rate limited');

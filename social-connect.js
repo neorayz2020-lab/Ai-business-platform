@@ -6,6 +6,7 @@
   const client = () => window.NovaBuildAuth?.getClient?.();
   const user = () => window.NovaBuildAuth?.getCurrentUser?.();
   let connections = [], message = '', busy = false;
+  let photo = { url: '', preview: '', status: '' }; // picture for the next post (uploaded to the owner's own media folder)
   // Coming back from Meta: read the one-time claim from the address fragment and remove it from the address bar right away.
   const returnedStatus = new URLSearchParams(location.search).get('social');
   const claimMatch = /(?:^#|&)claim=([A-Za-z0-9_-]{40,60})(?:&|$)/.exec(location.hash || '');
@@ -78,17 +79,47 @@
     if (!window.confirm('לנתק את החשבון? הפרסום באמצעותו ייפסק.')) return;
     await client().from('social_connections').delete().eq('id', id); load();
   }
+  // Turn any picture into a clean JPEG (max 2048px). This also drops hidden photo data such as GPS location.
+  async function toJpeg(file) {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(bmp, 0, 0, w, h);
+    bmp.close?.();
+    return await new Promise((ok, bad) => cv.toBlob(b => b ? ok(b) : bad(new Error('ההמרה נכשלה')), 'image/jpeg', 0.9));
+  }
+  async function uploadPhoto(file) {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/i.test(file.type)) { photo = { url: '', preview: '', status: '✗ אפשר להעלות רק תמונה (JPG, PNG, WEBP).' }; return render(); }
+    if (file.size > 15 * 1024 * 1024) { photo = { url: '', preview: '', status: '✗ התמונה גדולה מדי (עד 15MB).' }; return render(); }
+    const u = user(), c = client();
+    if (!u || !c?.storage) { photo = { url: '', preview: '', status: '✗ צריך להתחבר לחשבון כדי להעלות תמונה.' }; return render(); }
+    photo = { url: '', preview: '', status: 'מעלה תמונה…' }; busy = true; render();
+    try {
+      const blob = await toJpeg(file);
+      const path = u.id + '/social-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+      const { error } = await c.storage.from('media').upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
+      if (error) throw error;
+      const url = c.storage.from('media').getPublicUrl(path).data.publicUrl;
+      photo = { url, preview: URL.createObjectURL(blob), status: '✓ התמונה מוכנה לפוסט' };
+    } catch (e) { photo = { url: '', preview: '', status: '✗ העלאת התמונה נכשלה: ' + (e.message || 'שגיאה') }; }
+    busy = false; render();
+  }
   async function publish(form) {
     const f = new FormData(form);
     if (!f.get('approved')) { message = 'כדי לפרסם צריך לסמן אישור מפורש.'; return render(); }
     busy = true; message = 'מפרסם…'; render();
     try {
-      const r = await call({ action: 'publish', approved: true, connectionId: f.get('connectionId'), text: f.get('text'), imageUrl: f.get('imageUrl') });
-      message = '✓ פורסם בהצלחה (מזהה ' + r.externalId + ').';
+      const r = await call({ action: 'publish', approved: true, connectionId: f.get('connectionId'), text: f.get('text'), imageUrl: photo.url || f.get('imageUrl') });
+      message = '✓ פורסם בהצלחה' + (photo.url ? ' עם התמונה' : '') + ' (מזהה ' + r.externalId + ').';
+      photo = { url: '', preview: '', status: '' }; const t = root.querySelector('#socialText'); if (t) t.value = '';
     } catch (e) { message = '✗ ' + e.message; }
     busy = false; render();
   }
   function render() {
+    // Keep what the owner already typed when the panel redraws (for example after a picture upload).
+    const draft = { target: root.querySelector('#socialTarget')?.value, text: root.querySelector('#socialText')?.value, link: root.querySelector('#socialImage')?.value };
     root.replaceChildren();
     root.append(el('p', { class: 'muted', text: 'חבר את דף הפייסבוק או חשבון האינסטגרם העסקי דרך ההתחברות הרשמית של Meta. שום פוסט לא יפורסם בלי אישור מפורש שלך על כל פוסט.' }));
     if (!user()) { root.append(el('p', { class: 'fine-print', text: 'התחבר לחשבון כדי לחבר רשתות חברתיות.' })); return; }
@@ -108,10 +139,20 @@
         el('label', { for: 'socialTarget', text: 'לאן לפרסם?' }),
         el('select', { id: 'socialTarget', name: 'connectionId' }, connections.map(c => el('option', { value: c.id, text: (c.platform === 'instagram' ? 'Instagram ' : 'Facebook ') + c.account_name }))),
         el('label', { for: 'socialText', text: 'טקסט הפוסט' }), el('textarea', { id: 'socialText', name: 'text', rows: '4', maxlength: '2000', required: true, placeholder: 'כתוב את הפוסט, או הדבק טיוטה שה-AI הכין' }),
-        el('label', { for: 'socialImage', text: 'כתובת תמונה (חובה באינסטגרם, https)' }), el('input', { id: 'socialImage', name: 'imageUrl', type: 'url', placeholder: 'https://…' }),
+        el('label', { for: 'socialPhoto', text: 'תמונה לפוסט (חובה באינסטגרם, לא חובה בפייסבוק)' }),
+        el('div', { class: 'sc-photo' },
+          photo.preview ? el('img', { src: photo.preview, alt: 'תצוגה מקדימה של התמונה' }) : null,
+          el('label', { class: 'secondary sc-photo-btn', for: 'socialPhoto', text: photo.url ? 'החלף תמונה' : '📷 העלה תמונה' }),
+          el('input', { id: 'socialPhoto', type: 'file', accept: 'image/*', hidden: true, onchange: e => uploadPhoto(e.target.files?.[0]) }),
+          photo.url ? el('button', { class: 'secondary', type: 'button', onclick: () => { photo = { url: '', preview: '', status: '' }; render(); }, text: 'הסר' }) : null),
+        photo.status ? el('p', { class: 'fine-print', text: photo.status }) : null,
+        photo.url ? null : el('details', { class: 'sc-photo-link' }, el('summary', { text: 'או הדבק קישור לתמונה' }), el('input', { id: 'socialImage', name: 'imageUrl', type: 'url', placeholder: 'https://…', 'aria-label': 'קישור לתמונה' })),
         el('label', { class: 'check-row' }, el('input', { type: 'checkbox', name: 'approved' }), ' אני מאשר/ת לפרסם את הפוסט הזה עכשיו'),
         el('button', { class: 'primary', type: 'submit', disabled: busy, text: 'פרסם' }));
       root.append(form);
+      if (draft.target && [...form.socialTarget.options].some(o => o.value === draft.target)) form.socialTarget.value = draft.target;
+      if (draft.text) form.querySelector('#socialText').value = draft.text;
+      if (draft.link && form.querySelector('#socialImage')) form.querySelector('#socialImage').value = draft.link;
     }
     if (message) root.append(el('p', { class: 'gh-msg', text: message }));
   }

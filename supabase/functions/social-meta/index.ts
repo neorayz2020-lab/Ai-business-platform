@@ -245,8 +245,11 @@ Deno.serve(async (req: Request) => {
     try {
       const access_token = await decrypt(tok.token_encrypted);
       let externalId = "";
+      if (imageUrl && !/^https:\/\/[^\s]+$/i.test(imageUrl)) return json({ error: "כתובת התמונה חייבת להתחיל ב-https.", code: "BAD_IMAGE_URL" }, 400);
       if (conn.platform === "facebook") {
-        const r = await graph("/" + conn.account_id + "/feed", { message: text, access_token }, "POST"); externalId = r.id || "";
+        // With a picture: a photo post (the text becomes its caption). Without: a regular text post.
+        if (imageUrl) { const r = await graph("/" + conn.account_id + "/photos", { url: imageUrl, caption: text, published: "true", access_token }, "POST"); externalId = r.post_id || r.id || ""; }
+        else { const r = await graph("/" + conn.account_id + "/feed", { message: text, access_token }, "POST"); externalId = r.id || ""; }
       } else {
         if (!/^https:\/\//.test(imageUrl)) return json({ error: "באינסטגרם חובה תמונה בכתובת https ציבורית.", code: "IMAGE_REQUIRED" }, 400);
         const c = await graph("/" + conn.account_id + "/media", { image_url: imageUrl, caption: text, access_token }, "POST");
