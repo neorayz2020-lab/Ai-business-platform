@@ -163,3 +163,90 @@ grant select (id, store_id, name, description, category, price, currency, image_
 grant select, insert, update, delete on public.ecommerce_stores, public.ecommerce_products to authenticated;
 grant select on public.ecommerce_orders, public.ecommerce_order_items to authenticated;
 revoke all on public.ecommerce_orders, public.ecommerce_order_items from anon;
+
+
+-- Coupons and server-side discount validation for checkout.
+create table if not exists public.ecommerce_coupons (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references public.ecommerce_stores(id) on delete cascade,
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  code text not null check (code ~ '^[A-Z0-9_-]{3,32}$'),
+  discount_type text not null check (discount_type in ('percent','fixed')),
+  discount_value numeric(12,2) not null check (discount_value > 0),
+  minimum_subtotal numeric(12,2) not null default 0 check (minimum_subtotal >= 0),
+  max_uses integer check (max_uses is null or max_uses > 0),
+  used_count integer not null default 0 check (used_count >= 0),
+  starts_at timestamptz, expires_at timestamptz,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(store_id, code),
+  check (discount_type <> 'percent' or discount_value <= 100),
+  check (expires_at is null or starts_at is null or expires_at > starts_at)
+);
+alter table public.ecommerce_orders add column if not exists coupon_code text not null default '' check (char_length(coupon_code) <= 32);
+alter table public.ecommerce_coupons enable row level security;
+drop policy if exists "store owner manages own coupons" on public.ecommerce_coupons;
+create policy "store owner manages own coupons" on public.ecommerce_coupons for all to authenticated
+  using (owner_id = auth.uid()) with check (owner_id = auth.uid() and exists (select 1 from public.ecommerce_stores s where s.id = store_id and s.owner_id = auth.uid()));
+grant select, insert, update, delete on public.ecommerce_coupons to authenticated;
+revoke all on public.ecommerce_coupons from anon;
+
+drop function if exists public.create_public_store_order(text,jsonb,jsonb,numeric,text);
+create function public.create_public_store_order(p_store_slug text, p_customer jsonb, p_items jsonb, p_shipping numeric default 0, p_customer_note text default '', p_coupon_code text default '')
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_store public.ecommerce_stores%rowtype; v_order_id uuid; v_order_number text;
+  v_customer_name text; v_email text; v_phone text; v_address jsonb;
+  v_subtotal numeric(12,2) := 0; v_shipping numeric(12,2) := 0; v_shipping_fee numeric(12,2) := 0;
+  v_free_threshold numeric(12,2) := 0; v_discount numeric(12,2) := 0; v_coupon_code text := '';
+  v_coupon public.ecommerce_coupons%rowtype; v_item jsonb; v_product public.ecommerce_products%rowtype;
+  v_qty integer; v_count integer := 0;
+begin
+  if p_customer is null or jsonb_typeof(p_customer) <> 'object' then raise exception 'Invalid customer details' using errcode = '22023'; end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then raise exception 'Cart must contain between 1 and 30 items' using errcode = '22023'; end if;
+  v_customer_name := left(trim(coalesce(p_customer->>'name','')),160);
+  v_email := left(trim(coalesce(p_customer->>'email','')),254); v_phone := left(trim(coalesce(p_customer->>'phone','')),40);
+  v_address := case when jsonb_typeof(p_customer->'address') = 'object' then p_customer->'address' else '{}'::jsonb end;
+  if v_customer_name = '' then raise exception 'Customer name is required' using errcode = '22023'; end if;
+  if length(v_email) > 0 and v_email !~* '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$' then raise exception 'Invalid email address' using errcode = '22023'; end if;
+  select * into v_store from public.ecommerce_stores where slug = p_store_slug and status = 'published';
+  if not found then raise exception 'Store not found or not published' using errcode = 'P0002'; end if;
+  for v_item in select value from jsonb_array_elements(p_items) loop
+    if coalesce(v_item->>'product_id','') !~* '^[0-9a-f-]{36}$' then raise exception 'Invalid product in cart' using errcode = '22023'; end if;
+    v_qty := case when coalesce(v_item->>'quantity','') ~ '^[0-9]{1,2}$' then (v_item->>'quantity')::integer else 0 end;
+    if v_qty < 1 or v_qty > 99 then raise exception 'Invalid item quantity' using errcode = '22023'; end if;
+    select * into v_product from public.ecommerce_products where id = (v_item->>'product_id')::uuid and store_id = v_store.id and is_active = true;
+    if not found then raise exception 'Product unavailable' using errcode = 'P0002'; end if;
+    if v_product.stock < v_qty then raise exception 'Insufficient stock for product: %', v_product.name using errcode = 'P0001'; end if;
+    v_subtotal := v_subtotal + (v_product.price * v_qty); v_count := v_count + 1;
+    if v_count > 30 then raise exception 'Too many cart items' using errcode = '22023'; end if;
+  end loop;
+  v_shipping_fee := greatest(0,coalesce(v_store.shipping_fee,0));
+  v_free_threshold := greatest(0,coalesce(v_store.free_shipping_threshold,0));
+  v_shipping := case when v_free_threshold > 0 and v_subtotal >= v_free_threshold then 0 else v_shipping_fee end;
+  v_coupon_code := upper(left(trim(coalesce(p_coupon_code,'')),32));
+  if v_coupon_code <> '' then
+    select * into v_coupon from public.ecommerce_coupons where store_id = v_store.id and code = v_coupon_code and is_active = true
+      and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now()) for update;
+    if not found then raise exception 'Invalid or expired coupon code' using errcode = '22023'; end if;
+    if v_coupon.max_uses is not null and v_coupon.used_count >= v_coupon.max_uses then raise exception 'Coupon usage limit reached' using errcode = '22023'; end if;
+    if v_subtotal < v_coupon.minimum_subtotal then raise exception 'Cart does not meet coupon minimum' using errcode = '22023'; end if;
+    v_discount := case when v_coupon.discount_type = 'percent' then round(v_subtotal * v_coupon.discount_value / 100,2) else v_coupon.discount_value end;
+    v_discount := least(v_subtotal,greatest(0,v_discount));
+  end if;
+  v_order_number := 'NB-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
+  insert into public.ecommerce_orders(store_id,owner_id,order_number,customer_name,customer_email,customer_phone,shipping_address,subtotal,shipping_total,discount_total,total,currency,coupon_code,customer_note)
+  values (v_store.id,v_store.owner_id,v_order_number,v_customer_name,v_email,v_phone,v_address,round(v_subtotal,2),round(v_shipping,2),round(v_discount,2),round(greatest(0,v_subtotal+v_shipping-v_discount),2),v_store.currency,v_coupon_code,left(coalesce(p_customer_note,''),2000))
+  returning id into v_order_id;
+  for v_item in select value from jsonb_array_elements(p_items) loop
+    v_qty := (v_item->>'quantity')::integer;
+    select * into v_product from public.ecommerce_products where id = (v_item->>'product_id')::uuid and store_id = v_store.id and is_active = true;
+    insert into public.ecommerce_order_items(order_id,store_id,owner_id,product_id,product_name,sku,quantity,unit_price,line_total)
+    values (v_order_id,v_store.id,v_store.owner_id,v_product.id,v_product.name,v_product.sku,v_qty,v_product.price,round(v_product.price*v_qty,2));
+  end loop;
+  if v_coupon_code <> '' then update public.ecommerce_coupons set used_count = used_count + 1, updated_at = now() where id = v_coupon.id; end if;
+  return jsonb_build_object('order_id',v_order_id,'order_number',v_order_number,'subtotal',round(v_subtotal,2),'shipping',round(v_shipping,2),'discount',round(v_discount,2),'total',round(greatest(0,v_subtotal+v_shipping-v_discount),2),'currency',v_store.currency,'coupon_code',v_coupon_code,'payment_status','unpaid');
+end; $$;
+revoke all on function public.create_public_store_order(text,jsonb,jsonb,numeric,text,text) from public;
+grant execute on function public.create_public_store_order(text,jsonb,jsonb,numeric,text,text) to anon, authenticated;
