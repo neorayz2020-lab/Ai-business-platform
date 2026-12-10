@@ -229,7 +229,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
 
   const apiKey = Deno.env.get("gemini_api_key");
   const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!apiKey && !anthropicKey && !hasCloudflareAi()) return json({ error: "מנוע ה-AI אינו מוגדר. יש להגדיר ANTHROPIC_API_KEY או gemini_api_key ב-Supabase Edge Function Secrets.", code: "AI_NOT_CONFIGURED" }, 503);
+  // A no-key Cloudflare Worker backup is available through /api/ai-text, so do not block it here.
 
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return json({ error: "Invalid JSON request.", code: "INVALID_JSON" }, 400); }
@@ -429,7 +429,8 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
         return json(won);
       } catch (_) { /* every Gemini model failed: continue with the backups */ }
     }
-    for (const modelName of [...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []), WORKER_BACKUP_MODEL]) {
+    // Try every configured backup before the no-key Worker fallback. Claude was previously configured but never reached here.
+    for (const modelName of [...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []), ...(hasClaudeKey() ? [CLAUDE_BACKUP_MODEL] : []), WORKER_BACKUP_MODEL]) {
       try { return json(await tryModel(modelName)); } catch (_) { /* next */ }
       if (![404,429,500,502,503,504].includes(lastStatus)) break;
     }
