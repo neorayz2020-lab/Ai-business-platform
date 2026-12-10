@@ -22,6 +22,7 @@
     '<form id="storeAiForm" class="ecommerce-settings-form">' +
     '<label>שם החנות<input id="storeAiName" maxlength="120" placeholder="למשל: AVERA"></label>' +
     '<label>מה מוכרים? (קטגוריה מרכזית)<input id="storeAiCategory" maxlength="120" placeholder="למשל: תכשיטים"></label>' +
+    '<label>סוג החנות<select id="storeAiType"><option value="auto">זיהוי אוטומטי לפי התיאור</option><option value="jewelry">תכשיטים ואקססוריז</option><option value="fashion">אופנה וביגוד</option><option value="food">מזון ומשקאות</option><option value="home">בית וריהוט</option><option value="electronics">אלקטרוניקה וגאדג׳טים</option><option value="beauty">יופי וטיפוח</option><option value="sports">ספורט ופנאי</option><option value="pets">חיות מחמד</option><option value="kids">ילדים ותינוקות</option><option value="auto">רכב ותחבורה</option><option value="special">מוצרים מיוחדים ומתנות</option><option value="custom">נישה אחרת</option></select></label>' +
     '<label class="ecommerce-wide">תאר את החנות<textarea id="storeAiBrief" rows="4" maxlength="1500" required ' +
     'placeholder="למשל: חנות תכשיטים יוקרתית לנשים, שרשראות וטבעות זהב, מחירים 200–1500 ₪, משלוח לכל הארץ"></textarea></label>' +
     '<label>כמה מוצרים ליצור?<input id="storeAiCount" type="number" min="1" max="' + MAX_PRODUCTS + '" step="1" value="8" inputmode="numeric"></label>' +
@@ -44,13 +45,45 @@
   };
   const clean = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-  async function productImage(p, storeName, category) {
+  async function productImage(p, storeName, category, type) {
     const prompt = 'Luxury e-commerce product photo for an online store' + (category ? ' selling ' + category : '') + ' called ' + storeName + '. ' +
       (clean(p.imagePrompt, 400) || ('Product: ' + clean(p.name, 90) + '. ' + clean(p.description, 200))) +
-      ' Single product, centered, soft studio light, dark elegant background with subtle gold accents, square composition.';
+      ' Single product, centered, square composition. ' + ({
+        jewelry: 'Soft studio light, dark elegant background with subtle gold accents, macro detail.',
+        fashion: 'Clean light studio background, editorial fashion catalogue look.',
+        food: 'Bright natural light, appetising, on a clean table surface.',
+        electronics: 'Clean dark tech background, crisp reflections, product detail.',
+        home: 'Bright natural interior light, minimal styled setting.',
+        beauty: 'Soft pastel studio background, clean skincare catalogue look.',
+        pets: 'Bright friendly light, clean background.', kids: 'Bright cheerful light, clean background.'
+      }[type] || 'Soft studio light, clean neutral background.');
     const img = await auth().imageViaWorker(prompt);
     return auth().saveImageToMedia(img.imageBase64, img.mimeType, 'product');
   }
+
+  // Store type: drives the storefront design and the AI's product details. Keyword match on the owner's own words.
+  const TYPES = {
+    jewelry: /תכשיט|טבע(ת|ות)|שרשר|צמיד|עגיל|שעונ|יהלו|זהב|כסף 925|jewel|ring|necklace|bracelet|watch/i,
+    fashion: /אופנ|בגד|ביגוד|חולצ|שמל|מכנס|נעל|תיק|הלבשה|גרב|ז׳קט|ג'קט|fashion|cloth|apparel|shoe|dress/i,
+    food: /מזון|אוכל|ממתק|שוקולד|קפה|תה|חטיף|מאפ|עוג|תבלין|דבש|יין|משקא|מארז.*(מתנה|פינוק)|food|candy|coffee|tea|snack|bakery/i,
+    home: /ריהוט|רהיט|בית|עיצוב הבית|תאורה|מנור|מצע|כלי מטבח|נר|שטיח|furniture|home|decor|lamp|kitchen/i,
+    electronics: /אלקטרוני|גאדג|גאג׳ט|טלפון|אוזני|מטען|מחשב|כבל|רמקול|electronic|gadget|phone|headphone|charger|computer/i,
+    beauty: /יופי|טיפוח|קוסמטי|איפור|שיער|קרם|סרום|בושם|beauty|cosmetic|skincare|makeup|hair|perfume/i,
+    sports: /ספורט|כושר|מחנא|טיול|קמפינג|יוגה|אופני|דייג|משחק|sport|fitness|camping|yoga|outdoor/i,
+    pets: /כלב|חתול|חיות|חיית מחמד|pet|dog|cat/i,
+    kids: /ילד|תינוק|צעצוע|פעוט|kid|baby|toy/i,
+    auto: /רכב|אוטו|אופנוע|רכבים|car|auto|motorcycle/i,
+    special: /מוזר|ויראל|ייחודי|חדשני|מתנ|אספנ|gift|viral|unique|novelty|collectible/i
+  };
+  // Strong 'unusual / viral / collectible' words win first ("גאדג׳טים מוזרים" is a novelty store, not electronics).
+  const SPECIAL_FIRST = /מוזר|ויראל|חדשני|אספנ|novelty|viral|collectible|weird/i;
+  const detectType = text => { if (SPECIAL_FIRST.test(text)) return 'special'; for (const [k, re] of Object.entries(TYPES)) if (re.test(text)) return k; return 'custom'; };
+  // What each kind of product usually needs; used only to ask the AI for suitable options (not to invent facts).
+  const TYPE_HINT = {
+    jewelry: 'options like ring size or metal (e.g. "מידה 52", "זהב לבן")', fashion: 'sizes and colours (e.g. "S", "M", "L", "שחור")',
+    food: 'weight/volume or flavour (e.g. "250 גרם", "טעם וניל")', home: 'size or colour/finish', electronics: 'model, colour or capacity (e.g. "128GB")',
+    beauty: 'volume or shade (e.g. "50 מ״ל")', sports: 'size or colour', pets: 'size or flavour', kids: 'age range or size', auto: 'model fit or colour', special: 'variant if relevant', custom: 'variant if relevant'
+  };
 
   // More products when the owner asks for more than the website engine returns (it returns up to 8).
   // Uses the app's own Workers AI text route (/api/ai-text, signed-in users only), 10 products per request.
@@ -65,7 +98,7 @@
       const prompt = 'Online store: ' + (ctx.name || '') + (ctx.category ? ' (' + ctx.category + ')' : '') + '. Owner brief: ' + ctx.brief.slice(0, 1200) +
         '\nAlready created products: ' + (have || 'none') +
         '\nWrite ' + n + ' NEW, different products for this store, in Hebrew. Return ONLY a JSON array, no other text. Each item: ' +
-        '{"name": string (Hebrew, max 60 chars), "description": string (Hebrew, 1-2 sentences), "category": string (Hebrew), ' +
+        '{"name": string (Hebrew, max 60 chars), "description": string (Hebrew, 1-2 sentences, no invented certifications, reviews, awards or stock claims), "category": string (Hebrew sub-category inside the store), "variants": array of up to 6 short Hebrew option names that a customer would choose from for this kind of product (' + (TYPE_HINT[ctx.type] || TYPE_HINT.custom) + '), or [] if not relevant, ' +
         '"price": number in ILS (realistic; 0 if unknown), "imagePrompt": string (English product photo description, no text or logos), "featured": boolean}.';
       try {
         const r = await fetch('/api/ai-text', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
@@ -91,6 +124,7 @@
     const category = $('storeAiCategory').value.trim();
     const wantImages = $('storeAiImages').checked;
     const wanted = Math.min(MAX_PRODUCTS, Math.max(1, Math.round(Number($('storeAiCount').value) || 8)));
+    const chosen = $('storeAiType').value; const storeType = chosen === 'auto' ? detectType(name + ' ' + category + ' ' + brief) : chosen;
     if (brief.length < 10) { setStatus('כתוב לפחות משפט אחד על מה שהחנות מוכרת.', true); return; }
     if (!auth()?.getCurrentUser?.()) { setStatus('צריך להתחבר לחשבון כדי להפעיל את בוט החנות.', true); return; }
     const button = $('storeAiGo'); button.disabled = true;
@@ -120,7 +154,7 @@
       if (products.length < wanted) {
         s.done('נכתבו ' + products.length + ' מוצרים ראשונים');
         s = step('כותב עוד ' + (wanted - products.length) + ' מוצרים…');
-        products = await moreProducts(products, wanted, { name: name || site.name || '', category, brief });
+        products = await moreProducts(products, wanted, { name: name || site.name || '', category, brief, type: storeType });
       }
       products = products.slice(0, wanted);
       if (!products.length) { s.fail('ה-AI לא החזיר מוצרים. נסה לתאר בפירוט מה מוכרים.'); throw new Error('no-products'); }
@@ -129,8 +163,8 @@
       // 2. Store details (name/description only; currency, shipping and status stay as the owner set them).
       s = step('שומר את פרטי החנות…');
       const description = clean(site.subheadline || site.aboutText || brief, 2000);
-      await auth().updateEcommerceStore({ name: clean(name || site.name || 'החנות שלי', 160), description });
-      s.done('פרטי החנות נשמרו');
+      await auth().updateEcommerceStore({ name: clean(name || site.name || 'החנות שלי', 160), description, category: storeType });
+      s.done('פרטי החנות נשמרו · סוג החנות: ' + ($('storeAiType').querySelector('option[value="' + storeType + '"]')?.textContent || storeType));
 
       // 3. Products, each with an optional AI photo. One failure never stops the rest.
       let saved = 0, withImage = 0, imageQuota = '';
@@ -139,7 +173,7 @@
         s = step('מוצר ' + (i + 1) + '/' + products.length + ': ' + clean(p.name, 60) + (wantImages ? ' (יוצר תמונה…)' : ''));
         let image = '';
         if (wantImages) {
-          try { image = await productImage(p, name || site.name || '', category); }
+          try { image = await productImage(p, name || site.name || '', category, storeType); }
           catch (e) { image = ''; if (/מכסה|quota|429/i.test(String(e?.message))) imageQuota = String(e.message); }
         }
         try {
@@ -148,7 +182,8 @@
             description: ('טיוטת AI — בדוק מחיר, תיאור ומלאי לפני הפעלה. ' + clean(p.description, 4000)).slice(0, 5000),
             category: clean(p.category || category, 100),
             price: Number.isFinite(Number(p.price)) && Number(p.price) >= 0 ? Number(p.price) : 0,
-            stock: 0, sku: '', image_url: image, variants: [], is_active: false, is_featured: p.featured === true
+            stock: 0, sku: '', image_url: image, is_active: false, is_featured: p.featured === true,
+            variants: (Array.isArray(p.variants) ? p.variants : []).map(v => clean(typeof v === 'string' ? v : v?.name, 60)).filter(Boolean).slice(0, 6)
           });
           saved++; if (image) withImage++;
           s.done('✓ ' + clean(p.name, 60) + (image ? ' · עם תמונה' : wantImages ? ' · בלי תמונה (' + (imageQuota ? 'נגמרה המכסה היומית' : 'מנוע התמונות לא זמין') + ')' : ''));

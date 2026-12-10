@@ -297,7 +297,8 @@
             <div class="section-heading"><div><h3>פרטי החנות</h3><p class="muted">החנות מתחילה כטיוטה. פרסום לא מפעיל סליקה.</p></div><span class="tag" id="storeStatusBadge">טיוטה</span></div>
             <form id="storeSettingsForm" class="ecommerce-settings-form">
               <label>שם החנות<input id="storeNameInput" maxlength="160" required placeholder="למשל: Zaf Jewelry"></label>
-              <label>מטבע<select id="storeCurrencySelect"><option value="ILS">₪ שקל ישראלי</option><option value="USD">$ דולר</option><option value="EUR">€ אירו</option><option value="GBP">£ ליש״ט</option></select></label>
+<label>סוג החנות<select id="storeCategorySelect"><option value="">בחר סוג חנות</option><option value="jewelry">תכשיטים ואקססוריז</option><option value="fashion">אופנה וביגוד</option><option value="food">מזון ומשקאות</option><option value="home">בית וריהוט</option><option value="electronics">אלקטרוניקה וגאדג׳טים</option><option value="beauty">יופי וטיפוח</option><option value="sports">ספורט ופנאי</option><option value="pets">חיות מחמד</option><option value="kids">ילדים ותינוקות</option><option value="auto">רכב ותחבורה</option><option value="special">מוצרים מיוחדים ומתנות</option><option value="custom">נישה אחרת</option></select></label>
+                            <label>מטבע<select id="storeCurrencySelect"><option value="ILS">₪ שקל ישראלי</option><option value="USD">$ דולר</option><option value="EUR">€ אירו</option><option value="GBP">£ ליש״ט</option></select></label>
               <label>עלות משלוח (0 = חינם)<input id="storeShippingFee" type="number" min="0" step="0.01" value="0"></label>
               <label>משלוח חינם מעל סכום (0 = ללא סף)<input id="storeFreeShipping" type="number" min="0" step="0.01" value="0"></label>
               <label class="ecommerce-wide">תיאור החנות<textarea id="storeDescriptionInput" maxlength="2000" rows="2" placeholder="מה מוכרים ולמי?"></textarea></label>
@@ -315,8 +316,14 @@
               <label>קטגוריה<input id="productCategory" maxlength="100" placeholder="למשל: שרשראות"></label>
               <label>מלאי<input id="productStock" type="number" min="0" step="1" value="0" required></label>
               <label>מק״ט<input id="productSku" maxlength="100" placeholder="אופציונלי"></label>
-              <label>אפשרויות / וריאציות<input id="productVariants" maxlength="1000" placeholder="למשל: זהב, כסף, מידה 18"></label>
-              <label>קישור לתמונה<input id="productImage" type="url" maxlength="2000" placeholder="https://..."></label>
+              <label>מחיר מבצע (לא חובה)<input id="productSalePrice" type="number" min="0" step="0.01" placeholder="נמוך מהמחיר הרגיל"></label>
+              <label>מותג (לא חובה)<input id="productBrand" maxlength="120" placeholder="שם המותג"></label>
+              <label>סוג מוצר<select id="productType"><option value="physical">מוצר פיזי</option><option value="custom">בהתאמה אישית</option><option value="bundle">מארז</option><option value="preorder">בהזמנה מראש</option><option value="digital">מוצר דיגיטלי</option></select></label>
+              <label>אפשרויות / וריאציות<input id="productVariants" maxlength="1000" placeholder="למשל: S, M, L או מידה 56=650 (אפשרות עם מחיר משלה)"></label>
+              <label>תמונה ראשית<input id="productImage" type="url" maxlength="2000" placeholder="https://..."></label>
+              <label class="ecommerce-wide">גלריית תמונות (קישור בכל שורה)<textarea id="productImages" rows="2" maxlength="6000" placeholder="https://...&#10;https://..."></textarea></label>
+              <div class="ecommerce-wide ecommerce-upload"><label class="secondary ecommerce-upload-btn" for="productUpload">העלאת תמונות מהטלפון</label><input id="productUpload" type="file" accept="image/*" multiple hidden><span id="productUploadStatus" class="auth-message" role="status"></span></div>
+              <label class="ecommerce-wide">פרטים ומפרט (שורה לכל פרט: שם: ערך)<textarea id="productAttributes" rows="3" maxlength="6000" placeholder="חומר: זהב 14K&#10;אחריות: שנה"></textarea></label>
               <label class="ecommerce-wide">תיאור<textarea id="productDescription" maxlength="5000" rows="3" placeholder="תיאור המוצר"></textarea></label>
               <label class="ecommerce-check"><input id="productFeatured" type="checkbox"> מוצר מומלץ</label>
               <label class="ecommerce-check"><input id="productActive" type="checkbox" checked> מוצר פעיל</label>
@@ -503,9 +510,9 @@
   <script src="config.js?v=20261209-1"></script><script src="error-monitor.js?v=20261209-1"></script>
   <script src="site-luxe.js?v=20261210-1"></script><script src="site-themes.js?v=20261209-1"></script>
   <script src="app.js?v=20261210-4"></script>
-  <script src="supabase-auth.js?v=20261210-4"></script>
-  <script src="ecommerce.js?v=20261210-9"></script>
-  <script src="store-ai.js?v=20261210-4"></script>
+  <script src="supabase-auth.js?v=20261210-5"></script>
+  <script src="ecommerce.js?v=20261210-10"></script>
+  <script src="store-ai.js?v=20261210-5"></script>
   <script src="store-analytics.js?v=20261210-2"></script>
   <script src="icons.js?v=20261210-1"></script>
   <script src="bottom-nav.js?v=20261210-1"></script>

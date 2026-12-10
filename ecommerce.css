@@ -46,3 +46,6 @@
 @keyframes nbpulse{50%{opacity:.3}}
 #view-store .ecommerce-shop-link{color:#d7b879;font-weight:700;overflow-wrap:anywhere;text-decoration:none}
 #view-store .ecommerce-copy-link{margin:10px 0 6px}
+#view-store .ecommerce-upload{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#view-store .ecommerce-upload-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:14px;cursor:pointer;font-weight:700}
+#view-store #productRows s{opacity:.55;font-size:11px}
