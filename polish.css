@@ -395,8 +395,9 @@ body.gate-open{overflow:hidden!important}
 .media-library figcaption a,.media-library figcaption button{font-size:12px;font-weight:700;color:#5e49d3;background:none;border:0;padding:4px;text-decoration:none;cursor:pointer}
 .media-library .ml-delete{color:#b42318!important}
 /* Launch: screens that only show sample data stay out of the menu until they are connected to real data
-   (Online store: no payment provider yet; Ads Autopilot: no ad-account integration yet). Remove these lines to show them again. */
-.nav-item[data-view="store"],.nav-item[data-view="ads"]{display:none!important}
+   (Ads Autopilot: no ad-account integration yet). The online store is shown again (Dec 2026): it saves real products and orders;
+   online payment is still off and the screen says so. Remove these lines to show Ads Autopilot again. */
+.nav-item[data-view="ads"]{display:none!important}
 
 /* Logo mark (gold nova star) instead of the letter N. Navy tile, same as the app icon. */
 .sidebar .brand-mark.brand-logo,.brand-mark.brand-logo,.welcome-gate .gate-mark.brand-logo,.gate-mark.brand-logo{display:inline-grid!important;place-items:center;background:radial-gradient(120% 120% at 30% 20%,#22396b,#14264a 60%,#0a1530)!important;box-shadow:0 8px 22px -8px rgba(201,164,92,.55)!important;color:transparent!important}
@@ -499,3 +500,23 @@ input.visually-hidden,.visually-hidden{width:1px!important;position:absolute!imp
 
 /* Keep the reusable authentication overlay hidden after sign-in even when display styles are overridden. */
 .welcome-gate[hidden]{display:none!important}
+/* Site visits panel (site-analytics.js) — dark, black-and-gold */
+.site-stats-panel .section-heading{gap:12px;flex-wrap:wrap}
+.site-stats-panel .ss-actions{display:flex;gap:8px;align-items:center}
+.site-stats-panel .ss-actions select{border:1px solid var(--line,rgba(255,255,255,.14));border-radius:10px;background:var(--surface-2,#171a22);color:inherit;padding:8px 10px;font:inherit}
+.site-stats-panel .ss-list{display:grid;gap:14px;margin-top:14px}
+.site-stats-panel .ss-site{border:1px solid rgba(215,184,121,.28);border-radius:16px;padding:16px;background:linear-gradient(160deg,rgba(215,184,121,.07),rgba(255,255,255,.02))}
+.site-stats-panel .ss-site header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.site-stats-panel .ss-site header a{color:#d7b879;font-size:13px;text-decoration:none;overflow-wrap:anywhere}
+.site-stats-panel .ss-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.site-stats-panel .ss-kpis div{border-radius:12px;background:rgba(255,255,255,.04);padding:10px;text-align:center}
+.site-stats-panel .ss-kpis span,.site-stats-panel .ss-kpis small{display:block;font-size:12px;opacity:.7}
+.site-stats-panel .ss-kpis strong{display:block;font-size:24px;color:#d7b879;margin:2px 0}
+.site-stats-panel .ss-chart{display:flex;align-items:flex-end;gap:2px;height:80px;margin:14px 0;padding:6px;border-radius:10px;background:rgba(255,255,255,.03);direction:ltr}
+.site-stats-panel .ss-bar{flex:1;min-width:2px;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#e9cf98,#a9853f)}
+.site-stats-panel .ss-split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.site-stats-panel .ss-split h4{margin:0 0 6px;font-size:13px}
+.site-stats-panel .ss-split ul{list-style:none;margin:0;padding:0}
+.site-stats-panel .ss-split li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
+.site-stats-panel .auth-message[data-kind="error"]{color:#fca5a5}
+@media(max-width:600px){.site-stats-panel .ss-split{grid-template-columns:1fr}.site-stats-panel .ss-kpis strong{font-size:20px}}
