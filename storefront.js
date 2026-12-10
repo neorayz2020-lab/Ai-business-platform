@@ -73,11 +73,11 @@
       const {data,error}=await client.rpc('create_public_store_order',{
         p_store_slug:store.slug,
         p_customer:{name:$('customerName').value.trim(),phone:$('customerPhone').value.trim(),email:$('customerEmail').value.trim(),address:{text:$('customerAddress').value.trim()}},
-        p_items:entries,p_shipping:0,p_customer_note:''
+        p_items:entries,p_shipping:0,p_customer_note:'',p_coupon_code:$('couponCode').value.trim().toUpperCase()
       });
       if(error)throw error;
       cart.clear();renderCart();$('checkoutForm').reset();
-      say('checkoutMessage','ההזמנה נקלטה! מספר הזמנה: '+data.order_number+'. סך הכול: '+money(data.total)+'. ההזמנה ממתינה לאישור העסק; לא בוצע חיוב.');
+      say('checkoutMessage','ההזמנה נקלטה! מספר הזמנה: '+data.order_number+'. '+(Number(data.discount)>0?'הנחה: '+money(data.discount)+'. ':'')+'סך הכול כולל משלוח: '+money(data.total)+'. ההזמנה ממתינה לאישור העסק; לא בוצע חיוב.');
       $('checkoutMessage').classList.add('sf-success');
     }catch(error){say('checkoutMessage',error?.message||'לא הצלחנו לשלוח את ההזמנה. בדוק מלאי ונסה שוב.',true);}
     finally{busy=false;$('submitOrder').disabled=cart.size===0;$('submitOrder').textContent='שליחת הזמנה';}
