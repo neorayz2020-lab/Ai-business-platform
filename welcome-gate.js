@@ -103,18 +103,43 @@
     say('הסיסמה עודכנה ואתה מחובר.');
   }
 
-  gate.append(el('div', { class: 'gate-card' },
-    el('div', { class: 'gate-brand' }, el('span', { class: 'gate-mark brand-logo' }, el('img', { src: '/icons/mark.svg', alt: '', width: '28', height: '28' })), el('span', { text: 'NovaBuild AI' })),
-    el('p', { class: 'gate-eyebrow', text: 'פלטפורמת צמיחה לעסקים' }),
-    el('h1', { id: 'gateTitle', text: 'העסק שלך. צוות AI אחד.' }),
-    el('p', { class: 'gate-sub', text: 'אתר יוקרתי, שיווק, לידים וסטטיסטיקות, והכול בעברית פשוטה, מכמה מילים בלבד.' }),
-    el('div', { class: 'gate-preview', 'aria-hidden': 'true' },
-      el('div', { class: 'gp-bar' }, el('i'), el('i'), el('i'), el('span', { text: 'דוגמה להמחשה בלבד' })),
-      el('div', { class: 'gp-body' }, el('div', { class: 'gp-kpis' }, el('b', { text: '128' }), el('b', { text: '+34%' }), el('b', { text: '₪2.1K' })),
-        el('div', { class: 'gp-chart' }, [38, 52, 44, 70, 62, 88, 76].map(h => el('i', { style: 'height:' + h + '%' }))),
-        el('div', { class: 'gp-nets' }, ['Instagram', 'Facebook', 'TikTok', 'Google', 'WhatsApp'].map(n => el('span', { text: n }))))),
-    el('ul', { class: 'gate-points' }, ['בונים אתר יוקרתי בסגנון שמתאים לתחום שלך', 'בוט שמלווה אותך צעד אחר צעד', 'לידים, טרנדים ומדדי פרסום במקום אחד'].map(t => el('li', { text: t }))),
-    el('form', { class: 'gate-form', onsubmit: ev => { ev.preventDefault(); submit('signin'); } },
+  // Sample output only: the switch is local and never calls AI, auth, or publishing.
+  const examples = [
+    { key: 'site', label: 'אתר', name: 'FORMA', line: 'חללים עם אופי.', type: 'אתר לסטודיו לעיצוב' },
+    { key: 'shop', label: 'חנות', name: 'STILL', line: 'יפה גם ביום רגיל.', type: 'חנות למוצרי בית' },
+    { key: 'creative', label: 'קמפיין', name: 'MOTION', line: 'זזים קדימה.', type: 'קמפיין לסטודיו כושר' }
+  ];
+  const panels = new Map(), toggles = new Map();
+  function showExample(key) {
+    for (const [id, button] of toggles) button.setAttribute('aria-pressed', String(id === key));
+    for (const [id, panel] of panels) panel.hidden = id !== key;
+  }
+  const stage = el('section', { class: 'nb-orbit-stage', 'aria-label': 'דוגמאות לתוצרים' },
+    el('div', { class: 'nb-orbit-caption' }, el('span', { text: 'מילה אחת, הרבה אפשרויות' }), el('small', { text: 'להמחשה בלבד' })),
+    el('div', { class: 'nb-orbit-toggle', role: 'group', 'aria-label': 'בחירת דוגמה' },
+      examples.map(({ key, label }) => {
+        const button = el('button', { type: 'button', 'aria-controls': 'orbit-' + key, 'aria-pressed': key === 'site' ? 'true' : 'false', onclick: () => showExample(key), text: label });
+        toggles.set(key, button);
+        return button;
+      })),
+    examples.map(({ key, name, line, type }) => {
+      const panel = el('div', { class: 'nb-orbit-sample nb-orbit-' + key, id: 'orbit-' + key, hidden: key !== 'site' },
+        el('div', { class: 'nb-orbit-figure', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')),
+        el('div', { class: 'nb-orbit-sample-copy' },
+          el('small', { dir: 'ltr', translate: 'no', text: name }),
+          el('strong', { text: line }),
+          el('span', { text: type })));
+      panels.set(key, panel);
+      return panel;
+    }));
+
+  gate.append(el('div', { class: 'gate-card nb-orbit-gate' },
+    el('div', { class: 'nb-orbit-intro' },
+      el('div', { class: 'gate-brand' }, el('span', { class: 'gate-mark brand-logo' }, el('img', { src: '/icons/mark.svg', alt: '', width: '28', height: '28' })), el('span', { lang: 'en', dir: 'ltr', translate: 'no', text: 'NovaBuild AI' })),
+      el('p', { class: 'gate-eyebrow', text: 'סטודיו AI לעסקים' }),
+      el('h1', { id: 'gateTitle' }, el('span', { text: 'תתחיל ברעיון.' }), el('em', { text: 'תצא עם עסק.' })),
+      el('p', { class: 'gate-sub', text: 'אתר, חנות ותוכן שיווקי. מתארים מה צריך, רואים מה נבנה, ומחליטים מה לפרסם.' })),
+    el('form', { id: 'gateAuthForm', class: 'gate-form', onsubmit: ev => { ev.preventDefault(); submit('signin'); } },
       el('label', { for: 'gateEmail', text: 'כתובת מייל' }), email,
       el('label', { for: 'gatePassword', text: 'סיסמה' }), pass,
       el('label', { for: 'gateBiz', text: 'שם העסק' }), biz,
@@ -128,7 +153,8 @@
         el('button', { type: 'button', class: 'gate-lang-btn', 'data-set-lang': 'he', lang: 'he', translate: 'no', text: 'עברית' }),
         el('span', { 'aria-hidden': 'true', text: '·' }),
         el('button', { type: 'button', class: 'gate-lang-btn', 'data-set-lang': 'en', lang: 'en', translate: 'no', text: 'English' }))),
-    ));
+    stage,
+  ));
   // A signed-in owner who reopens the app must not see the sign-in screen while the saved session is being checked:
   // if a session is stored on this device, start hidden and show the gate only if Supabase says it is not valid.
   const hasStoredSession = (() => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (_) { return false; } })();
