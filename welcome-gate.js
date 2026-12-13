@@ -139,7 +139,7 @@
       el('p', { class: 'gate-eyebrow', text: 'סטודיו AI לעסקים' }),
       el('h1', { id: 'gateTitle' }, el('span', { text: 'תתחיל ברעיון.' }), el('em', { text: 'תצא עם עסק.' })),
       el('p', { class: 'gate-sub', text: 'אתר, חנות ותוכן שיווקי. מתארים מה צריך, רואים מה נבנה, ומחליטים מה לפרסם.' })),
-    el('form', { class: 'gate-form', onsubmit: ev => { ev.preventDefault(); submit('signin'); } },
+    el('form', { id: 'gateAuthForm', class: 'gate-form', onsubmit: ev => { ev.preventDefault(); submit('signin'); } },
       el('label', { for: 'gateEmail', text: 'כתובת מייל' }), email,
       el('label', { for: 'gatePassword', text: 'סיסמה' }), pass,
       el('label', { for: 'gateBiz', text: 'שם העסק' }), biz,

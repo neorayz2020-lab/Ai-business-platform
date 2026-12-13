@@ -267,8 +267,8 @@ html body .welcome-gate .nb-orbit-gate .gate-form{
 html body .welcome-gate .nb-orbit-gate .gate-form input{background:#111c31!important;border-color:#364664!important}
 html body .welcome-gate .nb-orbit-gate .gate-form input::placeholder{color:#93a2bc!important}
 html body .welcome-gate .nb-orbit-gate .gate-form input:focus{border-color:var(--orbit-blue)!important;box-shadow:0 0 0 3px #7e9bff42!important}
-html body .welcome-gate .nb-orbit-gate .gate-actions .primary,
-html body .nb-orbit-hero .primary{
+html body .welcome-gate .nb-orbit-gate #gateAuthForm .gate-actions .primary,
+html body .nb-orbit-hero #quickPrompt .primary{
   background:var(--orbit-accent)!important;color:var(--orbit-on-accent)!important;border-color:var(--orbit-accent)!important;
   box-shadow:0 12px 32px -18px #ceff8b!important
 }
