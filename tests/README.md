@@ -10,4 +10,4 @@
 
 ## Meta (Facebook / Instagram) connection security
 - `node --experimental-strip-types --no-warnings tests/social-meta.test.mjs` — signed one-time state, callback replay, cross-account attack blocked, claim single-use, appsecret_proof on every Graph call, encrypted tokens, honest "no pages", Business Portfolio pages, rate limits.
-- `python3 tests/ui/social-connect-ui.py` (needs `python3 -m http.server 8765` in the repo root) — the claim is removed from the address bar and sent once.
+- `python3 tests/ui/social-connect-ui.py` — the claim is removed from the address bar and sent once.
