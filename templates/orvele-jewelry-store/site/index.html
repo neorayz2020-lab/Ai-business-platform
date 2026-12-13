@@ -4,195 +4,214 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ORVÈLE — תכשיטי יוקרה</title>
-<meta name="claude:search" content="אתר חנות תכשיטי יוקרה בעברית בעיצוב שחור וזהב: קולקציה של שרשראות, טבעות, עגילים וצמידים עם סינון, חיפוש, עמוד מוצר ועגלת קניות. נראה כמו בוטיק תכשיטים אירופאי, עם איורי תכשיטים מוזהבים, סיפור המותג, לוקבוק, שאלות נפוצות והרשמה לניוזלטר. Luxury jewelry storefront, e-commerce boutique.">
-<meta name="description" content="ORVÈLE — תכשיטים עדינים בציפוי זהב 14K, בעבודת יד. שרשראות, טבעות, עגילים וצמידים.">
+<meta name="claude:search" content="אתר חנות תכשיטי יוקרה בעברית בעיצוב בהיר בגווני שמנת, זהב ורוז גולד: קולקציית נמר משובץ, שרשראות, טבעות, עגילים וצמידים עם סינון, עמוד מוצר ועגלת קניות. איורי אופנה של דוגמניות עונדות תכשיטים, לוקבוק, סיפור המותג ושאלות נפוצות. Luxury jewelry boutique storefront, high jewelry e-commerce.">
+<meta name="description" content="ORVÈLE — תכשיטי יוקרה בזהב וזהב ורוד. קולקציית הנמר המשובץ, שרשראות, טבעות, עגילים וצמידים.">
 <meta property="og:title" content="ORVÈLE — תכשיטי יוקרה">
-<meta property="og:description" content="תכשיטים עדינים בציפוי זהב 14K. עדינות שנראית, נוכחות שנשארת.">
+<meta property="og:description" content="זהב, רוז גולד ונמר משובץ. תכשיטים שנשארים איתך.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Frank+Ruhl+Libre:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600&family=Bellefair&family=Cormorant+Garamond:ital,wght@0,300;0,500;1,300;1,400&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0a0908;--bg2:#100e0c;--card:#151310;--ink:#f4efe6;--mut:#aaa192;--gold:#c9a96a;--gold2:#ecd9ae;--line:rgba(201,169,106,.22);--line2:rgba(244,239,230,.08)}
+:root{color-scheme:light;--bg:#fbf7f2;--bg2:#f5ece4;--card:#f8f1ea;--ink:#2a211d;--mut:#806f67;--gold:#b08a3e;--gold2:#d9b86c;--rose:#b56f6a;--rose2:#e7b9ab;--blush:#f3e2da;--line:rgba(176,138,62,.3);--line2:rgba(42,33,29,.08);--grad:linear-gradient(100deg,#b08a3e,#e2c27e 40%,#c98a7d 75%,#b56f6a)}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:90px}
-body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.7 Assistant,Heebo,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-::selection{background:var(--gold);color:#000}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 17px/1.75 Assistant,Heebo,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+::selection{background:var(--rose2);color:var(--ink)}
 a{color:inherit;text-decoration:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
-h1,h2,h3{font-family:"Frank Ruhl Libre",serif;font-weight:300;margin:0;line-height:1.15}
+:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
+h1,h2,h3{font-family:Bellefair,"Cormorant Garamond",serif;font-weight:400;margin:0;line-height:1.1}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
-.latin{font-family:"Cormorant Garamond",serif;direction:ltr;unicode-bidi:isolate}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 28px;border:1px solid var(--gold);background:var(--gold);color:#0a0908;font-size:15px;font-weight:400;letter-spacing:.04em;transition:.25s}
-.btn:hover{background:var(--gold2);border-color:var(--gold2)}
-.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
-.btn.ghost:hover{border-color:var(--gold);color:var(--gold2)}
+.it-l{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:300}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 32px;border:0;background:var(--grad);background-size:160% 100%;color:#fff;font-size:15.5px;font-weight:400;letter-spacing:.05em;transition:.4s;box-shadow:0 10px 30px -12px rgba(181,111,106,.6)}
+.btn:hover{background-position:100% 0;transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink);box-shadow:none}
+.btn.ghost:hover{background:var(--ink);color:var(--bg)}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
+.kicker{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:21px;color:var(--rose);margin:0 0 14px}
 
 /* top */
-.announce{background:#000;color:var(--gold2);text-align:center;font-size:13px;padding:9px 16px;border-bottom:1px solid var(--line)}
-header{position:sticky;top:0;z-index:40;background:rgba(10,9,8,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:76px;gap:12px}
-.nav{display:flex;gap:26px;font-size:15px;color:var(--mut)}
-.nav a:hover{color:var(--gold2)}
+.announce{background:var(--ink);color:#f3e2da;text-align:center;font-size:13.5px;padding:9px 16px;letter-spacing:.03em}
+header{position:sticky;top:0;z-index:40;background:rgba(251,247,242,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:84px;gap:12px}
+.nav{display:flex;gap:28px;font-size:15.5px}
+.nav a{position:relative;padding:4px 0}
+.nav a::after{content:"";position:absolute;bottom:0;right:0;width:0;height:1px;background:var(--rose);transition:.3s}
+.nav a:hover::after{width:100%}
 .brand{text-align:center;line-height:1}
-.brand b{display:block;font-family:"Cormorant Garamond",serif;font-weight:500;font-size:28px;letter-spacing:.24em;direction:ltr}
-.brand small{font-size:13px;color:var(--gold);letter-spacing:.08em}
-.acts{display:flex;justify-content:flex-end;gap:6px}
+.brand b{display:block;font-family:"Cormorant Garamond",serif;font-weight:300;font-size:34px;letter-spacing:.3em;direction:ltr;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;padding-left:.3em}
+.brand small{font-size:12.5px;color:var(--mut);letter-spacing:.12em}
+.acts{display:flex;justify-content:flex-end;gap:4px}
 .ic{position:relative;width:44px;height:44px;display:grid;place-items:center;border:1px solid transparent;border-radius:50%;background:none;transition:.2s}
-.ic:hover{border-color:var(--line);color:var(--gold2)}
+.ic:hover{border-color:var(--line);color:var(--rose)}
 .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.3}
-.badge{position:absolute;top:2px;left:2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--gold);color:#000;font-size:11px;font-weight:600;display:grid;place-items:center}
+.badge{position:absolute;top:2px;left:2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--rose);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center}
 .badge[hidden]{display:none}
 .burger{display:none}
-.mnav{display:none;flex-direction:column;border-top:1px solid var(--line2);padding:8px 0 16px}
-.mnav a{padding:12px 0;font-size:17px;border-bottom:1px solid var(--line2)}
+.mnav{display:none;flex-direction:column;padding:8px 0 16px}
+.mnav a{padding:12px 0;font-size:18px;border-bottom:1px solid var(--line2)}
 header.open .mnav{display:flex}
 
 /* hero */
-.hero{display:grid;grid-template-columns:1fr 1.05fr;min-height:min(88vh,760px);border-bottom:1px solid var(--line)}
-.hero-copy{display:flex;flex-direction:column;justify-content:center;padding:clamp(48px,7vw,100px) clamp(16px,5vw,80px);background:radial-gradient(circle at 20% 50%,rgba(201,169,106,.12),transparent 60%)}
-.kicker{color:var(--gold);font-size:15px;margin:0 0 20px}
-.hero h1{font-size:clamp(38px,5.2vw,68px)}
-.hero h1 span{display:block;background:linear-gradient(96deg,#f6e9cb,#c9a96a 75%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p.sub{color:var(--mut);font-size:17px;max-width:440px;margin:24px 0 34px}
-.cta{display:flex;gap:12px;flex-wrap:wrap}
-.hero-art{position:relative;overflow:hidden;background:#070605}
-.hero-art svg{position:absolute;inset:0;width:100%;height:100%}
-.frame{position:absolute;inset:18px;border:1px solid rgba(201,169,106,.3);pointer-events:none}
-.stamp{position:absolute;bottom:34px;left:34px;width:112px;height:112px;border-radius:50%;border:1px solid var(--gold);display:grid;place-content:center;text-align:center;background:rgba(7,6,5,.6);backdrop-filter:blur(4px);color:var(--gold2);line-height:1.3}
-.stamp b{font-family:"Cormorant Garamond",serif;font-weight:500;font-size:17px;letter-spacing:.14em}
-.stamp small{font-size:12px}
+.hero{display:grid;grid-template-columns:1fr 1.05fr;min-height:min(90vh,780px);background:linear-gradient(120deg,#fbf7f2 40%,#f3e2da)}
+.hero-copy{display:flex;flex-direction:column;justify-content:center;padding:clamp(48px,7vw,100px) clamp(16px,5vw,84px)}
+.hero h1{font-size:clamp(44px,6vw,82px);letter-spacing:-.01em}
+.hero h1 span{display:block;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.08em}
+.hero p.sub{color:var(--mut);font-size:18px;max-width:460px;margin:26px 0 36px}
+.cta{display:flex;gap:14px;flex-wrap:wrap}
+.hero-art{position:relative;overflow:hidden}
+.hero-art>svg{position:absolute;inset:0;width:100%;height:100%}
+.frame{position:absolute;inset:22px;border:1px solid rgba(255,255,255,.75);pointer-events:none}
+.stamp{position:absolute;bottom:40px;left:40px;width:124px;height:124px;border-radius:50%;display:grid;place-content:center;text-align:center;background:rgba(251,247,242,.75);backdrop-filter:blur(6px);border:1px solid var(--gold2);line-height:1.25}
+.stamp b{font-family:"Cormorant Garamond",serif;font-weight:500;font-size:18px;letter-spacing:.16em;color:var(--gold)}
+.stamp small{font-size:12.5px;color:var(--rose)}
 
 /* promise */
-.promise{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg2);border-bottom:1px solid var(--line)}
+.promise{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--line);background:var(--bg)}
 .promise div{display:flex;gap:14px;align-items:center;padding:24px clamp(12px,2vw,32px);border-inline-start:1px solid var(--line2)}
 .promise div:first-child{border:0}
-.promise svg{flex:none;width:28px;height:28px;fill:none;stroke:var(--gold);stroke-width:1.2}
+.promise svg{flex:none;width:30px;height:30px;fill:none;stroke:var(--rose);stroke-width:1.1}
 .promise b{display:block;font-weight:600;font-size:15px}
-.promise small{color:var(--mut);font-size:13.5px}
+.promise small{color:var(--mut);font-size:14px}
+
+/* leopard collection */
+.leo{display:grid;grid-template-columns:1.1fr 1fr;background:linear-gradient(160deg,#f6ebe1,#ecd5c8);overflow:hidden}
+.leo-art{position:relative;min-height:600px}
+.leo-art svg{position:absolute;inset:0;width:100%;height:100%}
+.leo-copy{padding:clamp(48px,7vw,100px) clamp(16px,5vw,84px);display:flex;flex-direction:column;justify-content:center}
+.leo-copy h2{font-size:clamp(40px,5vw,68px)}
+.leo-copy h2 span{display:block;font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:300;color:var(--rose)}
+.leo-copy p{color:#6c5a52;font-size:18px;max-width:470px;margin:22px 0 30px}
+.leo-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:30px}
+.leo-row button{border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.4);padding:0;aspect-ratio:1;overflow:hidden;transition:.3s}
+.leo-row button:hover{transform:translateY(-3px);box-shadow:0 12px 24px -14px rgba(120,70,50,.6)}
+.leo-row svg{width:100%;height:100%;display:block}
 
 /* sections */
-section.sec{padding:clamp(64px,9vw,112px) 0}
+section.sec{padding:clamp(70px,9vw,120px) 0}
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:30px}
-.head h2{font-size:clamp(32px,3.6vw,46px)}
+.head h2{font-size:clamp(38px,4.2vw,56px)}
 .head p{color:var(--mut);margin:8px 0 0}
 .tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.search{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 2px;width:220px;color:var(--mut)}
+.search{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--ink);padding:6px 2px;width:230px;color:var(--mut)}
 .search input{border:0;outline:0;background:none;width:100%;font-size:16px;color:var(--ink)}
 .search svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4;flex:none}
-select{background:var(--card);border:1px solid var(--line);padding:10px 12px;font-size:16px;min-height:44px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;border-block:1px solid var(--line2);padding:12px 0;margin-bottom:28px}
-.chip{min-height:44px;padding:0 18px;border:1px solid transparent;background:none;color:var(--mut);font-size:15px;transition:.2s}
-.chip:hover{color:var(--gold2)}
-.chip.on{border-color:var(--gold);color:var(--gold2)}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px 18px}
+select{background:var(--bg);border:1px solid var(--line);padding:10px 12px;font-size:16px;min-height:44px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:34px}
+.chip{min-height:44px;padding:0 22px;border:1px solid var(--line);border-radius:99px;background:none;color:var(--ink);font-size:15px;transition:.25s}
+.chip:hover{border-color:var(--rose);color:var(--rose)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 20px}
 .card{cursor:pointer;background:none;border:0;padding:0;text-align:start}
-.media{position:relative;aspect-ratio:4/5;overflow:hidden;border:1px solid var(--line2);background:var(--card)}
-.media svg{width:100%;height:100%;display:block;transition:transform 1s ease}
+.media{position:relative;aspect-ratio:4/5;overflow:hidden;background:var(--card)}
+.media svg{width:100%;height:100%;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
 .card:hover .media svg{transform:scale(1.06)}
-.tag{position:absolute;top:12px;right:12px;background:rgba(7,6,5,.75);border:1px solid var(--line);color:var(--gold2);font-size:12.5px;padding:3px 10px}
-.add{position:absolute;inset-inline:12px;bottom:12px;min-height:44px;background:rgba(10,9,8,.86);border:1px solid var(--gold);color:var(--gold2);font-size:14px;opacity:0;transform:translateY(8px);transition:.3s}
+.tag{position:absolute;top:12px;right:12px;background:rgba(251,247,242,.85);color:var(--rose);font-family:"Cormorant Garamond",serif;font-style:italic;font-size:16px;padding:2px 12px}
+.add{position:absolute;inset-inline:12px;bottom:12px;min-height:44px;background:rgba(251,247,242,.92);border:0;color:var(--ink);font-size:14.5px;opacity:0;transform:translateY(8px);transition:.35s}
+.add:hover{background:var(--ink);color:var(--bg)}
 .card:hover .add,.card:focus-within .add{opacity:1;transform:none}
-.card h3{font-family:Assistant,sans-serif;font-weight:400;font-size:16.5px;margin:14px 0 2px}
-.card .cat{color:var(--mut);font-size:13.5px}
-.price{display:flex;gap:10px;align-items:baseline;margin-top:4px;color:var(--gold2);font-size:17px}
-.price s{color:var(--mut);font-size:14px}
+.card h3{font-family:Bellefair,serif;font-size:20px;margin:16px 0 0}
+.card .cat{color:var(--mut);font-size:14px}
+.price{display:flex;gap:10px;align-items:baseline;margin-top:4px;color:var(--ink);font-size:17px;font-weight:400}
+.price s{color:var(--mut);font-size:14px;font-weight:300}
 .empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:60px 0}
-.note{color:var(--mut);font-size:13.5px;margin-top:26px}
+.note{color:var(--mut);font-size:14px;margin-top:30px}
+
+/* models / campaign */
+.camp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.camp figure{margin:0;position:relative;overflow:hidden;aspect-ratio:3/4}
+.camp figure:nth-child(2){transform:translateY(48px)}
+.camp svg{width:100%;height:100%;display:block;transition:transform 1.4s ease}
+.camp figure:hover svg{transform:scale(1.04)}
+.camp figcaption{position:absolute;bottom:0;inset-inline:0;padding:60px 22px 20px;background:linear-gradient(0deg,rgba(42,33,29,.55),transparent);color:#fff;font-family:Bellefair,serif;font-size:24px}
+.camp figcaption small{display:block;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:18px;color:#f3e2da}
 
 /* story */
-.story{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);background:var(--bg2)}
-.story-art{min-height:520px;position:relative;overflow:hidden}
+.story{display:grid;grid-template-columns:1fr 1fr;background:var(--blush)}
+.story-art{min-height:560px;position:relative;overflow:hidden}
 .story-art svg{position:absolute;inset:0;width:100%;height:100%}
-.story-copy{padding:clamp(48px,7vw,100px) clamp(16px,5vw,80px);display:flex;flex-direction:column;justify-content:center}
-.story-copy h2{font-size:clamp(34px,4vw,52px)}
-.story-copy h2 span{display:block;color:var(--gold2)}
-.story-copy p{color:var(--mut);font-size:17px;max-width:470px;margin:22px 0}
-.stats{display:flex;gap:40px;margin-top:20px;flex-wrap:wrap}
-.stats b{display:block;font-family:"Cormorant Garamond",serif;font-weight:400;font-size:46px;color:var(--gold2);line-height:1}
+.story-copy{padding:clamp(48px,7vw,100px) clamp(16px,5vw,84px);display:flex;flex-direction:column;justify-content:center}
+.story-copy h2{font-size:clamp(38px,4.4vw,60px)}
+.story-copy h2 span{display:block;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.story-copy p{color:#6c5a52;font-size:18px;max-width:480px;margin:22px 0}
+.stats{display:flex;gap:44px;margin-top:20px;flex-wrap:wrap}
+.stats b{display:block;font-family:"Cormorant Garamond",serif;font-weight:300;font-size:54px;color:var(--rose);line-height:1}
 .stats small{color:var(--mut);font-size:14px}
-
-/* lookbook */
-.look{display:grid;grid-template-columns:1.4fr 1fr 1fr;grid-template-rows:280px 280px;gap:14px}
-.look figure{margin:0;position:relative;overflow:hidden;border:1px solid var(--line2)}
-.look figure:first-child{grid-row:span 2}
-.look svg{width:100%;height:100%;display:block}
-.look figcaption{position:absolute;bottom:0;inset-inline:0;padding:40px 18px 16px;background:linear-gradient(0deg,rgba(7,6,5,.9),transparent);font-family:"Frank Ruhl Libre",serif;font-size:20px}
-.look figcaption small{display:block;font-family:Assistant,sans-serif;color:var(--gold);font-size:13.5px}
 
 /* faq */
 .faq{display:grid;grid-template-columns:1fr 1.6fr;gap:clamp(24px,6vw,80px)}
 details{border-bottom:1px solid var(--line)}
-summary{list-style:none;cursor:pointer;padding:20px 0;font-size:18px;display:flex;justify-content:space-between;gap:16px}
+summary{list-style:none;cursor:pointer;padding:22px 0;font-family:Bellefair,serif;font-size:21px;display:flex;justify-content:space-between;gap:16px}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";color:var(--gold);font-size:22px;line-height:1;transition:.3s}
+summary::after{content:"+";color:var(--rose);font-size:24px;line-height:1;transition:.3s}
 details[open] summary::after{transform:rotate(45deg)}
-details p{margin:0 0 20px;color:var(--mut)}
+details p{margin:0 0 22px;color:var(--mut)}
 
 /* newsletter */
-.news{text-align:center;border-top:1px solid var(--line);background:radial-gradient(ellipse at 50% 0,rgba(201,169,106,.14),transparent 65%)}
-.news h2{font-size:clamp(32px,4vw,48px)}
-.news p{color:var(--mut);max-width:520px;margin:14px auto 28px}
-.nform{display:flex;max-width:480px;margin:0 auto;border:1px solid var(--line)}
-.nform input{flex:1;background:none;border:0;padding:0 16px;min-height:52px;font-size:16px;outline:0}
-.msg{min-height:24px;margin-top:14px;color:var(--gold2);font-size:15px}
+.news{text-align:center;background:linear-gradient(120deg,#f3e2da,#f6ecdc)}
+.news h2{font-size:clamp(38px,4.4vw,56px)}
+.news p{color:var(--mut);max-width:520px;margin:14px auto 30px}
+.nform{display:flex;max-width:500px;margin:0 auto;background:#fff;border:1px solid var(--line)}
+.nform input{flex:1;background:none;border:0;padding:0 18px;min-height:54px;font-size:16px;outline:0}
+.msg{min-height:24px;margin-top:14px;color:var(--rose);font-size:15px}
 
 /* footer */
-footer{border-top:1px solid var(--line);padding:56px 0 28px;background:#060504;color:var(--mut);font-size:15px}
+footer{padding:64px 0 28px;background:var(--ink);color:#c9b9ae;font-size:15px}
+footer .brand b{font-size:30px}
 .fgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:28px}
-footer h4{color:var(--ink);font-weight:600;margin:0 0 12px;font-size:15px}
+footer h4{color:#f3e2da;font-family:Bellefair,serif;font-weight:400;font-size:19px;margin:0 0 12px}
 footer ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-footer a:hover{color:var(--gold2)}
-.copy{border-top:1px solid var(--line2);margin-top:40px;padding-top:20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13.5px}
+footer a:hover{color:var(--rose2)}
+.copy{border-top:1px solid rgba(255,255,255,.1);margin-top:44px;padding-top:20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13.5px}
 
 /* drawer + modal */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);z-index:60;opacity:0;pointer-events:none;transition:.3s}
+.scrim{position:fixed;inset:0;background:rgba(42,33,29,.35);backdrop-filter:blur(4px);z-index:60;opacity:0;pointer-events:none;transition:.3s}
 .scrim.on{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;bottom:0;left:0;width:min(440px,100vw);background:var(--bg2);border-inline-end:1px solid var(--line);z-index:70;transform:translateX(-102%);transition:transform .4s cubic-bezier(.2,.7,.2,1);display:flex;flex-direction:column}
-.drawer.on{transform:none}
-.dh{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}
-.dh h3{font-size:24px}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(440px,100vw);background:var(--bg);z-index:70;transform:translateX(-102%);transition:transform .45s cubic-bezier(.2,.7,.2,1);display:flex;flex-direction:column}
+.drawer.on{transform:none;box-shadow:20px 0 60px -30px rgba(42,33,29,.4)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:20px 22px;border-bottom:1px solid var(--line)}
+.dh h3{font-size:28px}
 .ship{padding:16px 22px;border-bottom:1px solid var(--line2);font-size:14.5px;color:var(--mut)}
 .bar{height:3px;background:var(--line2);margin-top:10px}
-.bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+.bar i{display:block;height:100%;background:var(--grad);transition:width .4s}
 .items{flex:1;overflow-y:auto;padding:8px 22px}
 .it{display:grid;grid-template-columns:76px 1fr auto;gap:14px;padding:16px 0;border-bottom:1px solid var(--line2);align-items:center}
-.it .th{aspect-ratio:4/5;border:1px solid var(--line2);overflow:hidden}
+.it .th{aspect-ratio:4/5;overflow:hidden}
 .it .th svg{width:100%;height:100%;display:block}
 .it b{font-weight:400;display:block}
-.it small{color:var(--gold2)}
+.it small{color:var(--rose);font-size:15px}
 .qty{display:inline-flex;align-items:center;border:1px solid var(--line);margin-top:8px}
-.qty button{width:36px;height:36px;background:none;border:0}
+.qty button{width:38px;height:38px;background:none;border:0}
 .qty span{min-width:26px;text-align:center}
 .rm{background:none;border:0;color:var(--mut);font-size:13.5px;text-decoration:underline;min-height:44px}
-.df{padding:18px 22px 22px;border-top:1px solid var(--line)}
+.df{padding:18px 22px 22px;border-top:1px solid var(--line);background:var(--bg2)}
 .row{display:flex;justify-content:space-between;margin-bottom:6px}
-.row.tot{font-size:19px;color:var(--gold2);margin:10px 0 16px}
+.row.tot{font-family:Bellefair,serif;font-size:24px;margin:10px 0 16px}
 .df .btn{width:100%}
 .modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;pointer-events:none;opacity:0;transition:.3s}
 .modal.on{opacity:1;pointer-events:auto}
-.box{background:var(--bg2);border:1px solid var(--line);width:min(920px,100%);max-height:92vh;overflow-y:auto;position:relative}
-.x{position:absolute;top:10px;left:10px;z-index:2;background:rgba(7,6,5,.7)}
+.box{background:var(--bg);width:min(960px,100%);max-height:92vh;overflow-y:auto;position:relative;box-shadow:0 40px 80px -30px rgba(42,33,29,.5)}
+.x{position:absolute;top:10px;left:10px;z-index:2;background:rgba(251,247,242,.85)}
 .pd{display:grid;grid-template-columns:1fr 1fr}
-.pd-art{aspect-ratio:4/5;background:#070605}
+.pd-art{aspect-ratio:4/5}
 .pd-art svg{width:100%;height:100%;display:block}
-.pd-copy{padding:clamp(24px,4vw,44px)}
-.pd-copy h2{font-size:clamp(28px,3vw,38px);margin:6px 0 10px}
+.pd-copy{padding:clamp(24px,4vw,48px)}
+.pd-copy .kicker{font-size:19px}
+.pd-copy h2{font-size:clamp(32px,3.4vw,44px);margin:2px 0 10px}
 .pd-copy p{color:var(--mut)}
-.spec{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:14.5px;margin:18px 0;padding:16px 0;border-block:1px solid var(--line2)}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:15px;margin:18px 0;padding:16px 0;border-block:1px solid var(--line)}
 .spec dt{color:var(--mut)}.spec dd{margin:0}
-.opts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 20px}
-.opt{min-width:48px;min-height:44px;padding:0 14px;border:1px solid var(--line);background:none;font-size:15px}
-.opt.on{border-color:var(--gold);color:var(--gold2)}
-.co{padding:clamp(24px,4vw,40px);max-width:560px}
-.co h2{font-size:32px;margin-bottom:6px}
+.opts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 22px}
+.opt{min-width:50px;min-height:44px;padding:0 14px;border:1px solid var(--line);background:none;font-size:15px}
+.opt.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.co{padding:clamp(24px,4vw,44px);max-width:580px}
+.co h2{font-size:36px;margin-bottom:6px}
 .co label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
-.co input,.co select{width:100%;background:var(--card);border:1px solid var(--line);padding:12px;font-size:16px;min-height:48px}
+.co input,.co select{width:100%;background:#fff;border:1px solid var(--line);padding:12px;font-size:16px;min-height:50px}
 .co .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.alert{margin-top:18px;padding:16px;border:1px solid var(--gold);color:var(--gold2);font-size:15px;display:none}
+.alert{margin-top:18px;padding:16px;background:var(--blush);color:#7a3f3b;font-size:15px;display:none}
 .alert.on{display:block}
-.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,30px);background:var(--gold);color:#000;padding:12px 22px;z-index:90;opacity:0;transition:.35s;font-size:15px;pointer-events:none}
+.toast{position:fixed;top:100px;left:50%;transform:translate(-50%,-20px);background:var(--ink);color:#f3e2da;padding:12px 24px;z-index:90;opacity:0;transition:.35s;font-size:15px;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 @media(max-width:980px){
@@ -203,19 +222,22 @@ footer a:hover{color:var(--gold2)}
 }
 @media(max-width:820px){
   .nav{display:none}.burger{display:grid}
-  .hero,.story,.pd,.faq{grid-template-columns:1fr}
-  .hero-art{min-height:62vh;order:-1}
-  .story-art{min-height:380px}
-  .look{grid-template-columns:1fr 1fr;grid-template-rows:300px 220px 220px}
-  .look figure:first-child{grid-column:span 2;grid-row:auto}
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px}
+  .hd{grid-template-columns:1fr auto;height:72px}.brand{text-align:start}.brand b{font-size:24px;letter-spacing:.2em;padding:0;text-align:right}
+  .stamp{width:96px;height:96px;bottom:30px;left:30px}.stamp b{font-size:15px}
+  .hero,.story,.pd,.faq,.leo{grid-template-columns:1fr}
+  .hero-art{min-height:70vh;order:-1}
+  .leo-art{min-height:440px}
+  .story-art{min-height:440px}
+  .camp{grid-template-columns:1fr 1fr}
+  .camp figure:nth-child(2){transform:none}
+  .camp figure:first-child{grid-column:span 2;aspect-ratio:4/3}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 12px}
   .add{opacity:1;transform:none;min-height:40px;font-size:13.5px}
 }
 @media(max-width:520px){
-  .brand b{font-size:22px}
+  .brand b{font-size:26px}
   .promise div{padding:16px 12px;gap:10px}
-  .look{grid-template-columns:1fr;grid-template-rows:none}
-  .look figure{height:260px}.look figure:first-child{grid-column:auto}
+  .camp{grid-template-columns:1fr}.camp figure:first-child{grid-column:auto;aspect-ratio:3/4}
   .fgrid{grid-template-columns:1fr}
   .co .two{grid-template-columns:1fr}
   .search{width:100%}
@@ -225,14 +247,14 @@ footer a:hover{color:var(--gold2)}
 </head>
 <body>
 
-<div class="announce">משלוח חינם בהזמנה מעל ₪299 · אריזת מתנה יוקרתית בכל הזמנה</div>
+<div class="announce">משלוח חינם מעל ₪299 · כל הזמנה נשלחת בקופסת מתנה עם סרט סאטן</div>
 
 <header id="hdr">
   <div class="wrap hd">
     <nav class="nav" aria-label="ניווט ראשי">
-      <a href="#shop">קולקציה</a><a href="#story">הסיפור</a><a href="#look">לוקבוק</a><a href="#faq">שאלות</a>
+      <a href="#leopard">קולקציית הנמר</a><a href="#shop">חנות</a><a href="#campaign">קמפיין</a><a href="#story">הסיפור</a>
     </nav>
-    <a class="brand" href="#top" aria-label="ORVÈLE דף הבית"><b>ORVÈLE</b><small>סטודיו לתכשיטים</small></a>
+    <a class="brand" href="#top" aria-label="ORVÈLE דף הבית"><b>ORVÈLE</b><small>תכשיטי יוקרה</small></a>
     <div class="acts">
       <button class="ic" id="srchBtn" aria-label="חיפוש"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
       <button class="ic" id="cartBtn" aria-label="עגלת קניות"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="badge" id="badge" hidden>0</span></button>
@@ -240,38 +262,49 @@ footer a:hover{color:var(--gold2)}
     </div>
   </div>
   <nav class="wrap mnav" aria-label="ניווט נייד">
-    <a href="#shop">קולקציה</a><a href="#story">הסיפור</a><a href="#look">לוקבוק</a><a href="#faq">שאלות נפוצות</a>
+    <a href="#leopard">קולקציית הנמר</a><a href="#shop">חנות</a><a href="#campaign">קמפיין</a><a href="#story">הסיפור</a><a href="#faq">שאלות נפוצות</a>
   </nav>
 </header>
 
 <main id="top">
   <section class="hero">
     <div class="hero-copy">
-      <p class="kicker">ציפוי זהב 14K · אבני זירקון · עבודת יד</p>
-      <h1>עדינות שנראית.<span>נוכחות שנשארת.</span></h1>
-      <p class="sub">שרשראות, טבעות ועגילים בזהב דק — תכשיטים שנשארים עלייך מהקפה של הבוקר ועד הערב החגיגי.</p>
+      <p class="kicker">קולקציית חורף 2026</p>
+      <h1>זהב שמרגיש כמוך.<span>יוקרה שנשארת.</span></h1>
+      <p class="sub">זהב צהוב ורוז גולד, אבנים נוצצות ונמר משובץ — תכשיטים שנולדו לרגעים הגדולים ונשארים איתך בכל יום.</p>
       <div class="cta">
-        <a class="btn" href="#shop">לגלות את הקולקציה ←</a>
-        <a class="btn ghost" href="#look">הלוקבוק</a>
+        <a class="btn" href="#leopard">לקולקציית הנמר</a>
+        <a class="btn ghost" href="#shop">לכל התכשיטים</a>
       </div>
     </div>
     <div class="hero-art" id="heroArt">
       <div class="frame"></div>
-      <div class="stamp"><b class="latin">ORVÈLE</b><small>יופי שנשאר</small></div>
+      <div class="stamp"><b>ORVÈLE</b><small>זהב · רוז גולד</small></div>
     </div>
   </section>
 
   <div class="promise">
     <div><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg><span><b>משלוח חינם</b><small>בהזמנה מעל ₪299</small></span></div>
-    <div><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="1"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>תשלום מאובטח</b><small>סליקה מוצפנת</small></span></div>
+    <div><svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11"/><path d="M4 13h16M12 9v11M12 9c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1"/></svg><span><b>אריזת מתנה</b><small>קופסה וסרט סאטן</small></span></div>
     <div><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/></svg><span><b>החלפה קלה</b><small>עד 14 יום</small></span></div>
-    <div><svg viewBox="0 0 24 24"><path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18M9 3l3 18 3-18"/></svg><span><b>איכות מובטחת</b><small>היפואלרגני, עמיד למים</small></span></div>
+    <div><svg viewBox="0 0 24 24"><path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18M9 3l3 18 3-18"/></svg><span><b>ציפוי זהב 18K</b><small>היפואלרגני</small></span></div>
   </div>
+
+  <section class="leo" id="leopard">
+    <div class="leo-art" id="leoArt"></div>
+    <div class="leo-copy">
+      <p class="kicker">הקולקציה החתומה</p>
+      <h2>נמר משובץ<span>Le Léopard</span></h2>
+      <p>נמר זהוב שכל כתם בו הוא אבן, ועיניים באבני ירוק אמרלד. טבעת, צמיד, עגילים ותליון — לאישה שלא מתנצלת על הנוכחות שלה.</p>
+      <div class="leo-row" id="leoRow"></div>
+      <div class="cta"><button class="btn" id="leoShop">לגלות את הנמר</button></div>
+    </div>
+  </section>
 
   <section class="sec" id="shop">
     <div class="wrap">
       <div class="head">
-        <div><h2>הקולקציה</h2><p>פריטים נבחרים, בעבודת יד, לכל יום ולכל רגע.</p></div>
+        <div><p class="kicker">החנות</p><h2>הקולקציה</h2></div>
         <div class="tools">
           <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="חיפוש תכשיט" aria-label="חיפוש תכשיט"></label>
           <select id="sort" aria-label="מיון">
@@ -281,45 +314,46 @@ footer a:hover{color:var(--gold2)}
       </div>
       <div class="chips" id="chips" role="group" aria-label="קטגוריות"></div>
       <div class="grid" id="grid"></div>
-      <p class="note">המוצרים, המחירים והאיורים באתר הם דוגמה — אפשר להחליף אותם בתכשיטים ובתמונות האמיתיים.</p>
+      <p class="note">המוצרים, המחירים והאיורים באתר הם דוגמה — מחליפים אותם בתכשיטים ובצילומים האמיתיים.</p>
     </div>
   </section>
 
-  <section class="story" id="story">
+  <section class="sec" id="campaign" style="padding-top:0">
+    <div class="wrap">
+      <div class="head"><div><p class="kicker">הקמפיין</p><h2>עונדות ORVÈLE</h2></div><p style="max-width:360px">שכבות של זהב, נגיעות של רוז גולד ונמר אחד שמושך את כל המבטים.</p></div>
+      <div class="camp" id="camp"></div>
+    </div>
+  </section>
+
+  <section class="story" id="story" style="margin-top:60px">
     <div class="story-art" id="storyArt"></div>
     <div class="story-copy">
-      <p class="kicker">פחות, אבל נכון</p>
+      <p class="kicker">הסיפור שלנו</p>
       <h2>לא צריך הרבה.<span>רק את הנכון.</span></h2>
       <p>תכשיט טוב לא צריך לצעוק כדי שישימו לב אליו. הוא צריך להרגיש נכון, להשתלב בסגנון שלך ולהפוך לחלק מהסיפור האישי שלך. כל פריט ב־ORVÈLE מעוצב ונבחר בקפידה, בכמויות קטנות.</p>
       <div class="stats">
-        <div><b>14K</b><small>ציפוי זהב עבה</small></div>
+        <div><b>18K</b><small>ציפוי זהב עבה</small></div>
         <div><b>925</b><small>בסיס כסף סטרלינג</small></div>
-        <div><b>100%</b><small>עבודת יד</small></div>
+        <div><b>3</b><small>גוונים: זהב, רוז, לבן</small></div>
       </div>
     </div>
   </section>
 
-  <section class="sec" id="look">
-    <div class="wrap">
-      <div class="head"><div><h2>לוקבוק</h2><p>איך משלבים — שכבות, ניגודים ונגיעות של אור.</p></div></div>
-      <div class="look" id="lookGrid"></div>
-    </div>
-  </section>
-
-  <section class="sec" id="faq" style="padding-top:0">
+  <section class="sec" id="faq">
     <div class="wrap faq">
-      <div><h2 style="font-size:clamp(32px,3.6vw,46px)">שאלות נפוצות</h2><p style="color:var(--mut)">לא מצאת תשובה? כתבי לנו ונחזור אלייך באותו יום.</p></div>
+      <div><p class="kicker">יש שאלה?</p><h2 style="font-size:clamp(38px,4.2vw,56px)">שאלות נפוצות</h2><p style="color:var(--mut)">לא מצאת תשובה? כתבי לנו ונחזור אלייך באותו יום.</p></div>
       <div id="faqList"></div>
     </div>
   </section>
 
   <section class="sec news">
     <div class="wrap">
+      <p class="kicker">המועדון</p>
       <h2>להיות הראשונה לדעת</h2>
       <p>קולקציות חדשות, השקות מוגבלות והטבות למנויות בלבד — פעם בחודש, בלי הצפות.</p>
       <form class="nform" id="nform" novalidate>
         <input id="nmail" type="email" placeholder="כתובת אימייל" aria-label="כתובת אימייל" required>
-        <button class="btn" type="submit">הרשמה</button>
+        <button class="btn" type="submit">הצטרפות</button>
       </form>
       <div class="msg" id="nmsg" role="status"></div>
     </div>
@@ -329,8 +363,8 @@ footer a:hover{color:var(--gold2)}
 <footer>
   <div class="wrap">
     <div class="fgrid">
-      <div><div class="brand" style="text-align:start"><b>ORVÈLE</b><small>סטודיו לתכשיטים</small></div><p style="max-width:300px">תכשיטים עדינים בציפוי זהב, בעיצוב נקי ונצחי.</p></div>
-      <div><h4>חנות</h4><ul><li><a href="#shop" data-cat="שרשראות">שרשראות</a></li><li><a href="#shop" data-cat="טבעות">טבעות</a></li><li><a href="#shop" data-cat="עגילים">עגילים</a></li><li><a href="#shop" data-cat="צמידים">צמידים</a></li></ul></div>
+      <div><div class="brand" style="text-align:start"><b style="padding:0">ORVÈLE</b><small style="color:#c9b9ae">תכשיטי יוקרה</small></div><p style="max-width:300px">זהב, רוז גולד ואבנים נוצצות, בעיצוב נצחי.</p></div>
+      <div><h4>חנות</h4><ul><li><a href="#shop" data-cat="נמר">קולקציית הנמר</a></li><li><a href="#shop" data-cat="שרשראות">שרשראות</a></li><li><a href="#shop" data-cat="טבעות">טבעות</a></li><li><a href="#shop" data-cat="עגילים">עגילים</a></li><li><a href="#shop" data-cat="צמידים">צמידים</a></li></ul></div>
       <div><h4>מידע</h4><ul><li><a href="#faq">משלוחים והחזרות</a></li><li><a href="#faq">טיפול בתכשיטים</a></li><li><a href="#faq">מדריך מידות</a></li></ul></div>
       <div><h4>צרי קשר</h4><ul><li>וואטסאפ: יעודכן בקרוב</li><li>אינסטגרם: יעודכן בקרוב</li><li>א׳–ה׳ 10:00–18:00</li></ul></div>
     </div>
@@ -364,105 +398,213 @@ const $=s=>document.querySelector(s);
 const ILS=n=>new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS',maximumFractionDigits:0}).format(n);
 const FREE=299, SHIP=29;
 
-/* ---------- jewelry illustrations (SVG) ---------- */
+/* ---------- illustrations (SVG) ---------- */
 let gid=0;
-function art(kind,tone='gold',opts={}){
-  const id='g'+(++gid);
-  const metal={gold:['#fff3d1','#e6c37a','#a87b32','#5c3d12'],rose:['#ffe6dc','#e7a98f','#a8664f','#5a2e22'],white:['#ffffff','#dcdde0','#9a9da4','#4c4f55']}[tone];
-  const bg=opts.bg||'#0d0b09';
-  const defs=`<defs>
-   <radialGradient id="${id}b" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#2a221a"/><stop offset=".55" stop-color="${bg}"/><stop offset="1" stop-color="#030302"/></radialGradient>
-   <linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${metal[0]}"/><stop offset=".35" stop-color="${metal[1]}"/><stop offset=".7" stop-color="${metal[2]}"/><stop offset="1" stop-color="${metal[3]}"/></linearGradient>
-   <radialGradient id="${id}s" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="${opts.stone||'#e9f3ff'}"/><stop offset="1" stop-color="${opts.stone2||'#7f93ad'}"/></radialGradient>
-   <filter id="${id}f"><feGaussianBlur stdDeviation="6"/></filter>
+const METAL={gold:['#fff6dc','#ecc977','#b88a35','#6e4e1a'],rose:['#fff0ea','#f0b8a6','#c07a6c','#6e3a33'],white:['#ffffff','#e4e5e9','#a6a9b0','#5a5d63']};
+const BGS={gold:['#fbf3e6','#f0dfc6'],rose:['#fbeee9','#eccfc5'],white:['#f6f3ef','#e3dcd5']};
+function defs(id,tone,o={}){
+  const m=METAL[tone]||METAL.gold,b=o.bgc||BGS[tone]||BGS.gold;
+  return `<defs>
+   <radialGradient id="${id}b" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#fffdf9"/><stop offset=".55" stop-color="${b[0]}"/><stop offset="1" stop-color="${b[1]}"/></radialGradient>
+   <linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m[0]}"/><stop offset=".35" stop-color="${m[1]}"/><stop offset=".72" stop-color="${m[2]}"/><stop offset="1" stop-color="${m[3]}"/></linearGradient>
+   <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0ea"/><stop offset=".4" stop-color="#eeb4a2"/><stop offset="1" stop-color="#9c5a50"/></linearGradient>
+   <radialGradient id="${id}s" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${o.stone||'#eef6ff'}"/><stop offset="1" stop-color="${o.stone2||'#8fa3bf'}"/></radialGradient>
+   <radialGradient id="${id}e" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#b9f5cf"/><stop offset=".5" stop-color="#1f9a5a"/><stop offset="1" stop-color="#0b4a2b"/></radialGradient>
+   <radialGradient id="${id}o" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#8a7a70"/><stop offset=".5" stop-color="#2a201c"/><stop offset="1" stop-color="#0b0807"/></radialGradient>
+   <linearGradient id="${id}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dccd"/><stop offset="1" stop-color="#e6bba5"/></linearGradient>
+   <linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b4433"/><stop offset=".6" stop-color="#3b2219"/><stop offset="1" stop-color="#24140f"/></linearGradient>
+   <filter id="${id}f"><feGaussianBlur stdDeviation="7"/></filter>
   </defs><rect width="400" height="500" fill="url(#${id}b)"/>`;
-  const M=`url(#${id}m)`, S=`url(#${id}s)`;
-  const gem=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${S}" stroke="${M}" stroke-width="${r/3}"/><path d="M${x-r*.5} ${y-r*.2}l${r*.5} ${-r*.4} ${r*.5} ${r*.4}" stroke="#fff" stroke-opacity=".7" stroke-width="1" fill="none"/>`;
-  const spark=(x,y,s)=>`<path d="M${x} ${y-s}L${x+s*.18} ${y-s*.18}L${x+s} ${y}L${x+s*.18} ${y+s*.18}L${x} ${y+s}L${x-s*.18} ${y+s*.18}L${x-s} ${y}L${x-s*.18} ${y-s*.18}Z" fill="#fff" opacity=".85"/>`;
-  const shadow=(cx,cy,rx)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx*.12}" fill="#000" opacity=".6" filter="url(#${id}f)"/>`;
+}
+function kit(id){
+  const M=`url(#${id}m)`,S=`url(#${id}s)`;
+  return{M,S,R:`url(#${id}r)`,E:`url(#${id}e)`,O:`url(#${id}o)`,K:`url(#${id}k)`,H:`url(#${id}h)`,
+   gem:(x,y,r,f=S)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${M}" stroke-width="${Math.max(1,r/3)}"/><circle cx="${x-r*.35}" cy="${y-r*.35}" r="${r*.28}" fill="#fff" opacity=".85"/>`,
+   spark:(x,y,s)=>`<path d="M${x} ${y-s}L${x+s*.16} ${y-s*.16}L${x+s} ${y}L${x+s*.16} ${y+s*.16}L${x} ${y+s}L${x-s*.16} ${y+s*.16}L${x-s} ${y}L${x-s*.16} ${y-s*.16}Z" fill="#fff"/>`,
+   shadow:(cx,cy,rx)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx*.1}" fill="#7a5a40" opacity=".25" filter="url(#${id}f)"/>`};
+}
+
+/* jeweled leopard (side, walking) — drawn in a 400x260 box, placed with transform */
+function leopardBody(k,id){
+  const pts=[[140,112],[164,102],[190,108],[216,98],[242,106],[268,98],[294,108],[154,134],[180,128],[206,132],[232,126],[258,132],[284,128],[310,124],[196,154],[226,152],[256,154],[128,138]];
+  const spots=pts.map(([x,y],i)=>`<path d="M${x-6} ${y+2} a6 4.5 0 1 1 9 3" fill="none" stroke="${k.O}" stroke-width="2.6" stroke-linecap="round" transform="rotate(${i*37%60-30} ${x} ${y})"/><circle cx="${x}" cy="${y}" r="1.6" fill="${k.O}"/>`).join('');
+  let pav='';for(let i=0;i<14;i++)pav+=`<circle cx="${140+i*12}" cy="${164+Math.sin(i*.5)*2}" r="1.8" fill="#fff" opacity=".9"/>`;
+  const front=x=>`<path d="M${x} 146 C ${x+4} 180, ${x} 214, ${x-2} 234 C ${x-6} 244, ${x+20} 246, ${x+18} 236 C ${x+20} 210, ${x+24} 180, ${x+22} 146Z" fill="${k.M}"/>`;
+  const back=x=>`<path d="M${x-14} 128 C ${x+26} 136, ${x+24} 190, ${x+10} 234 C ${x+10} 246, ${x-14} 246, ${x-10} 236 C ${x-4} 206, ${x-16} 176, ${x-26} 150Z" fill="${k.M}"/>`;
+  return `<g>
+   <path d="M332 116 C 360 112, 376 140, 372 176 C 370 196, 382 210, 396 204" fill="none" stroke="${k.M}" stroke-width="10" stroke-linecap="round"/>
+   <path d="M332 116 C 360 112, 376 140, 372 176" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.6"/>
+   ${front(108)}${back(318)}
+   <path d="M92 118 C 106 94, 168 90, 222 94 C 272 88, 322 94, 336 118 C 346 142, 328 166, 298 170 C 250 176, 170 176, 130 170 C 104 166, 86 142, 92 118 Z" fill="${k.M}"/>
+   ${front(136)}${back(290)}
+   ${spots}${pav}
+   <path d="M108 104 C 80 88, 54 96, 42 110 C 32 124, 36 142, 52 148 C 70 154, 92 146, 112 130 Z" fill="${k.M}"/>
+   <path d="M64 96 L58 74 L80 90 Z" fill="${k.M}"/><path d="M86 92 L90 70 L102 92 Z" fill="${k.M}"/>
+   <path d="M40 122 L32 128 L42 132 Z" fill="${k.O}"/>
+   <path d="M54 114 Q 62 106 72 112 Q 62 118 54 114 Z" fill="${k.E}" stroke="${k.M}" stroke-width="1.2"/>
+   <circle cx="60" cy="112" r="1.4" fill="#fff"/>
+   <path d="M42 136 q8 4 14 0" stroke="${k.O}" stroke-width="1.6" fill="none"/>
+   <path d="M120 100 C 170 90, 250 90, 310 100" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+   ${k.spark(66,108,10)}${k.spark(318,110,14)}
+  </g>`;
+}
+/* jeweled leopard head (front) in a 200x200 box */
+function leopardHead(k){
+  const sp=[[64,70],[136,70],[52,98],[148,98],[78,52],[122,52],[100,46],[60,128],[140,128]];
+  return `<g>
+   <path d="M44 52 L38 18 L72 38 Z" fill="${k.M}"/><path d="M156 52 L162 18 L128 38 Z" fill="${k.M}"/>
+   <path d="M46 40 L44 28 L60 38Z" fill="${k.O}"/><path d="M154 40 L156 28 L140 38Z" fill="${k.O}"/>
+   <path d="M100 30 C 150 30, 176 64, 172 104 C 168 146, 136 176, 100 178 C 64 176, 32 146, 28 104 C 24 64, 50 30, 100 30 Z" fill="${k.M}"/>
+   ${sp.map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="7" ry="5.5" fill="none" stroke="${k.O}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="1.8" fill="${k.O}"/>`).join('')}
+   <path d="M60 92 Q 74 80 88 94 Q 74 102 60 92 Z" fill="${k.E}" stroke="${k.M}" stroke-width="2"/>
+   <path d="M140 92 Q 126 80 112 94 Q 126 102 140 92 Z" fill="${k.E}" stroke="${k.M}" stroke-width="2"/>
+   <path d="M74 88 v12 M126 88 v12" stroke="#0a2a18" stroke-width="2.5"/>
+   <ellipse cx="100" cy="138" rx="30" ry="24" fill="#fff" opacity=".28"/>
+   <path d="M88 120 L112 120 L100 134 Z" fill="${k.O}"/>
+   <path d="M100 134 v10 M100 144 q-10 8 -18 2 M100 144 q10 8 18 2" stroke="${k.O}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+   ${[[70,140],[66,150],[130,140],[134,150]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#fff"/>`).join('')}
+   <path d="M60 42 C 80 32, 120 32, 140 42" stroke="#fff" stroke-opacity=".6" stroke-width="2" fill="none"/>
+  </g>`;
+}
+
+function art(kind,tone='gold',o={}){
+  const id='g'+(++gid),k=kind,K=kit(id);
+  const {M,S,gem,spark,shadow}=K;
   let g='';
-  if(kind==='ring'){
-    g=shadow(200,388,120)+`<ellipse cx="200" cy="300" rx="112" ry="96" fill="none" stroke="${M}" stroke-width="20"/><ellipse cx="200" cy="300" rx="112" ry="96" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2" transform="translate(-4 -6)"/>`
-     +`<path d="M168 214l32-36 32 36-32 26z" fill="${S}" stroke="${M}" stroke-width="5"/><path d="M168 214h64M184 214l16-36 16 36M200 240v-26" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" fill="none"/>`
-     +spark(232,176,16)+spark(150,250,7);
-  }else if(kind==='stack'){
+  if(k==='ring'){
+    g=shadow(200,392,120)+`<ellipse cx="200" cy="300" rx="112" ry="96" fill="none" stroke="${M}" stroke-width="20"/><ellipse cx="196" cy="294" rx="112" ry="96" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>`
+     +`<path d="M164 216l36-40 36 40-36 30z" fill="${S}" stroke="${M}" stroke-width="5"/><path d="M164 216h72M182 216l18-40 18 40M200 246v-30" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" fill="none"/>`
+     +spark(238,176,18)+spark(146,250,8);
+  }else if(k==='stack'){
     g=shadow(200,400,130);
-    [[250,'gold'],[290,''],[330,'']].forEach(([y],i)=>{g+=`<ellipse cx="200" cy="${y}" rx="${120-i*6}" ry="${44-i*2}" fill="none" stroke="${M}" stroke-width="${i==1?14:9}"/>`});
-    for(let i=0;i<9;i++){const a=Math.PI*(1.05+i*.1);g+=gem(200+Math.cos(a)*120,250-Math.sin(a)*-44,6)}
-    g+=spark(300,220,14);
-  }else if(kind==='necklace'){
-    let d='M40 0 C 60 260, 340 260, 360 0';
-    g=`<path d="${d}" fill="none" stroke="${M}" stroke-width="3" stroke-dasharray="7 3"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1"/>`
-     +`<path d="M200 196v26" stroke="${M}" stroke-width="3"/>`+(opts.pendant==='heart'
-       ?`<path d="M200 300c-40-28-62-52-62-76a30 30 0 0 1 62-12 30 30 0 0 1 62 12c0 24-22 48-62 76z" fill="${M}"/><path d="M168 220a18 18 0 0 1 26-6" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none"/>`
-       :`<path d="M200 222l26 34-26 52-26-52z" fill="${S}" stroke="${M}" stroke-width="4"/><path d="M174 256h52M200 222v86" stroke="#fff" stroke-opacity=".5" stroke-width="1"/>`)
-     +spark(232,250,18)+spark(120,150,6)+spark(300,120,5);
-  }else if(kind==='layers'){
-    g=['M30 0 C 50 200, 350 200, 370 0','M20 0 C 40 300, 360 300, 380 0','M10 0 C 30 400, 370 400, 390 0'].map((d,i)=>`<path d="${d}" fill="none" stroke="${M}" stroke-width="${2+i}" ${i==1?'stroke-dasharray="10 4"':''}/>`).join('')
-     +gem(200,150,9)+`<circle cx="200" cy="312" r="20" fill="${M}"/><circle cx="200" cy="312" r="12" fill="none" stroke="#fff" stroke-opacity=".35"/>`+spark(240,140,16)+spark(150,300,6);
-  }else if(kind==='hoops'){
-    g=[130,270].map(x=>shadow(x,420,60)+`<path d="M${x} 110 a 70 120 0 1 0 1 0" fill="none" stroke="${M}" stroke-width="16" stroke-linecap="round"/><path d="M${x-58} 260 a 58 110 0 0 1 20 -110" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>`).join('')+spark(330,170,15)+spark(80,340,7);
-  }else if(kind==='drops'){
-    g=[140,260].map(x=>`<circle cx="${x}" cy="110" r="12" fill="${M}"/><path d="M${x} 122v60" stroke="${M}" stroke-width="3" stroke-dasharray="5 3"/>`+`<path d="M${x} 182c-28 40-34 64-34 82a34 34 0 0 0 68 0c0-18-6-42-34-82z" fill="${S}" stroke="${M}" stroke-width="5"/><path d="M${x-14} 250a16 16 0 0 1 10-16" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/>`).join('')+spark(300,210,16);
-  }else if(kind==='bracelet'){
+    [250,292,334].forEach((y,i)=>{g+=`<ellipse cx="200" cy="${y}" rx="${120-i*6}" ry="${44-i*2}" fill="none" stroke="${i==1?K.R:M}" stroke-width="${i==1?14:9}"/>`});
+    for(let i=0;i<9;i++){const a=Math.PI*(1.1+i*.1);g+=gem(200+Math.cos(a)*120,250+Math.sin(a)*-44,6)}
+    g+=spark(300,216,15);
+  }else if(k==='necklace'){
+    const d='M40 0 C 60 260, 340 260, 360 0';
+    g=`<path d="${d}" fill="none" stroke="${M}" stroke-width="3.2" stroke-dasharray="7 3"/><path d="M200 196v26" stroke="${M}" stroke-width="3"/>`+(o.pendant==='heart'
+       ?`<path d="M200 300c-40-28-62-52-62-76a30 30 0 0 1 62-12 30 30 0 0 1 62 12c0 24-22 48-62 76z" fill="${M}"/><path d="M166 220a18 18 0 0 1 26-6" stroke="#fff" stroke-opacity=".8" stroke-width="3" fill="none"/>`
+       :`<path d="M200 222l26 34-26 52-26-52z" fill="${S}" stroke="${M}" stroke-width="4"/><path d="M174 256h52M200 222v86" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>`)
+     +spark(234,248,20)+spark(120,150,7);
+  }else if(k==='layers'){
+    g=['M30 0 C 50 200, 350 200, 370 0','M20 0 C 40 300, 360 300, 380 0','M10 0 C 30 400, 370 400, 390 0'].map((d,i)=>`<path d="${d}" fill="none" stroke="${i==1?K.R:M}" stroke-width="${2+i}" ${i==1?'stroke-dasharray="10 4"':''}/>`).join('')
+     +gem(200,150,9)+`<circle cx="200" cy="312" r="20" fill="${M}"/><circle cx="200" cy="312" r="12" fill="none" stroke="#fff" stroke-opacity=".5"/>`+spark(240,140,16);
+  }else if(k==='hoops'){
+    g=[130,270].map(x=>shadow(x,420,60)+`<path d="M${x} 110 a 70 120 0 1 0 1 0" fill="none" stroke="${M}" stroke-width="16" stroke-linecap="round"/><path d="M${x-58} 260 a 58 110 0 0 1 20 -110" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>`).join('')+spark(330,170,16);
+  }else if(k==='drops'){
+    g=[140,260].map(x=>`<circle cx="${x}" cy="110" r="12" fill="${M}"/><path d="M${x} 122v60" stroke="${M}" stroke-width="3" stroke-dasharray="5 3"/><path d="M${x} 182c-28 40-34 64-34 82a34 34 0 0 0 68 0c0-18-6-42-34-82z" fill="${S}" stroke="${M}" stroke-width="5"/><path d="M${x-14} 250a16 16 0 0 1 10-16" stroke="#fff" stroke-width="3" fill="none"/>`).join('')+spark(300,210,16);
+  }else if(k==='bracelet'){
     g=shadow(200,420,140);
     for(let i=0;i<22;i++){const a=i/22*Math.PI*2,x=200+Math.cos(a)*130,y=280+Math.sin(a)*70;g+=`<ellipse cx="${x}" cy="${y}" rx="15" ry="9" fill="none" stroke="${M}" stroke-width="5" transform="rotate(${a*57.3+90} ${x} ${y})"/>`}
-    g+=spark(320,220,15)+spark(100,330,7);
-  }else if(kind==='tennis'){
+    g+=spark(320,220,15);
+  }else if(k==='tennis'){
     g=shadow(200,420,140)+`<ellipse cx="200" cy="280" rx="140" ry="76" fill="none" stroke="${M}" stroke-width="22"/>`;
     for(let i=0;i<26;i++){const a=i/26*Math.PI*2;g+=gem(200+Math.cos(a)*140,280+Math.sin(a)*76,8)}
-    g+=spark(330,200,18)+spark(80,240,8);
-  }else if(kind==='portrait'){
-    g=`<path d="M120 500 C 120 380, 150 330, 200 320 C 250 330, 280 380, 280 500Z" fill="#1d1813"/><path d="M175 330 v-60 h50 v60" fill="#2b231b"/><ellipse cx="200" cy="200" rx="64" ry="82" fill="#2b231b"/><path d="M136 200 C 120 90, 280 90, 264 200 C 290 240, 300 330, 260 360 C 266 300, 256 240, 250 200 Z" fill="#120f0c"/>`
-     +`<path d="M156 330 C 160 400, 240 400, 244 330" fill="none" stroke="${M}" stroke-width="2.5"/><path d="M150 320 C 150 430, 250 430, 250 320" fill="none" stroke="${M}" stroke-width="2" stroke-dasharray="6 3"/>`+gem(200,394,7)
-     +`<circle cx="140" cy="224" r="10" fill="none" stroke="${M}" stroke-width="3"/>`+spark(208,394,18)+spark(140,236,7);
-  }else if(kind==='hand'){
-    g=`<path d="M80 500 L130 330 C 120 280, 130 220, 150 200 L160 120 C 162 100, 186 100, 186 120 L182 200 L198 90 C 202 68, 228 70, 226 92 L214 200 L234 104 C 238 84, 262 88, 258 108 L240 210 L268 140 C 276 122, 298 130, 292 150 L262 250 C 250 300, 240 330, 230 360 L260 500Z" fill="#241d16"/>`
-     +`<path d="M128 342 C 160 360, 210 362, 236 350" fill="none" stroke="${M}" stroke-width="4" stroke-dasharray="6 3"/>`+gem(180,356,7)
-     +`<ellipse cx="206" cy="178" rx="15" ry="6" fill="none" stroke="${M}" stroke-width="5"/>`+gem(206,172,5)
-     +spark(184,356,16)+spark(250,170,9);
-  }
-  return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${opts.alt||''}">${defs}${g}</svg>`;
+    g+=spark(330,200,18);
+  }else if(k==='leo-ring'){
+    g=shadow(200,420,120)+`<ellipse cx="200" cy="330" rx="104" ry="70" fill="none" stroke="${M}" stroke-width="18"/><g transform="translate(110 150) scale(.9)">${leopardHead(K)}</g>`+spark(300,170,16);
+  }else if(k==='leo-pendant'){
+    g=`<path d="M40 0 C 60 200, 340 200, 360 0" fill="none" stroke="${M}" stroke-width="3" stroke-dasharray="7 3"/><path d="M200 150v24" stroke="${M}" stroke-width="3"/><g transform="translate(120 166) scale(.8)">${leopardHead(K)}</g>`+spark(276,200,16);
+  }else if(k==='leo-ear'){
+    g=[120,280].map(x=>`<circle cx="${x}" cy="130" r="10" fill="${M}"/><path d="M${x} 140v40" stroke="${M}" stroke-width="3"/><g transform="translate(${x-50} 180) scale(.5)">${leopardHead(K)}</g>`).join('')+spark(330,170,14);
+  }else if(k==='leo-cuff'){
+    g=shadow(200,430,150)+`<path d="M60 300 C 60 220, 340 220, 340 300" fill="none" stroke="${M}" stroke-width="34"/><path d="M70 290 C 76 236, 324 236, 330 290" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/><g transform="translate(20 130) scale(.9)">${leopardBody(K,id)}</g>`;
+  }else if(k==='leo-hero'){
+    g=`<circle cx="200" cy="250" r="150" fill="#fff" opacity=".35"/>`+shadow(200,372,170)+`<g transform="translate(0 120)">${leopardBody(K,id)}</g>`+spark(80,120,10)+spark(330,330,8);
+  }else if(k==='model'){g=model(K,o.pose||'profile',tone)}
+  return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${o.alt||''}">${defs(id,tone,o)}${g}</svg>`;
+}
+
+/* fashion-illustration models */
+function model(k,pose,tone){
+  const J=tone==='rose'?k.R:k.M;
+  if(pose==='profile') return `
+   <path d="M60 500 C 70 420, 120 380, 170 372 L 250 372 C 300 380, 350 420, 360 500 Z" fill="${k.K}"/>
+   <path d="M60 500 C 70 440, 110 400, 150 392 C 170 430, 250 430, 270 392 C 310 400, 350 440, 360 500Z" fill="#2a211d" opacity=".92"/>
+   <path d="M176 205 C 182 280, 178 340, 172 380 L 246 380 C 238 340, 232 290, 236 236 Z" fill="${k.K}"/>
+   <path d="M150 120 C 150 70, 190 44, 232 52 C 262 58, 280 86, 278 118 L 284 150 C 288 160, 282 164, 276 166 L 280 184 C 282 190, 276 194, 270 196 C 274 206, 270 214, 262 214 L 264 228 C 262 244, 240 252, 222 252 C 200 252, 180 242, 166 224 C 148 200, 148 160, 150 120 Z" fill="${k.K}"/>
+   <path d="M150 120 C 146 64, 196 32, 240 46 C 270 56, 284 82, 276 108 C 256 92, 236 92, 214 108 C 200 140, 198 180, 186 218 C 170 210, 152 176, 150 120 Z" fill="${k.H}"/>
+   <ellipse cx="150" cy="104" rx="44" ry="40" fill="${k.H}"/>
+   <path d="M236 132 C 246 128, 256 130, 262 136" stroke="#3b2219" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+   <path d="M244 146 C 250 150, 258 150, 262 146" stroke="#3b2219" stroke-width="2" fill="none" stroke-linecap="round"/>
+   <path d="M246 148 l-4 6 M252 150 l-2 7 M258 149 l0 6" stroke="#3b2219" stroke-width="1.2"/>
+   <path d="M262 214 C 254 212, 250 208, 252 204 C 258 206, 264 206, 270 204" fill="#c97b74"/>
+   <ellipse cx="236" cy="178" rx="14" ry="9" fill="#efa79a" opacity=".45"/>
+   <circle cx="200" cy="186" r="5" fill="${J}"/><path d="M200 191v26" stroke="${J}" stroke-width="2"/>
+   <g transform="translate(184 212) scale(.16)">${leopardHead(k)}</g>
+   <path d="M168 300 C 180 350, 240 350, 244 300" fill="none" stroke="${J}" stroke-width="2.4"/>
+   <path d="M164 310 C 176 380, 248 380, 250 310" fill="none" stroke="${k.R}" stroke-width="2" stroke-dasharray="6 3"/>
+   ${k.gem(206,345,6)}${k.spark(214,340,16)}${k.spark(212,222,12)}`;
+  if(pose==='back') return `
+   <path d="M40 500 C 50 400, 110 360, 160 350 L 240 350 C 290 360, 350 400, 360 500 Z" fill="${k.K}"/>
+   <path d="M200 380 C 198 420, 200 460, 200 500" stroke="#d9a891" stroke-width="2" fill="none" opacity=".6"/>
+   <path d="M168 240 C 170 290, 166 330, 160 356 L 240 356 C 234 330, 230 290, 232 240 Z" fill="${k.K}"/>
+   <ellipse cx="200" cy="170" rx="70" ry="84" fill="${k.H}"/>
+   <circle cx="200" cy="92" r="42" fill="${k.H}"/>
+   <path d="M170 92 C 186 70, 214 70, 230 92" stroke="#7a5040" stroke-width="2" fill="none"/>
+   <path d="M134 190 C 150 236, 250 236, 266 190" fill="${k.H}"/>
+   <path d="M150 360 C 170 300, 230 300, 250 360" fill="none" stroke="${J}" stroke-width="2.4"/>
+   <path d="M200 312 C 199 360, 200 400, 200 430" stroke="${J}" stroke-width="2.4" stroke-dasharray="5 3"/>
+   ${k.gem(200,438,9)}${k.spark(210,432,18)}
+   <circle cx="134" cy="196" r="4" fill="${J}"/><path d="M134 200 v18" stroke="${J}" stroke-width="2"/>${k.gem(134,224,6)}
+   <path d="M40 500 L40 470 C 60 440, 80 430, 90 440 L 96 500 Z" fill="#2a211d" opacity=".9"/><path d="M360 500 L360 470 C 340 440, 320 430, 310 440 L 304 500 Z" fill="#2a211d" opacity=".9"/>`;
+  /* hands */
+  return `
+   <path d="M120 500 L150 360 C 140 320, 140 260, 160 230 L168 130 C 170 108, 196 108, 196 130 L192 220 L208 100 C 212 76, 240 78, 238 102 L226 220 L248 116 C 252 94, 278 98, 274 120 L254 230 L284 160 C 292 140, 316 150, 308 172 L276 270 C 262 320, 250 350, 242 380 L262 500Z" fill="${k.K}"/>
+   <path d="M168 130 C 170 116, 194 116, 194 130" fill="#f2b9b0"/><path d="M210 102 C 212 88, 236 90, 236 104" fill="#f2b9b0"/><path d="M250 118 C 252 104, 274 108, 272 122" fill="#f2b9b0"/>
+   <path d="M148 366 C 180 386, 230 390, 248 378" fill="none" stroke="${J}" stroke-width="5"/>
+   <path d="M150 384 C 180 404, 232 406, 250 396" fill="none" stroke="${k.M}" stroke-width="3" stroke-dasharray="6 3"/>
+   ${[0,1,2,3,4].map(i=>k.gem(168+i*18,377+Math.sin(i*.7)*3,4)).join('')}
+   <ellipse cx="216" cy="190" rx="16" ry="6" fill="none" stroke="${J}" stroke-width="5"/>
+   <g transform="translate(203 166) scale(.13)">${leopardHead(k)}</g>
+   <ellipse cx="258" cy="200" rx="14" ry="5" fill="none" stroke="${k.R}" stroke-width="4"/>${k.gem(258,195,4)}
+   ${k.spark(232,174,16)}${k.spark(200,372,12)}`;
 }
 
 /* ---------- catalog (sample) ---------- */
-const CATS=['הכול','שרשראות','טבעות','עגילים','צמידים'];
+const CATS=['הכול','נמר','שרשראות','טבעות','עגילים','צמידים'];
 const P=[
+ {id:13,n:'טבעת ראש נמר',c:'נמר',p:349,o:0,k:'leo-ring',t:'gold',tag:'קולקציה חתומה',isNew:1,d:'ראש נמר בציפוי זהב עם כתמי אוניקס שחורים ועיני אבן אמרלד ירוקות. פריט שמדבר בשם עצמו.',sz:['6','7','8','9'],sku:'OR-L01'},
+ {id:14,n:'תליון נמר משובץ',c:'נמר',p:389,o:0,k:'leo-pendant',t:'gold',tag:'חדש',isNew:1,d:'תליון ראש נמר על שרשרת זהב עדינה. עיני אמרלד וכתמים בשיבוץ ידני.',sz:['42 ס״מ','45 ס״מ'],sku:'OR-L02'},
+ {id:15,n:'צמיד קשיח נמר',c:'נמר',p:590,o:690,k:'leo-cuff',t:'gold',tag:'מהדורה מוגבלת',isNew:0,d:'צמיד קשיח רחב שעליו נמר מהלך, משובץ זירקונים וכתמי אוניקס. הפריט הכי נחשק שלנו.',sz:['S','M'],sku:'OR-L03'},
+ {id:16,n:'עגילי נמר רוז גולד',c:'נמר',p:329,o:0,k:'leo-ear',t:'rose',tag:'חדש',isNew:1,d:'עגילים תלויים עם ראש נמר קטן בגימור רוז גולד חם ומחמיא.',sz:['מידה אחת'],sku:'OR-L04'},
  {id:1,n:'שרשרת תליון טיפת אור',c:'שרשראות',p:189,o:229,k:'necklace',t:'gold',tag:'רב מכר',isNew:0,d:'תליון זירקון בחיתוך טיפה על שרשרת דקיקה. נוצץ באור יום, מרשים בערב.',sz:['40 ס״מ','45 ס״מ'],sku:'OR-N01'},
+ {id:5,n:'שרשרת לב רוז גולד',c:'שרשראות',p:169,o:0,k:'necklace',t:'rose',tag:'',isNew:1,pend:'heart',d:'תליון לב מלא בגימור רוז גולד. מתנה מושלמת לרגע מיוחד.',sz:['42 ס״מ','45 ס״מ'],sku:'OR-N02'},
  {id:2,n:'טבעת סוליטר קלאסית',c:'טבעות',p:159,o:0,k:'ring',t:'gold',tag:'',isNew:0,d:'אבן מרכזית בשיבוץ ארבע שיניים על חישוק עדין. הקלאסיקה שלא יוצאת מהאופנה.',sz:['6','7','8','9'],sku:'OR-R01'},
- {id:3,n:'עגילי חישוק זהב',c:'עגילים',p:139,o:169,k:'hoops',t:'gold',tag:'מחיר מיוחד',isNew:0,d:'חישוקים בינוניים ועבים, קלים במיוחד לענידה יומיומית.',sz:['M','L'],sku:'OR-E01'},
- {id:4,n:'צמיד טניס זירקון',c:'צמידים',p:249,o:0,k:'tennis',t:'white',tag:'חדש',isNew:1,d:'שורת אבני זירקון רצופה בסגירה בטוחה. נגיעה של זוהר לכל מראה.',sz:['16 ס״מ','18 ס״מ'],sku:'OR-B01'},
- {id:5,n:'שרשרת לב זהב ורוד',c:'שרשראות',p:169,o:0,k:'necklace',t:'rose',tag:'חדש',isNew:1,pend:'heart',d:'תליון לב מלא בגימור זהב ורוד. מתנה מושלמת לרגע מיוחד.',sz:['42 ס״מ','45 ס״מ'],sku:'OR-N02'},
- {id:6,n:'סט טבעות שכבות',c:'טבעות',p:199,o:249,k:'stack',t:'gold',tag:'',isNew:0,d:'שלוש טבעות דקות לענידה יחד או בנפרד — חלקה, משובצת ומרוקעת.',sz:['6','7','8'],sku:'OR-R02'},
+ {id:6,n:'סט טבעות זהב ורוז',c:'טבעות',p:199,o:249,k:'stack',t:'gold',tag:'מחיר מיוחד',isNew:0,d:'שלוש טבעות דקות — זהב, רוז גולד ומשובצת — לענידה יחד או בנפרד.',sz:['6','7','8'],sku:'OR-R02'},
+ {id:3,n:'עגילי חישוק זהב',c:'עגילים',p:139,o:169,k:'hoops',t:'gold',tag:'',isNew:0,d:'חישוקים בינוניים ועבים, קלים במיוחד לענידה יומיומית.',sz:['M','L'],sku:'OR-E01'},
+ {id:11,n:'עגילי חישוק רוז גולד',c:'עגילים',p:139,o:0,k:'hoops',t:'rose',tag:'',isNew:0,d:'החישוק האהוב שלנו בגוון ורוד חם ומחמיא.',sz:['M','L'],sku:'OR-E03'},
  {id:7,n:'עגילי טיפה נוצצים',c:'עגילים',p:149,o:0,k:'drops',t:'gold',tag:'',isNew:1,d:'טיפות זירקון תלויות על שרשרת קצרה. תנועה עדינה ונצנוץ בכל צעד.',sz:['מידה אחת'],sku:'OR-E02'},
+ {id:4,n:'צמיד טניס זירקון',c:'צמידים',p:249,o:0,k:'tennis',t:'white',tag:'',isNew:1,d:'שורת אבני זירקון רצופה בסגירה בטוחה. נגיעה של זוהר לכל מראה.',sz:['16 ס״מ','18 ס״מ'],sku:'OR-B01'},
+ {id:12,n:'צמיד טניס רוז גולד',c:'צמידים',p:269,o:319,k:'tennis',t:'rose',tag:'',isNew:0,stone:'#fff4f0',stone2:'#d39a8e',d:'צמיד טניס בגימור רוז גולד עם אבנים בגוון ורוד עדין.',sz:['16 ס״מ','18 ס״מ'],sku:'OR-B03'},
  {id:8,n:'צמיד חוליות עדין',c:'צמידים',p:129,o:0,k:'bracelet',t:'gold',tag:'',isNew:0,d:'חוליות אובליות מלוטשות. נהדר לבד או בשכבות עם צמיד הטניס.',sz:['17 ס״מ','19 ס״מ'],sku:'OR-B02'},
- {id:9,n:'שרשרת שכבות מטבע',c:'שרשראות',p:219,o:0,k:'layers',t:'gold',tag:'',isNew:1,d:'שלוש שרשראות באורכים שונים עם תליון מטבע ואבן קטנה. מראה עשיר במהלך אחד.',sz:['מידה אחת'],sku:'OR-N03'},
- {id:10,n:'טבעת סוליטר כסופה',c:'טבעות',p:159,o:0,k:'ring',t:'white',tag:'',isNew:0,stone:'#f4f7ff',d:'אותה קלאסיקה בגימור רודיום לבן, לאוהבות הגוון הקריר.',sz:['6','7','8','9'],sku:'OR-R03'},
- {id:11,n:'עגילי חישוק זהב ורוד',c:'עגילים',p:139,o:0,k:'hoops',t:'rose',tag:'',isNew:0,d:'החישוק האהוב שלנו בגוון ורוד חם ומחמיא.',sz:['M','L'],sku:'OR-E03'},
- {id:12,n:'צמיד טניס זהב',c:'צמידים',p:269,o:319,k:'tennis',t:'gold',tag:'מהדורה מוגבלת',isNew:0,stone:'#fff7e0',stone2:'#b89a5e',d:'צמיד טניס על בסיס זהוב עם אבנים בגוון שמפניה.',sz:['16 ס״מ','18 ס״מ'],sku:'OR-B03'},
+ {id:9,n:'שרשרת שכבות מטבע',c:'שרשראות',p:219,o:0,k:'layers',t:'gold',tag:'',isNew:1,d:'שלוש שרשראות באורכים שונים בזהב ורוז גולד, עם תליון מטבע ואבן קטנה.',sz:['מידה אחת'],sku:'OR-N03'},
+ {id:10,n:'טבעת סוליטר רוז גולד',c:'טבעות',p:169,o:0,k:'ring',t:'rose',tag:'',isNew:0,stone:'#fff4f0',stone2:'#d39a8e',d:'הקלאסיקה שלנו בגימור רוז גולד עם אבן בגוון ורוד עדין.',sz:['6','7','8','9'],sku:'OR-R03'},
 ];
 const pic=(x,extra={})=>art(x.k,x.t,{pendant:x.pend,stone:x.stone,stone2:x.stone2,alt:x.n,...extra});
 
 /* ---------- state ---------- */
 let cat='הכול',sort='feat',query='',cart=[];
-try{cart=JSON.parse(localStorage.getItem('orvele-cart')||'[]')}catch(e){cart=[]}
+try{cart=JSON.parse(localStorage.getItem('orvele-cart')||'[]').filter(i=>P.some(p=>p.id===i.id))}catch(e){cart=[]}
 const save=()=>{try{localStorage.setItem('orvele-cart',JSON.stringify(cart))}catch(e){}};
 
 /* ---------- static art ---------- */
-$('#heroArt').insertAdjacentHTML('afterbegin',art('necklace','gold',{alt:'שרשרת זהב עם תליון יהלום'}));
-$('#storyArt').innerHTML=art('portrait','gold',{alt:'דמות עונדת שרשראות זהב ועגיל'});
-$('#lookGrid').innerHTML=[
- ['hand','gold','שכבות על היד','צמיד וטבעת בשילוב'],
- ['layers','gold','שכבות בצוואר','שלוש שרשראות, מראה אחד'],
- ['drops','gold','ערב חגיגי','עגילי טיפה נוצצים'],
- ['stack','rose','זהב ורוד','סט טבעות לכל יום'],
- ['tennis','white','קריר ונקי','צמיד טניס כסוף'],
-].map(([k,t,a,b])=>`<figure>${art(k,t,{alt:a})}<figcaption><small>${b}</small>${a}</figcaption></figure>`).join('');
+$('#heroArt').insertAdjacentHTML('afterbegin',art('model','gold',{pose:'profile',alt:'איור דוגמנית בפרופיל עונדת תליון נמר ושרשראות זהב',bgc:['#f8e8de','#e9c8b9']}));
+$('#leoArt').innerHTML=art('leo-hero','gold',{alt:'נמר מוזהב משובץ אבנים עם עיני אמרלד',bgc:['#f6ebe1','#e8cfbf']});
+$('#leoRow').innerHTML=P.filter(p=>p.c==='נמר').map(p=>`<button data-open="${p.id}" aria-label="${p.n}">${pic(p)}</button>`).join('');
+$('#storyArt').innerHTML=art('model','rose',{pose:'back',alt:'איור דוגמנית מגב עונדת שרשרת זהב ורוד ארוכה'});
+$('#camp').innerHTML=[
+ ['profile','gold','הנמר בצוואר','תליון נמר ושכבות זהב'],
+ ['hands','rose','שכבות על היד','טבעת נמר וצמיד טניס'],
+ ['back','gold','ערב חגיגי','שרשרת גב משובצת'],
+].map(([pose,t,a,b])=>`<figure>${art('model',t,{pose,alt:a,bgc:t==='rose'?['#f8e3dc','#e8c0b3']:['#f7eadb','#e6cdb0']})}<figcaption><small>${b}</small>${a}</figcaption></figure>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openProduct(+b.dataset.open)});
+$('#leoShop').addEventListener('click',()=>{cat='נמר';renderChips();renderGrid();$('#shop').scrollIntoView()});
 
 $('#faqList').innerHTML=[
- ['ממה עשויים התכשיטים?','בסיס כסף סטרלינג 925 או פלדת אל־חלד כירורגית, עם ציפוי זהב 14K עבה. היפואלרגניים ומתאימים גם לעור רגיש.'],
- ['האם אפשר להתקלח איתם?','התכשיטים עמידים למים ולזיעה. כדי לשמור על הברק לאורך זמן, מומלץ להסיר לפני ים, בריכה ובשמים.'],
- ['כמה זמן לוקח משלוח?','משלוח עד הבית 2–4 ימי עסקים. משלוח חינם בהזמנה מעל ₪299. כל הזמנה נשלחת באריזת מתנה.'],
+ ['ממה עשויים התכשיטים?','בסיס כסף סטרלינג 925 עם ציפוי זהב 18K עבה, בגוונים זהב צהוב, רוז גולד ולבן. היפואלרגניים ומתאימים גם לעור רגיש.'],
+ ['ממה עשויות האבנים בקולקציית הנמר?','הכתמים באבני אוניקס שחורות, העיניים באבני ירוק אמרלד, והגוף משובץ זירקונים מלוטשים.'],
+ ['כמה זמן לוקח משלוח?','משלוח עד הבית 2–4 ימי עסקים. משלוח חינם בהזמנה מעל ₪299. כל הזמנה נשלחת בקופסת מתנה.'],
  ['איך יודעים מה מידת הטבעת?','מודדים היקף אצבע בחוט ומשווים לטבלה: 6 ≈ 52 מ״מ, 7 ≈ 54 מ״מ, 8 ≈ 57 מ״מ, 9 ≈ 59 מ״מ. בספק — בחרי את הגדולה.'],
  ['מה מדיניות ההחזרות?','החלפה או החזרה תוך 14 יום מקבלת המשלוח, כשהפריט באריזתו המקורית ולא נענד. עגילים לא ניתנים להחזרה מטעמי היגיינה.'],
 ].map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('');
@@ -521,7 +663,7 @@ function openProduct(id){
     <span class="kicker" style="margin:0">${x.c}</span><h2>${x.n}</h2>
     <div class="price" style="font-size:22px">${ILS(x.p)}${x.o?`<s>${ILS(x.o)}</s>`:''}</div>
     <p>${x.d}</p>
-    <dl class="spec"><dt>חומר</dt><dd>ציפוי זהב 14K${x.t==='white'?' / רודיום':x.t==='rose'?' ורוד':''}</dd><dt>אבנים</dt><dd>זירקון מלוטש</dd><dt>מק״ט</dt><dd>${x.sku}</dd><dt>מלאי</dt><dd>במלאי · נשלח תוך יום עסקים</dd></dl>
+    <dl class="spec"><dt>חומר</dt><dd>${x.t==='white'?'ציפוי רודיום לבן':x.t==='rose'?'ציפוי רוז גולד 18K':'ציפוי זהב 18K'}</dd><dt>אבנים</dt><dd>${x.c==='נמר'?'אוניקס, אמרלד וזירקון':'זירקון מלוטש'}</dd><dt>מק״ט</dt><dd>${x.sku}</dd><dt>מלאי</dt><dd>במלאי · נשלח תוך יום עסקים</dd></dl>
     <div style="font-size:14px;color:var(--mut)">מידה</div>
     <div class="opts" id="sz">${x.sz.map((s,i)=>`<button class="opt${i?'':' on'}" data-s="${s}">${s}</button>`).join('')}</div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
