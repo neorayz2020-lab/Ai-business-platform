@@ -222,7 +222,39 @@
       // 2. Store details (name/description only; currency, shipping and status stay as the owner set them).
       s = step('שומר את פרטי החנות…');
       const description = clean(site.subheadline || site.aboutText || brief, 2000);
-      await auth().updateEcommerceStore({ name: clean(name || site.name || 'החנות שלי', 160), description, category: storeType });
+      const storeName = clean(name || site.name || 'החנות שלי', 160);
+      // Jewelry stores start with the ORVÈLE-inspired luxury editorial system unless the owner already chose a style.
+      // Existing owner customizations are preserved; these are defaults only for blank fields.
+      let storeTheme = {}, storeContent = {};
+      try {
+        const existingStore = await auth().getOrCreateEcommerceStore?.();
+        storeTheme = existingStore?.theme && typeof existingStore.theme === 'object' ? { ...existingStore.theme } : {};
+        storeContent = existingStore?.content && typeof existingStore.content === 'object' ? { ...existingStore.content } : {};
+      } catch (_) { /* store defaults are optional */ }
+      if (storeType === 'jewelry') {
+        const themeDefaults = {
+          style: 'luxury', mode: 'dark', bg: '#090908', surface: '#12120f',
+          text: '#f4f0e7', accent: '#c8a96b', font: 'serif',
+          logo_text: storeName, logo_sub: 'JEWELRY STUDIO',
+          announcement: 'משלוח חינם בקנייה מעל ₪249',
+          hero_title: 'עדינות שנראית. נוכחות שנשארת.',
+          hero_subtitle: description || 'תכשיטים שנבחרו בקפידה, לכל יום ולכל רגע.',
+          hero_cta: 'לגלות את הקולקציה'
+        };
+        for (const [key, value] of Object.entries(themeDefaults)) {
+          if (!String(storeTheme[key] ?? '').trim()) storeTheme[key] = value;
+        }
+        if (!String(storeContent.story_title ?? '').trim()) storeContent.story_title = 'פרטים קטנים. נוכחות גדולה.';
+        if (!String(storeContent.story_text ?? '').trim()) storeContent.story_text = 'קולקציה מוקפדת של תכשיטים שנועדו להשתלב בסגנון האישי שלך — ביום יום וברגעים המיוחדים.';
+        if (!Array.isArray(storeContent.why_us) || !storeContent.why_us.length) storeContent.why_us = ['קולקציה שנבחרה בקפידה', 'אריזה מוקפדת', 'שירות אישי', 'משלוחים לכל הארץ'];
+        if (!String(storeContent.news_title ?? '').trim()) storeContent.news_title = 'להישאר בעניינים.';
+        if (!String(storeContent.news_text ?? '').trim()) storeContent.news_text = 'קולקציות חדשות, פריטים נבחרים והטבות מיוחדות.';
+      }
+      await auth().updateEcommerceStore({
+        name: storeName, description, category: storeType,
+        ...(Object.keys(storeTheme).length ? { theme: storeTheme } : {}),
+        ...(Object.keys(storeContent).length ? { content: storeContent } : {})
+      });
       s.done('פרטי החנות נשמרו · סוג החנות: ' + ($('storeAiType').querySelector('option[value="' + storeType + '"]')?.textContent || storeType));
 
       // 3. Products, each with an optional AI photo. One failure never stops the rest.
