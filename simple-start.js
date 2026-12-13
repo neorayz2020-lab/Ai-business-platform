@@ -30,6 +30,31 @@
   document.querySelectorAll('.sx-chip').forEach(b => b.addEventListener('click', () => { text.value = b.dataset.text || ''; text.focus(); }));
   document.getElementById('sxAsk')?.addEventListener('click', () => document.getElementById('nb-help-launcher')?.click());
 
+  // Pointer parallax is decorative, disabled for touch and reduced-motion preferences.
+  const spatial = document.querySelector('.nb-spatial');
+  if (spatial && window.matchMedia?.('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+    let frame = 0;
+    const reset = () => {
+      cancelAnimationFrame(frame);
+      spatial.style.removeProperty('--spatial-x');
+      spatial.style.removeProperty('--spatial-y');
+    };
+    spatial.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse') return;
+      const rect = spatial.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const clamp = value => Math.max(-.5, Math.min(.5, value));
+      const x = clamp((event.clientX - rect.left) / rect.width - .5);
+      const y = clamp((event.clientY - rect.top) / rect.height - .5);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        spatial.style.setProperty('--spatial-x', (x * 18).toFixed(2) + 'deg');
+        spatial.style.setProperty('--spatial-y', (y * -16).toFixed(2) + 'deg');
+      });
+    }, { passive: true });
+    spatial.addEventListener('pointerleave', reset);
+  }
+
   // My work: published sites of the signed-in user.
   const sec = document.getElementById('myWork'), list = document.getElementById('myWorkList');
   async function loadWork() {
