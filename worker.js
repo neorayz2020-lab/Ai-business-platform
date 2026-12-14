@@ -146,8 +146,13 @@ async function shopPage(request, env, url, slug, productId, pageKey = '') {
     res = await env.ASSETS.fetch(new Request(new URL(res.headers.get('location'), url), { method: 'GET' }));
   if (!res.ok) return page(502, 'החנות לא זמינה כרגע');
   let html = await res.text();
-  // Facts for the meta tags come from the published store only; any failure just serves the page without them.
+  // An empty successful lookup means there is no public store. A failed lookup
+  // does not: keep the storefront available for its own retry in that case.
   const stores = await rest('ecommerce_stores?select=id,name,description,currency,slug&status=eq.published&limit=1&slug=eq.' + slug);
+  if (Array.isArray(stores) && stores.length === 0) {
+    const missing = page(404, 'החנות לא נמצאה');
+    return request.method === 'HEAD' ? new Response(null, { status: missing.status, headers: missing.headers }) : missing;
+  }
   const store = Array.isArray(stores) && stores[0];
   let head = '<base href="/">';
   if (store) {
