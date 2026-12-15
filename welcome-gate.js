@@ -78,16 +78,30 @@
     el('label', { for: 'gateCode', text: 'קוד אימות' }), code,
     el('label', { for: 'gateNewPassword', text: 'סיסמה חדשה' }), newPass,
     el('button', { class: 'primary', type: 'button', onclick: () => resetWithCode(), text: 'שמירת הסיסמה החדשה' }));
+  const forgotButton = el('button', { class: 'gate-link', type: 'button', onclick: forgot, text: 'שכחתי סיסמה' });
   async function forgot() {
+    if (forgotButton.disabled) return;
     const e = email.value.trim();
-    if (!e) { say('כתוב קודם את המייל ואז לחץ "שכחתי סיסמה".', 'error'); return; }
+    if (!e || email.validity.typeMismatch) { say('הזן כתובת מייל תקינה כדי לאפס את הסיסמה.', 'error'); email.focus(); return; }
     const c = window.NovaBuildAuth?.getClient?.();
     if (!c) { say('שירות החשבונות עוד נטען. נסה שוב בעוד רגע.', 'error'); return; }
+    forgotButton.disabled = true;
     say('שולח קוד למייל…');
-    const { error } = await c.auth.resetPasswordForEmail(e, { redirectTo: window.location.origin });
-    if (error) { say(error.message || 'לא הצלחנו לשלוח קוד. נסה שוב בעוד דקה.', 'error'); return; }
-    resetBox.hidden = false; code.focus();
-    say('שלחנו מייל ל-' + e + '. אם יש בו קוד, הקלד אותו כאן ובחר סיסמה חדשה; אם יש בו קישור, לחץ עליו ותבחר סיסמה חדשה באפליקציה (בדוק גם בספאם).');
+    try {
+      const { error } = await c.auth.resetPasswordForEmail(e, { redirectTo: window.location.origin });
+      if (error) {
+        say(/rate limit|too many/i.test(error.message || '')
+          ? 'נשלחו יותר מדי בקשות. נסה שוב מאוחר יותר.'
+          : 'לא הצלחנו לשלוח קוד. נסה שוב בעוד דקה.', 'error');
+        return;
+      }
+      resetBox.hidden = false; code.focus();
+      say('שלחנו מייל ל-' + e + '. אם יש בו קוד, הקלד אותו כאן ובחר סיסמה חדשה; אם יש בו קישור, לחץ עליו ותבחר סיסמה חדשה באפליקציה (בדוק גם בספאם).');
+    } catch (_) {
+      say('לא הצלחנו לשלוח קוד. בדוק את החיבור לאינטרנט ונסה שוב.', 'error');
+    } finally {
+      forgotButton.disabled = false;
+    }
   }
   async function resetWithCode() {
     const e = email.value.trim(), token = code.value.replace(/\s/g, ''), p = newPass.value;
@@ -146,7 +160,7 @@
       el('div', { class: 'gate-actions' },
         el('button', { class: 'primary', type: 'submit', text: 'התחברות' }),
         el('button', { class: 'secondary', type: 'button', onclick: () => submit('signup'), text: 'יצירת חשבון' })),
-      el('button', { class: 'gate-link', type: 'button', onclick: forgot, text: 'שכחתי סיסמה' }), resetBox, msg,
+      forgotButton, resetBox, msg,
       el('p', { class: 'gate-legal' }, 'ביצירת חשבון אתה מסכים ל', el('a', { href: '/terms.html', target: '_blank', rel: 'noopener', text: 'תנאי השימוש' }), ' ול', el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '. ', el('a', { href: '/data-deletion.html', target: '_blank', rel: 'noopener', text: 'מחיקת נתונים' }), ' · ', el('a', { href: '/accessibility.html', target: '_blank', rel: 'noopener', text: 'הצהרת נגישות' })),
       // Small language switch so a visitor can sign in in English; the full setting lives in Account → App settings.
       el('div', { class: 'gate-lang' },
