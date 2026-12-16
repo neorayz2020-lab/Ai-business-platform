@@ -39,6 +39,7 @@
     const rules = [
       [/Insufficient stock/i, name ? 'אין מספיק מלאי מהמוצר „' + name + '”. עדכן את הכמות ונסה שוב.' : 'אין מספיק מלאי מאחד המוצרים.'],
       [/valid option|Invalid option/i, name ? 'בחר אפשרות (מידה/צבע) עבור „' + name + '”.' : 'בחר אפשרות לכל מוצר בסל.'],
+      [/too many orders/i, 'יש כרגע יותר מדי הזמנות. נסה שוב בעוד כמה דקות.'],
       [/price is not set/i, 'אחד המוצרים בסל עדיין ללא מחיר ולכן אי אפשר להזמין אותו. פנה לבעל החנות.'],
       [/Product unavailable|Invalid product/i, 'אחד המוצרים בסל כבר לא זמין. רענן את הדף ונסה שוב.'],
       [/not published|Store not found/i, 'החנות אינה זמינה כרגע להזמנות.'],
