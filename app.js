@@ -454,11 +454,13 @@ liveEditIds.forEach(id => {
 $('#makeAIWebsite').addEventListener('click', async () => {
   const status = $('#aiWebsiteStatus');
   const button = $('#makeAIWebsite');
+  if (button.disabled) return;
   const brief = $('#siteBrief').value.trim();
   if (!brief && !$('#siteName').value.trim()) { status.textContent = 'כתבו כמה מילים על העסק (שם או תחום) ולחצו שוב.'; $('#siteBrief').focus(); return; }
   button.disabled = true;
   startNewProject(); // A new AI build should never overwrite the saved project that was open.
   status.textContent = 'ה-AI כותב ומעצב את האתר שלך…';
+  let previewReady = false;
   try {
     const website = await generateWebsiteCopyWithAI({
       businessName: $('#siteName').value.trim() || 'Your Business',
@@ -493,6 +495,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
     $('#contactHeadline').value = website.contactHeading || '';
     $('#contactText').value = website.contactText || '';
     generateWebsite(true);
+    previewReady = true;
     if (storeSync) {
       const storeNote = document.createElement('p');
       storeNote.className = 'fine-print';
@@ -509,7 +512,10 @@ $('#makeAIWebsite').addEventListener('click', async () => {
     addSiteImages(website, status);
   } catch (error) {
     status.textContent = error?.message || 'AI generation failed. Please try again.';
-  } finally { button.disabled = false; }
+  } finally {
+    button.disabled = false;
+    button.dispatchEvent(new CustomEvent('novabuild:build-finished', { detail: { previewReady } }));
+  }
 });
 
 // Original photographs for the AI website (hero / about / ambience). Runs after the copy so the owner sees the
@@ -583,7 +589,7 @@ async function addSiteImages(website, status) {
 }
 $('#makeBrief').addEventListener('click', () => {
   if (!($('#siteBrief').value.trim() || $('#siteName').value.trim())) { generateWebsite(); return; }
-  startNewProject(); generateWebsite(); autoSaveProject(600);
+  startNewProject(); generatedSiteDesign = null; generateWebsite(); autoSaveProject(600);
   // The basic version gets photos too (AI image engines, then free stock photos), so a site is never left without images.
   if (window.NovaBuildAuth?.getCurrentUser?.()) {
     if (!generatedSiteDesign) generatedSiteDesign = {};

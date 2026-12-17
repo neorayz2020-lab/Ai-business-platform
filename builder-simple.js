@@ -45,23 +45,28 @@
     idea = String(idea || '').trim(); name = String(name || '').trim();
     if (!idea && !name) return false;
     document.querySelector('.nav-item[data-view="builder"]')?.click();
+    const mk = $('makeAIWebsite'), starter = $('makeBrief');
+    if (mk?.disabled) {
+      note(he() ? 'הטיוטה הקודמת עדיין בהכנה. אפשר לנסות שוב כשהיא מוכנה.' : 'The previous draft is still building. Try again when it finishes.');
+      return false;
+    }
     const set = (id, v) => { const e = $(id); if (e) e.value = v; };
     set('siteName', name || guessName(idea) || (he() ? 'העסק שלי' : 'My business'));
     set('siteBrief', idea || name); set('siteHeadline', ''); set('siteButton', '');
     const type = guessType(idea), sel = $('siteType');
     if (sel) { const o = [...sel.options].find(o => o.value === type || o.textContent === type); if (o) sel.value = o.value; }
-    const mk = $('makeAIWebsite'), starter = $('makeBrief'), dlb = $('downloadSite');
     const signedIn = Boolean(window.NovaBuildAuth?.getCurrentUser?.());
     const toStarter = why => { starter?.click(); note(why, 'info'); };
     note('', 'info');
     if (signedIn && mk) {
-      mk.click(); const t0 = Date.now();
-      const wait = setInterval(() => {
-        if (mk.disabled && Date.now() - t0 < 120000) return;
-        clearInterval(wait);
-        if (dlb?.disabled) toStarter(he() ? 'ה-AI לא זמין כרגע, אז בניתי לך גרסה בסיסית. אפשר ללחוץ שוב בעוד דקה לגרסת AI מלאה.' : 'AI is busy right now, so I built a basic version. Try again in a minute for the full AI version.');
-        else note(he() ? 'האתר מוכן! אפשר לפרסם אותו ולקבל קישור אמיתי.' : 'Your site is ready! You can publish it to get a real link.', 'ok');
-      }, 500);
+      mk.addEventListener('novabuild:build-finished', event => {
+        if (event.detail.previewReady) {
+          note(he() ? 'התצוגה המקדימה מוכנה. אפשר לערוך את הטיוטה לפני פרסום.' : 'The preview is ready. Review your draft before publishing.', 'ok');
+        } else {
+          toStarter(he() ? 'לא הצלחנו ליצור גרסת AI. הכנו טיוטה בסיסית במקום.' : 'Could not create the AI version. A starter draft is ready instead.');
+        }
+      }, { once: true });
+      mk.click();
     } else {
       toStarter(he() ? 'בניתי לך גרסה ראשונה. כדי לקבל גרסת AI מלאה ולפרסם באינטרנט, פתח חשבון חינם (שם למעלה).' : 'Here is a first version. Sign up free (top bar) to get the full AI version and publish.');
     }
