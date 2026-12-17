@@ -24,7 +24,8 @@
     if (value.length < 3) { say('כתוב כמה מילים על מה שאתה צריך.', 'error'); return; }
     const route = !BUILD.test(value) && ROUTES.find(([re]) => re.test(value));
     if (route) { say('', 'info'); go(route[1]); return; }
-    say('', 'info'); window.NovaBuildEasyBuild?.('', value); text.value = '';
+    say('', 'info');
+    if (window.NovaBuildEasyBuild?.('', value)) text.value = '';
   }, true);
 
   document.querySelectorAll('.sx-chip').forEach(b => b.addEventListener('click', () => { text.value = b.dataset.text || ''; text.focus(); }));
