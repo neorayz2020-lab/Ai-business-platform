@@ -22,16 +22,31 @@
   const when = iso => { try { return new Date(iso).toLocaleDateString(he() ? 'he-IL' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return ''; } };
 
   let busy = false;
+  let latestRender = 0;
   async function render(message) {
+    const request = ++latestRender;
     const user = auth()?.getCurrentUser?.();
-    if (!user || !auth()?.listWebsiteProjects) { panel.classList.add('hidden'); return; }
+    if (!user || !auth()?.listWebsiteProjects) {
+      panel.classList.add('hidden');
+      panel.replaceChildren();
+      return;
+    }
     let projects = [];
+    let loadFailed = false;
     try { projects = await auth().listWebsiteProjects(); }
-    catch (e) { message = t('לא הצלחתי לטעון את האתרים השמורים: ', 'Could not load your saved websites: ') + e.message; }
+    catch (_) { loadFailed = true; }
+    if (request !== latestRender || auth()?.getCurrentUser?.()?.id !== user.id) return;
     panel.classList.remove('hidden');
     panel.replaceChildren(...[
       el('div', { class: 'section-heading' }, el('div', {}, el('h3', { text: t('האתרים שלי', 'My websites') }),
-        el('p', { class: 'muted', text: projects.length ? t('פתח אתר שמור כדי להמשיך לערוך, לפרסם או להוריד.', 'Open a saved site to keep editing, publish or download it.') : t('עוד אין אתרים שמורים. אחרי שבונים אתר, לוחצים "שמירה לחשבון".', 'No saved websites yet. After building a site, tap "Save to account".') }))),
+        el('p', { class: 'muted', text: loadFailed ? t('לא הצלחנו לטעון את האתרים השמורים. אפשר לנסות שוב.', 'Could not load your saved websites. Please try again.') : projects.length ? t('פתח אתר שמור כדי להמשיך לערוך, לפרסם או להוריד.', 'Open a saved site to keep editing, publish or download it.') : t('עוד אין אתרים שמורים. אחרי שבונים אתר, לוחצים "שמירה לחשבון".', 'No saved websites yet. After building a site, tap "Save to account".') }))),
+      loadFailed ? el('button', { class: 'secondary', type: 'button', text: t('נסו שוב', 'Try again'),
+        onclick: async event => {
+          const button = event.currentTarget;
+          button.disabled = true;
+          try { await render(); }
+          finally { if (button.isConnected) button.disabled = false; }
+        } }) : null,
       projects.length ? el('ul', { class: 'mp-list' }, projects.map(p => el('li', { class: 'mp-row' },
         el('div', { class: 'mp-info' }, el('strong', { text: p.name || t('אתר ללא שם', 'Untitled website') }), el('small', { text: when(p.updated_at || p.created_at) })),
         el('div', { class: 'mp-actions' },
