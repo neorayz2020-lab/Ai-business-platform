@@ -41,14 +41,19 @@
     if (!n) { n = document.createElement('p'); n.id = 'nbBuildMsg'; n.className = 'nb-build-msg'; n.setAttribute('role', 'status'); host.prepend(n); }
     n.textContent = text; n.dataset.kind = kind || 'info'; n.hidden = !text;
   }
-  window.NovaBuildEasyBuild = function (name, idea) {
+  window.NovaBuildEasyBuild = function (name, idea, design) {
     idea = String(idea || '').trim(); name = String(name || '').trim();
     if (!idea && !name) return false;
     document.querySelector('.nav-item[data-view="builder"]')?.click();
     const set = (id, v) => { const e = $(id); if (e) e.value = v; };
     set('siteName', name || guessName(idea) || (he() ? 'העסק שלי' : 'My business'));
     set('siteBrief', idea || name); set('siteHeadline', ''); set('siteButton', '');
-    const type = guessType(idea), sel = $('siteType');
+    const type = design?.type || guessType(idea), sel = $('siteType');
+    if (design?.style && [...($('siteStyle')?.options ?? [])].some(o => o.value === design.style)) {
+      set('siteStyle', design.style);
+      set('siteTheme', design.theme || ''); // Do not inherit a previous project's palette.
+      if ([...($('siteGoal')?.options ?? [])].some(o => o.value === design.goal)) set('siteGoal', design.goal);
+    }
     if (sel) { const o = [...sel.options].find(o => o.value === type || o.textContent === type); if (o) sel.value = o.value; }
     const mk = $('makeAIWebsite'), starter = $('makeBrief'), dlb = $('downloadSite');
     const signedIn = Boolean(window.NovaBuildAuth?.getCurrentUser?.());

@@ -377,9 +377,11 @@
         name: String(p?.name || '').trim().slice(0,180),
         description: ('טיוטת AI — יש לאמת מחיר, תיאור ומלאי לפני הפעלה. ' + String(p?.description || '')).slice(0,5000),
         category: String(p?.category || '').slice(0,100),
-        price: Number.isFinite(Number(p?.price)) && Number(p.price) >= 0 ? Number(p.price) : 0,
+        price: typeof p?.price === 'number' && Number.isFinite(p.price) && p.price >= 0 && String(p.currency || store.currency).toUpperCase() === String(store.currency).toUpperCase() ? p.price : 0,
         currency: store.currency, image_url: '', sku: String(p?.sku || ('AI-' + String(index+1).padStart(3,'0'))).slice(0,100),
-        stock: 0, variants: [], is_active: false, is_featured: p?.featured === true
+        stock: 0, variants: [...new Set((Array.isArray(p?.variants) ? p.variants : []).slice(0, 12)
+          .filter(v => typeof v === 'string').map(v => v.trim().slice(0, 60)).filter(Boolean))].slice(0, 6).map(name => ({ name })),
+        is_active: false, is_featured: p?.featured === true
       })).filter(p => p.name);
       if (!drafts.length) return { store, products: [], created: 0, alreadyConfigured: false };
       const { data, error } = await client.from('ecommerce_products').insert(drafts).select('*');

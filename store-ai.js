@@ -45,11 +45,11 @@
   };
   const clean = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-  async function productImage(p, storeName, category, type) {
-    const prompt = 'Luxury e-commerce product photo for an online store' + (category ? ' selling ' + category : '') + ' called ' + storeName + '. ' +
+  async function productImage(p, type) {
+    const prompt = 'Create an original illustrative e-commerce product image. No text, logos, people or watermark. Preserve the supplied product shape; do not add invented materials, embellishments or extra pieces. ' +
       (clean(p.imagePrompt, 400) || ('Product: ' + clean(p.name, 90) + '. ' + clean(p.description, 200))) +
-      ' Single product, centered, square composition. ' + ({
-        jewelry: 'Soft studio light, dark elegant background with subtle gold accents, macro detail.',
+      ' Single product, centered in a square with consistent scale and safe margins. Follow the studio styling below even if the product description includes a different background. ' + ({
+        jewelry: 'Same warm ivory stone surface throughout the collection, soft directional daylight from the upper left, a gentle natural shadow, controlled reflections and crisp detail.',
         fashion: 'Clean light studio background, editorial fashion catalogue look.',
         food: 'Bright natural light, appetising, on a clean table surface.',
         electronics: 'Clean dark tech background, crisp reflections, product detail.',
@@ -78,7 +78,7 @@
   // Strong 'unusual / viral / collectible' words win first ("גאדג׳טים מוזרים" is a novelty store, not electronics).
   const SPECIAL_FIRST = /מוזר|ויראל|חדשני|אספנ|novelty|viral|collectible|weird/i;
   const detectType = text => { if (SPECIAL_FIRST.test(text)) return 'special'; for (const [k, re] of Object.entries(TYPES)) if (re.test(text)) return k; return 'custom'; };
-  // What each kind of product usually needs; used only to ask the AI for suitable options (not to invent facts).
+  // Category cues help interpret options explicitly supplied by the owner; they are not defaults.
   const TYPE_HINT = {
     jewelry: 'options like ring size or metal (e.g. "מידה 52", "זהב לבן")', fashion: 'sizes and colours (e.g. "S", "M", "L", "שחור")',
     food: 'weight/volume or flavour (e.g. "250 גרם", "טעם וניל")', home: 'size or colour/finish', electronics: 'model, colour or capacity (e.g. "128GB")',
@@ -97,9 +97,9 @@
       const have = out.map(p => clean(p.name, 60)).join(' | ');
       const prompt = 'Online store: ' + (ctx.name || '') + (ctx.category ? ' (' + ctx.category + ')' : '') + '. Owner brief: ' + ctx.brief.slice(0, 1200) +
         '\nAlready created products: ' + (have || 'none') +
-        '\nWrite ' + n + ' NEW, different products for this store, in Hebrew. Return ONLY a JSON array, no other text. Each item: ' +
-        '{"name": string (Hebrew, max 60 chars), "description": string (Hebrew, 1-2 sentences, no invented certifications, reviews, awards or stock claims), "category": string (Hebrew sub-category inside the store), "variants": array of up to 6 short Hebrew option names that a customer would choose from for this kind of product (' + (TYPE_HINT[ctx.type] || TYPE_HINT.custom) + '), or [] if not relevant, ' +
-        '"price": number in ILS (realistic; 0 if unknown), "imagePrompt": string (English product photo description, no text or logos), "featured": boolean}.';
+        '\nWrite up to ' + n + ' NEW, different products for this store, in Hebrew. If the owner gave an explicit catalog, use only its unlisted products; return [] if all are listed. Never pad an explicit catalog with invented products. Return ONLY a JSON array, no other text. Each item: ' +
+        '{"name": string (Hebrew, max 60 chars), "description": string (Hebrew, 1-2 sentences, no invented materials, sizes, certifications, reviews, awards or stock claims), "category": string (Hebrew sub-category inside the store), "variants": array of up to 6 short Hebrew option names explicitly supplied by the owner for this product (' + (TYPE_HINT[ctx.type] || TYPE_HINT.custom) + '), or [] if not relevant, ' +
+        '"price": number in ILS (only use an owner-supplied price mapped to this product; otherwise 0), "imagePrompt": string (English product photo description, no text or logos), "featured": boolean}.';
       try {
         const r = await fetch('/api/ai-text', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
           body: JSON.stringify({ system: 'You write product catalogues for online stores. Reply with valid JSON only.', messages: [{ role: 'user', content: prompt }], max_tokens: 3500, temperature: 0.7 }) });
@@ -107,6 +107,7 @@
         if (!r.ok || !body.text) break;
         const m = String(body.text).match(/\[[\s\S]*\]/);
         const arr = m ? JSON.parse(m[0]) : [];
+        if (Array.isArray(arr) && !arr.length) break;
         const names = new Set(out.map(p => clean(p.name, 180)));
         for (const p of Array.isArray(arr) ? arr : []) {
           const nm = clean(p?.name, 180);
@@ -133,8 +134,8 @@
       '{"name":"unique product name","description":"honest 1-2 sentence Hebrew description","category":"Hebrew subcategory",' +
       '"price":number,"imagePrompt":"English photo prompt describing only the product, no text/logos","featured":boolean,' +
       '"variants":["short option"]}]}.' +
-      '\nCreate exactly ' + count + ' distinct products. Prices should be plausible in Israeli shekels; do not invent certifications, guarantees, reviews, awards, ingredients, or claims. ' +
-      'Use product options appropriate to this type: ' + (TYPE_HINT[ctx.type] || TYPE_HINT.custom) +
+      '\nCreate up to ' + count + ' distinct products. If the owner listed an explicit catalog, use only its products and do not pad it with invented ones, even if only one remains. Use an owner-supplied product price in Israeli shekels only; otherwise use 0. Do not invent materials, certifications, guarantees, reviews, awards, ingredients, or claims. ' +
+      'Return only options explicitly provided by the owner, or [] if none. Interpret product options appropriate to this type: ' + (TYPE_HINT[ctx.type] || TYPE_HINT.custom) +
       '. Do not include stock claims. Use diverse, specific products rather than generic placeholders.';
     const response = await fetch('/api/ai-text', {
       method: 'POST',
@@ -223,32 +224,30 @@
       s = step('שומר את פרטי החנות…');
       const description = clean(site.subheadline || site.aboutText || brief, 2000);
       const storeName = clean(name || site.name || 'החנות שלי', 160);
-      // Jewelry stores start with the ORVÈLE-inspired luxury editorial system unless the owner already chose a style.
+      // Jewelry stores use a restrained editorial palette unless the owner already chose a style.
       // Existing owner customizations are preserved; these are defaults only for blank fields.
-      let storeTheme = {}, storeContent = {};
+      let storeTheme = {}, storeContent = {}, existingStore;
       try {
-        const existingStore = await auth().getOrCreateEcommerceStore?.();
+        existingStore = await auth().getOrCreateEcommerceStore?.();
         storeTheme = existingStore?.theme && typeof existingStore.theme === 'object' ? { ...existingStore.theme } : {};
         storeContent = existingStore?.content && typeof existingStore.content === 'object' ? { ...existingStore.content } : {};
       } catch (_) { /* store defaults are optional */ }
-      if (storeType === 'jewelry') {
+      if (storeType === 'jewelry' && existingStore) {
+        const visualDefaults = ['style', 'mode', 'bg', 'surface', 'text', 'accent', 'font'].some(key => storeTheme[key]) ? {} : {
+          style: 'luxury', mode: 'light', bg: '#f7f4ec', surface: '#fffcf5',
+          text: '#2a241c', accent: '#84612f', font: 'serif'
+        };
         const themeDefaults = {
-          style: 'luxury', mode: 'dark', bg: '#090908', surface: '#12120f',
-          text: '#f4f0e7', accent: '#c8a96b', font: 'serif',
-          logo_text: storeName, logo_sub: 'JEWELRY STUDIO',
-          announcement: 'משלוח חינם בקנייה מעל ₪249',
-          hero_title: 'עדינות שנראית. נוכחות שנשארת.',
-          hero_subtitle: description || 'תכשיטים שנבחרו בקפידה, לכל יום ולכל רגע.',
+          ...visualDefaults, logo_text: storeName, logo_sub: 'JEWELRY STUDIO',
+          hero_title: clean(site.headline, 120) || storeName,
+          hero_subtitle: description,
           hero_cta: 'לגלות את הקולקציה'
         };
         for (const [key, value] of Object.entries(themeDefaults)) {
           if (!String(storeTheme[key] ?? '').trim()) storeTheme[key] = value;
         }
-        if (!String(storeContent.story_title ?? '').trim()) storeContent.story_title = 'פרטים קטנים. נוכחות גדולה.';
-        if (!String(storeContent.story_text ?? '').trim()) storeContent.story_text = 'קולקציה מוקפדת של תכשיטים שנועדו להשתלב בסגנון האישי שלך — ביום יום וברגעים המיוחדים.';
-        if (!Array.isArray(storeContent.why_us) || !storeContent.why_us.length) storeContent.why_us = ['קולקציה שנבחרה בקפידה', 'אריזה מוקפדת', 'שירות אישי', 'משלוחים לכל הארץ'];
-        if (!String(storeContent.news_title ?? '').trim()) storeContent.news_title = 'להישאר בעניינים.';
-        if (!String(storeContent.news_text ?? '').trim()) storeContent.news_text = 'קולקציות חדשות, פריטים נבחרים והטבות מיוחדות.';
+        if (!String(storeContent.story_title ?? '').trim() && site.aboutTitle) storeContent.story_title = clean(site.aboutTitle, 100);
+        if (!String(storeContent.story_text ?? '').trim() && site.aboutText) storeContent.story_text = clean(site.aboutText, 600);
       }
       await auth().updateEcommerceStore({
         name: storeName, description, category: storeType,
@@ -264,7 +263,7 @@
         s = step('מוצר ' + (i + 1) + '/' + products.length + ': ' + clean(p.name, 60) + (wantImages ? ' (יוצר תמונה…)' : ''));
         let image = '';
         if (wantImages) {
-          try { image = await productImage(p, name || site.name || '', category, storeType); }
+          try { image = await productImage(p, storeType); }
           catch (e) { image = ''; if (/מכסה|quota|429/i.test(String(e?.message))) imageQuota = String(e.message); }
         }
         try {
@@ -272,7 +271,7 @@
             name: clean(p.name, 180),
             description: ('טיוטת AI — בדוק מחיר, תיאור ומלאי לפני הפעלה. ' + clean(p.description, 4000)).slice(0, 5000),
             category: clean(p.category || category, 100),
-            price: Number.isFinite(Number(p.price)) && Number(p.price) >= 0 ? Number(p.price) : 0,
+            price: typeof p.price === 'number' && Number.isFinite(p.price) && p.price >= 0 ? p.price : 0,
             stock: 0, sku: '', image_url: image, is_active: false, is_featured: p.featured === true,
             variants: (Array.isArray(p.variants) ? p.variants : []).map(v => clean(typeof v === 'string' ? v : v?.name, 60)).filter(Boolean).slice(0, 6)
           });

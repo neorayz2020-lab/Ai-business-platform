@@ -65,7 +65,26 @@ function cleanExtras(website: any) {
   // Declare the sanitizer before processing optional arrays. Store generation includes products,
   // so using it before initialization would throw a temporal-dead-zone ReferenceError.
   const str = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
-  if (Array.isArray(website.products)) website.products = website.products.slice(0, 8).map((p: any, i: number) => ({ name: str(p?.name, 90), description: str(p?.description, 240), category: str(p?.category, 60), price: Number.isFinite(Number(p?.price)) && Number(p.price) >= 0 ? Number(p.price) : 0, currency: str(p?.currency, 8) || "ILS", imagePrompt: str(p?.imagePrompt, 420), sku: str(p?.sku, 40) || `DEMO-${String(i + 1).padStart(3, "0")}`, featured: p?.featured === true }));
+  if (Array.isArray(website.products)) {
+    const names = new Set<string>();
+    const key = (v: string) => v.normalize("NFKC").replace(/\s+/g, " ").toLowerCase();
+    website.products = website.products.slice(0, 24).flatMap((p: any, i: number) => {
+      const name = str(p?.name, 90).replace(/\s+/g, " ");
+      if (!name || names.has(key(name))) return [];
+      names.add(key(name));
+      const usedOptions = new Set<string>();
+      const variants = Array.isArray(p?.variants) ? p.variants.slice(0, 12).flatMap((v: unknown) => {
+        const option = str(v, 60).replace(/\s+/g, " ");
+        if (!option || usedOptions.has(key(option))) return [];
+        usedOptions.add(key(option));
+        return [option];
+      }).slice(0, 6) : [];
+      return [{ name, description: str(p?.description, 240), category: str(p?.category, 60),
+        price: typeof p?.price === "number" && Number.isFinite(p.price) && p.price >= 0 ? p.price : 0,
+        currency: str(p?.currency, 8) || "ILS", imagePrompt: str(p?.imagePrompt, 420),
+        sku: str(p?.sku, 40) || `DEMO-${String(i + 1).padStart(3, "0")}`, featured: p?.featured === true, variants }];
+    }).slice(0, 8);
+  }
   const pairs = (arr: unknown, n: number) => Array.isArray(arr) ? arr.slice(0, n).map((x: any) => ({ title: str(x?.title, 70), text: str(x?.text, 260) })).filter((x) => x.title && x.text) : [];
   const highlights = pairs(website.highlights, 4), reasons = pairs(website.reasons, 3);
   website.highlights = highlights.length === 4 ? highlights : [];
@@ -329,6 +348,8 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   const designProjectId = bounded(input.designProjectId, 40);
   const designCtx = buildDesignContext(await loadDesignPrefs(req.headers.get("authorization") || "", designProjectKind, designProjectId));
 
+  const isStore = /online store/i.test(siteType);
+  const isJewelry = isStore && /תכשיט|עגיל|צמיד|שרשרת|שרשראות|טבעות|\bjewel(?:ry|lery)\b|\b(?:necklaces?|earrings?|bracelets?)\b/i.test(businessName + " " + brief);
   const outputLanguage = /[\u0590-\u05FF]/.test(businessName + " " + brief) ? "Hebrew" : "English";
   const prompt = [
     "You are the lead creative director, senior UX strategist, conversion copywriter and premium web designer at a world-class digital studio.",
@@ -352,11 +373,12 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     "ALSO return these extra fields for a richer site: highlights (exactly 4 items {title,text}: short value statements such as what makes the offer easy, fast, safe or personal; titles 2-4 words, text one sentence; NO numbers, percentages, years or counts unless the client supplied them), reasons (exactly 3 items {title,text}: persuasive 'why choose us' rows, each text 2 sentences about a concrete customer benefit), badges (exactly 3 very short phrases, 1-3 words each, e.g. a core promise), ctaTitle (a bold closing call to action headline, max 8 words) and ctaText (one supporting sentence).",
     "SALES AND LUXURY: write like a luxury brand agency that is obsessed with conversions. The headline promises the customer's outcome; the subheadline removes the main hesitation; every service card ends with a concrete benefit; the reasons answer 'why this business and not another'; the closing CTA invites ONE specific next step (call, WhatsApp, book or ask for a quote). Use elegant, sensory, confident wording instead of generic marketing words, short sentences, and a calm premium rhythm. For consumer and personal services (beauty, wellness, food, events, design, real estate, law, finance) prefer the luxury or editorial designStyle with the midnight or atelier palette, unless a specific style was requested.",
     "PHOTO SEARCH: also return imageKeywords: 2-4 plain English words naming what a photo of this business shows (e.g. \"barber shop haircut\", \"bakery fresh bread\", \"law office\"). No brand names.",
-    "PHOTOGRAPHY: also return imagePrompts {hero, about, ambience}: three ENGLISH art-direction briefs (40-70 words each) for original, photorealistic, magazine-quality photographs that will be generated for this website. hero = a wide cinematic scene that shows the business's real world (its space, craft, product or the result the customer gets); about = a closer, warmer detail shot of the work, materials or hands at work; ambience = a calm atmospheric wide shot that suits a closing call-to-action band. Describe subject, setting, light, lens and mood, matching the palette you chose. Never ask for text, letters, logos, signage, watermarks, brand names or recognisable real people; people may appear only from behind, out of focus or as hands.",
+    "PHOTOGRAPHY: return three English imagePrompts (up to 400 characters each), using one coherent palette, light direction and material vocabulary. Hero: a wide editorial composition, clear subject within the center-safe crop and negative space for the headline. About: a close craft or product detail. Ambience: a quiet scene with a different crop, not a duplicate hero. Keep subjects, setting, light and scale plausible; no text, logos, watermarks, or recognizable people. Never depict a claimed actual premises or real product unless the source information supports the depiction; new images are illustrative.",
     "If the brief contains a phone number, WhatsApp, email or address, make buttonText and the contact copy invite that exact channel (for example 'Book on WhatsApp'), and never invent contact details that were not supplied.",
     "QUALITY BAR: write like a top-tier agency. The headline must state the customer outcome in plain words (not the business name, not a slogan cliche). Use specific verbs and concrete nouns. Each service card names a clear offer plus the benefit. Remove filler such as 'professional', 'quality', 'unique' unless backed by a concrete detail. Make the first CTA and the final CTA match the conversion goal.",
     "FAQs must answer realistic customer questions based only on the business brief. Do not invent price, warranty, response time, guarantees or operating hours; say that the details are confirmed with the business if unknown.",
-    "ECOMMERCE STORE MODE: When Site type is Online store, design a real product-catalog experience rather than a services website. Return a products array of 4-8 sample catalogue items, each with name, short description, category, price (number only; if the brief gives no prices use 0 and mark it as 'price to be confirmed' in the description), currency (ILS unless another currency is explicitly requested), imagePrompt (English, no text/logos), sku (short unique demo SKU), and featured (boolean). Never claim products are in stock or prices are verified. Product items are DEMO CONTENT for the owner to replace before publishing. Keep all standard fields too.",
+    isStore ? "ECOMMERCE STORE MODE: plan a product-forward experience. The opening identifies the offer, the primary action explores the catalog, and the three sections describe distinct collections or useful ways to shop, not generic service cards. Answer practical questions about choosing and ordering without inventing delivery or returns. Use only the catalog items the owner explicitly lists, even if there are fewer than four; do not pad that catalog with extra products. If no catalog is supplied and the brief describes product categories instead, draft 4–8 clearly illustrative items. Reuse actual product names and group supplied size or finish variants under one product. A price must map explicitly to that item; otherwise use 0 and do not advertise a price. Variants are only explicit product options supplied by the owner; otherwise return []. Images must use a consistent product crop, scale, surface and lighting. Never invent materials, gemstone grades, sizes, origin, stock or warranties. Drafts are not a verified or sale-ready catalog." : "",
+    isJewelry ? "JEWELRY ART DIRECTION: when the owner has not prescribed a different style, use a restrained editorial atelier with warm stone or ivory, measured contrast, precise typography, and soft directional light. Design the hero around one recognizable jewelry silhouette, then a close detail and a consistent catalog crop. Use the owner's specific pieces, colors and materials only when supplied; do not imitate another brand or suggest that a generated image is a photo of the verified item." : "",
     "Choose the design system that fits the business. luxury for premium service brands; architectural for construction, property, interiors and professional trades; editorial for consultancies and creative services; corporate for B2B and technology; minimal for focused specialists. Choose the palette accordingly.",
     "Business name: " + businessName,
     "Site type: " + siteType,
@@ -403,7 +425,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
       ctaText: { type: "STRING" },
       imagePrompts: { type: "OBJECT", properties: { hero: { type: "STRING" }, about: { type: "STRING" }, ambience: { type: "STRING" } }, required: ["hero","about","ambience"] },
       imageKeywords: { type: "STRING" },
-      products: { type: "ARRAY", minItems: 4, maxItems: 8, items: { type: "OBJECT", properties: { name: { type: "STRING" }, description: { type: "STRING" }, category: { type: "STRING" }, price: { type: "NUMBER" }, currency: { type: "STRING" }, imagePrompt: { type: "STRING" }, sku: { type: "STRING" }, featured: { type: "BOOLEAN" } }, required: ["name","description","category","price","currency","imagePrompt","sku","featured"] } }
+      products: { type: "ARRAY", minItems: 1, maxItems: 8, items: { type: "OBJECT", properties: { name: { type: "STRING" }, description: { type: "STRING" }, category: { type: "STRING" }, price: { type: "NUMBER" }, currency: { type: "STRING" }, imagePrompt: { type: "STRING" }, sku: { type: "STRING" }, featured: { type: "BOOLEAN" }, variants: { type: "ARRAY", maxItems: 6, items: { type: "STRING" } } }, required: ["name","description","category","price","currency","imagePrompt","sku","featured"] } }
     },
     required: ["designStyle","palette","layout","eyebrow","headline","subheadline","buttonText","servicesTitle","sections","benefitsTitle","benefits","processTitle","processSteps","faqTitle","faqs","aboutTitle","aboutText","contactHeading","contactText","visualLabel","visualNote"]
   };
@@ -415,7 +437,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
       nav: { type: "STRING", enum: ["glass","solid"] }, productColumns: { type: "INTEGER" } } };
   }
   // An online store must come back with its product drafts (the store bot saves them); otherwise models may skip the optional field.
-  if (/online store/i.test(siteType)) (schema.required as string[]).push("products");
+  if (isStore) (schema.required as string[]).push("products");
 
   // ---- Generation inside a fixed time budget ------------------------------------------------------------
   // Phones drop a request that stays open ~50 s, so the whole generation must finish within TOTAL_BUDGET_MS.
@@ -427,7 +449,6 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   const HEDGE_AFTER_MS = 15000;
   const remaining = () => Math.max(0, TOTAL_BUDGET_MS - (Date.now() - startedAt));
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-  const isStore = /online store/i.test(siteType);
   // Model name can be changed with the Supabase secret CLAUDE_SITE_MODEL without a code change.
   const claudeSiteModel = Deno.env.get("CLAUDE_SITE_MODEL") || "claude-sonnet-5-5";
   const STYLES = ["luxury","editorial","minimal","corporate","architectural"];
@@ -442,13 +463,13 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     if (!website || typeof website !== "object") throw new Error("invalid");
     if (!Array.isArray(website.sections) || website.sections.length !== 3 || !Array.isArray(website.benefits) || website.benefits.length !== 3 || !Array.isArray(website.processSteps) || website.processSteps.length !== 3 || !Array.isArray(website.faqs) || website.faqs.length !== 4) throw new Error("incomplete");
     if (typeof website.headline !== "string" || !website.headline.trim()) throw new Error("no-headline");
-    if (isStore && requireProducts && !(Array.isArray(website.products) && website.products.some((p: any) => typeof p?.name === "string" && p.name.trim()))) throw new Error("no-products");
+    cleanExtras(website);
+    if (isStore && requireProducts && !(Array.isArray(website.products) && website.products.length)) throw new Error("no-products");
     const requestedStyle = STYLES.includes(siteStyle) ? siteStyle : "";
     if (requestedStyle) website.designStyle = requestedStyle;
     if (!STYLES.includes(website.designStyle)) website.designStyle = "editorial";
     if (!PALETTES.includes(website.palette)) website.palette = "atelier";
     if (!LAYOUTS.includes(website.layout)) website.layout = "split";
-    cleanExtras(website);
     // Saved preferences win over the AI's own choice (deterministic). The AI's own theme/style choice is kept only
     // when this user has personal or project preferences; platform rules alone keep the old automatic theme choice,
     // and without any preferences nothing changes compared to before.

@@ -37,9 +37,21 @@ const call = async (siteType = 'Online store') => { calls = []; const t0 = Date.
 const base = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon', gemini_api_key: 'g', ANTHROPIC_API_KEY: 'a' };
 envVars = base;
 
-plan = { claude: { ms: 100, site: site() }, gemini: { ms: 100, site: site() } };
+const original = site();
+original.products[0].variants = ['מידה 52', 'מידה   52', 'זהב צהוב', null, ''];
+original.products.push({ ...original.products[0], name: ' טבעת  זהב ' }, { name: '' }, { name: 'צמיד', price: true });
+plan = { claude: { ms: 100, site: original }, gemini: { ms: 100, site: site() } };
 let r = await call(); assert.equal(r.status, 200); assert.equal(r.body.model, 'claude-sonnet-5-5'); assert.ok(!calls.some(c => c.kind.startsWith('gemini')));
 assert.ok(JSON.parse(calls.find(c => c.kind === 'claude').body).system.includes('"products"'), 'schema sent to Claude');
+const claudeRequest = JSON.parse(calls.find(c => c.kind === 'claude').body);
+assert.match(claudeRequest.messages[0].content, /JEWELRY ART DIRECTION:/);
+assert.match(claudeRequest.messages[0].content, /A price must map explicitly to that item/);
+assert.match(claudeRequest.messages[0].content, /center-safe crop/);
+assert.match(claudeRequest.messages[0].content, /do not pad that catalog/);
+assert.match(claudeRequest.system, /\"products\":\{\"type\":\"ARRAY\",\"minItems\":1/);
+assert.deepEqual(r.body.website.products.map(p => p.name), ['טבעת זהב', 'צמיד']);
+assert.deepEqual(r.body.website.products[0].variants, ['מידה 52', 'זהב צהוב']);
+assert.equal(r.body.website.products[1].price, 0);
 console.log('✓ A: Claude answers fast -> Claude used, Gemini not called, schema sent to Claude');
 
 plan = { claude: { ms: 3000, site: site() }, gemini: { ms: 200, site: site() } };
@@ -70,6 +82,7 @@ console.log('✓ G: everything hangs -> clear error inside the budget (' + r.ms 
 
 envVars = base; plan = { claude: { ms: 100, site: { ...site(), sections: [] } }, gemini: { ms: 100, site: site() } };
 r = await call('Business website'); assert.equal(r.status, 200); assert.ok(r.body.model.startsWith('gemini'));
-console.log('✓ H: invalid Claude website -> Gemini');
+assert.doesNotMatch(JSON.parse(calls.find(c => c.kind === 'claude').body).messages[0].content, /JEWELRY ART DIRECTION:/);
+console.log('✓ H: invalid Claude website -> Gemini; ordinary websites do not inherit jewelry art direction');
 console.log('ALL GENERATE-WEBSITE TESTS PASSED');
 process.exit(0);
