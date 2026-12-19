@@ -387,13 +387,6 @@ body.gate-open{overflow:hidden!important}
 .my-projects .mp-info small{color:#8b89a2;font-size:12px}
 .my-projects .mp-actions{display:flex;gap:8px;flex:none}
 .my-projects .mp-delete{background:none;border:0;color:#b42318;font-weight:600;padding:8px}
-/* Media library */
-.media-library .ml-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:14px}
-.media-library .ml-item{margin:0;border:1px solid #e9e6f5;border-radius:14px;overflow:hidden;background:#fff}
-.media-library .ml-item img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#f3f0ff}
-.media-library figcaption{display:flex;justify-content:space-between;gap:4px;padding:8px}
-.media-library figcaption a,.media-library figcaption button{font-size:12px;font-weight:700;color:#5e49d3;background:none;border:0;padding:4px;text-decoration:none;cursor:pointer}
-.media-library .ml-delete{color:#b42318!important}
 /* Launch: screens that only show sample data stay out of the menu until they are connected to real data
    (Ads Autopilot: no ad-account integration yet). The online store is shown again (Dec 2026): it saves real products and orders;
    online payment is still off and the screen says so. Remove these lines to show Ads Autopilot again. */
