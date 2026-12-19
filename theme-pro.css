@@ -61,7 +61,7 @@ html body .mobile-menu{background:var(--pro-raised)!important;color:var(--pro-te
 html body .footer{border-color:var(--pro-line)!important;color:var(--pro-faint)!important}
 
 /* ---------- Surfaces ---------- */
-html body :is(.panel,.metric,.tool-card,.agent-card,.sx-bot,.hd-card,.hd-kpi,.sx-work-item,.sx-steps div,.sales-prompt,.sx-hub,.hero-card,#nb-advanced-settings,.my-projects .mp-row,.media-library .ml-item,.admin-user,.sx-sites .sx-themes div){
+html body :is(.panel,.metric,.tool-card,.agent-card,.sx-bot,.hd-card,.hd-kpi,.sx-work-item,.sx-steps div,.sales-prompt,.sx-hub,.hero-card,#nb-advanced-settings,.my-projects .mp-row,.admin-user,.sx-sites .sx-themes div){
   background:var(--pro-surface)!important;border:1px solid var(--pro-line)!important;color:var(--pro-text)!important;box-shadow:0 1px 0 rgba(255,255,255,.02) inset,0 10px 30px rgba(0,0,0,.25)!important}
 html body .panel{border-radius:var(--pro-radius)!important}
 html body :is(.tool-card,.sx-bot):hover{border-color:rgba(212,175,106,.4)!important;box-shadow:0 14px 34px rgba(0,0,0,.35)!important}
@@ -113,8 +113,6 @@ html body .creative-form label{color:var(--pro-text)!important}
 
 /* ---------- Lists / library ---------- */
 html body .my-projects .mp-info small{color:var(--pro-faint)!important}
-html body .media-library .ml-item img{background:#0e1218!important}
-html body .media-library :is(figcaption a,figcaption button){color:var(--pro-gold-strong)!important}
 
 /* ---------- One font family everywhere (the old layers mixed serif display headings with sans text) ---------- */
 html body :is(body,button,input,select,textarea,.nav-item,.primary,.secondary,.brand){font-family:var(--pro-font)!important}
