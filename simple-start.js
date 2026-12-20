@@ -56,20 +56,68 @@
 
   // My work: published sites of the signed-in user.
   const sec = document.getElementById('myWork'), list = document.getElementById('myWorkList');
-  async function loadWork() {
-    const c = window.NovaBuildAuth?.getClient?.();
-    if (!sec || !list || !c || !window.NovaBuildAuth?.getCurrentUser?.()) { if (sec) sec.hidden = true; return; }
-    const { data } = await c.from('published_sites').select('slug,title,updated_at').order('created_at', { ascending: false }).limit(6);
+  const workStatus = document.getElementById('myWorkStatus'), workRetry = document.getElementById('myWorkRetry');
+  const currentUserId = () => window.NovaBuildAuth?.getCurrentUser?.()?.id || null;
+  let generation = 0, loadingUser = null, shownUser = null;
+  function clearWork() {
     list.replaceChildren();
-    (data || []).forEach(s => {
-      const a = document.createElement('a'); a.className = 'sx-work-item'; a.href = location.origin + '/s/' + s.slug; a.target = '_blank'; a.rel = 'noopener';
+    sec.hidden = true;
+    workStatus.textContent = '';
+    workRetry.hidden = true;
+    workRetry.removeAttribute('aria-disabled');
+  }
+  async function loadWork({ retry = false } = {}) {
+    if (!sec || !list || !workStatus || !workRetry) return;
+    const id = currentUserId();
+    if (id === loadingUser && id) return;
+    if (id !== shownUser || !id) clearWork();
+    shownUser = id;
+    const token = ++generation;
+    loadingUser = null;
+    const c = window.NovaBuildAuth?.getClient?.();
+    if (!id || !c) return;
+    loadingUser = id;
+    if (retry) {
+      workStatus.textContent = 'טוען את האתרים שפרסמת…';
+      workRetry.setAttribute('aria-disabled', 'true');
+    }
+    let result;
+    try {
+      result = await c.from('published_sites').select('slug,title,updated_at').order('created_at', { ascending: false }).limit(6);
+    } catch {
+      result = null;
+    }
+    if (token !== generation) return;
+    loadingUser = null;
+    if (currentUserId() !== id) { syncUser(); return; }
+    workRetry.removeAttribute('aria-disabled');
+    if (!result || result.error || !Array.isArray(result.data)) {
+      sec.hidden = false;
+      workStatus.textContent = 'לא הצלחנו לטעון את האתרים שפרסמת. נסה שוב.';
+      workRetry.hidden = false;
+      return;
+    }
+    const hadFocus = document.activeElement === workRetry;
+    list.replaceChildren();
+    result.data.forEach(s => {
+      const a = document.createElement('a'); a.className = 'sx-work-item'; a.href = location.origin + '/s/' + encodeURIComponent(s.slug); a.target = '_blank'; a.rel = 'noopener';
       const t = document.createElement('b'); t.textContent = s.title || s.slug;
       const u = document.createElement('span'); u.textContent = '/s/' + s.slug; u.dir = 'ltr';
       a.append(t, u); list.append(a);
     });
-    sec.hidden = !(data || []).length;
+    workStatus.textContent = '';
+    workRetry.hidden = true;
+    sec.hidden = !result.data.length;
+    if (hadFocus) (list.querySelector('a') || text).focus();
   }
-  let last = null; setInterval(() => { const id = window.NovaBuildAuth?.getCurrentUser?.()?.id || null; if (id !== last) { last = id; loadWork(); } }, 1500);
-  window.addEventListener('novabuild:subscription', loadWork);
+  let last = null;
+  function syncUser() {
+    const id = currentUserId();
+    if (id !== last || id !== shownUser) { last = id; loadWork(); }
+  }
+  workRetry?.addEventListener('click', () => loadWork({ retry: true }));
+  setInterval(syncUser, 1500);
+  window.addEventListener('novabuild:auth-state', syncUser);
+  window.addEventListener('novabuild:subscription', () => { last = currentUserId(); loadWork(); });
   document.querySelectorAll('.nav-more .nav-item').forEach(b => b.addEventListener('click', () => { document.querySelector('.nav-more')?.setAttribute('open', ''); }));
 })();
