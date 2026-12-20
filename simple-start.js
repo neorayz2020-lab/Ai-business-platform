@@ -8,6 +8,96 @@
   const en = () => (window.NovaBuildI18n?.getLanguage?.() || 'he') === 'en';
   const msg = document.getElementById('ssMsg');
   const say = (t, kind) => { if (msg) { msg.textContent = t; msg.dataset.kind = kind || 'info'; } };
+  const guide = document.getElementById('nbGuided');
+  if (guide) {
+    const $ = id => document.getElementById(id);
+    const t = (pair) => pair[en() ? 1 : 0];
+    const ui = {
+      kicker:['העסק שלך, צעד אחד בכל פעם','Your business, one step at a time'],
+      heading:['מה תרצו להשיג היום?','What do you want to achieve today?'],
+      intro:['בחרו מטרה. נראה לכם רק את הצעד הבא.','Choose a goal. We’ll show you the next step.'],
+      leads:['לקבל יותר פניות','Get more inquiries'], leadsSub:['להכין דף לעסק עם דרך ברורה לפנות','Create a page that makes it easy to contact you'],
+      shop:['למכור אונליין','Sell online'], shopSub:['להתחיל טיוטת חנות וקטלוג','Start a store and catalog draft'],
+      ads:['לפרסם את העסק','Promote the business'], adsSub:['להכין תוכנית פרסום בלי להוציא כסף','Plan advertising without spending'],
+      creative:['להכין לוגו או פוסט','Make a logo or post'], creativeSub:['להכין עיצוב, לבדוק ולהוריד','Create, review, and download a design'],
+      name:['שם העסק','Business name'], inbox:['פניות','Inquiries'], projects:['האתרים שלי','My websites'],
+      advanced:['מעדיפים להתחיל מתיאור חופשי?','Prefer to start with your own description?'],
+      siteOptions:['אפשרויות נוספות: עיצוב, תמונות ופרטי קשר','More options: design, photos and contact details'],
+      siteStart:['מתחילים מהפרטים הבסיסיים','Start with the basics'],
+      siteStartSub:['שם העסק, מה אתם מציעים ואיך אפשר לפנות אליכם.','Name your business, say what you offer, and how customers can reach you.'],
+      trust:['שום דבר לא מתפרסם בלי אישור','Nothing is published without your approval']
+    };
+    const routes = {
+      leads: { view:'builder', field:'siteName', label:['מה אתם מציעים ולמי?','What do you offer, and to whom?'], example:['למשל: מקלחונים לפי מידה ברמת גן','Example: Custom showers in Ramat Gan'], hint:['כתבו שני פרטים. אחר כך תוכלו להוסיף דרך ליצירת קשר וליצור טיוטה.','Enter two details. Next you can add a contact method and create a draft.'] },
+      shop: { view:'store', field:'storeAiBrief', label:['אילו מוצרים אתם מוכרים?','What products do you sell?'], example:['למשל: עגילי כסף, טבעות ושרשראות','Example: Silver earrings, rings, and necklaces'], hint:['נפתח את בונה החנויות עם הפרטים שלכם. החנות והמוצרים לא יתפרסמו אוטומטית.','We’ll open the store builder with your details. Nothing is published automatically.'] },
+      ads: { view:'promote', hint:['כאן מתחילים מתוכנית: איפה לפרסם ומה להכין. השלב הזה לא מפעיל קמפיין.','Start with a plan: where to advertise and what to prepare. This step does not launch a campaign.'] },
+      creative: { view:'creative', field:'creativeBusiness', hint:['בסטודיו תוכלו לבחור לוגו או פוסט ולהוריד את העיצוב אחרי שתבדקו אותו.','Choose a logo or post in the studio, then review and download the design.'] }
+    };
+    const btns = [...$('nbGoalChoices').querySelectorAll('[data-nb-goal]')], name = $('nbGuideName'), brief = $('nbGuideBrief');
+    const drafts = {};
+    let selected = '';
+    const setStatus = (message = '') => { $('nbGuideStatus').textContent = message; };
+    function render() {
+      document.querySelectorAll('[data-guide-label]').forEach(el => { el.textContent = t(ui[el.dataset.guideLabel]); });
+      $('nbGoalChoices').setAttribute('aria-label',t(['בחירת מטרה','Choose a goal']));
+      if (!selected) return;
+      const route = routes[selected];
+      $('nbGuideTitle').textContent = t(ui[selected]);
+      $('nbGuideHint').textContent = t(route.hint);
+      $('nbGuideFields').hidden = !route.label;
+      name.disabled = brief.disabled = !route.label;
+      $('nbGuideBriefLabel').textContent = route.label ? t(route.label) : '';
+      brief.placeholder = route.example ? t(route.example) : '';
+      $('nbGuideNext').textContent = t(selected === 'shop' ? ['המשך לבונה החנויות','Continue to store builder'] :
+        selected === 'leads' ? ['המשך להכנת הדף','Continue to page setup'] :
+        selected === 'ads' ? ['פתיחת תוכנית פרסום','Open advertising plan'] : ['פתיחת הסטודיו','Open the studio']);
+    }
+    btns.forEach(btn => btn.addEventListener('click', () => {
+      if (selected) drafts[selected] = [name.value,brief.value];
+      selected = btn.dataset.nbGoal;
+      [name.value,brief.value] = drafts[selected] || ['',''];
+      btns.forEach(other => other.setAttribute('aria-pressed', String(other === btn)));
+      guide.hidden = false;
+      setStatus(); render(); $('nbGuideTitle').focus();
+    }));
+    const focus = el => { if (el) requestAnimationFrame(() => el.focus()); };
+    const prefill = (id, value) => {
+      const input = $(id);
+      if (input && !input.value.trim()) { input.value = value; input.dispatchEvent(new Event('input',{bubbles:true})); }
+    };
+    guide.addEventListener('submit', event => {
+      event.preventDefault();
+      const route = routes[selected];
+      if (!route) return;
+      if (route.label && (!name.value.trim() || !brief.value.trim())) {
+        setStatus(t(['מלאו שם ותיאור קצר לפני שממשיכים.','Enter a business name and short description to continue.']));
+        focus(!name.value.trim() ? name : brief); return;
+      }
+      if (selected === 'shop') {
+        if (!$('storeAiName')?.value.trim() && !$('storeAiBrief')?.value.trim()) {
+          prefill('storeAiName', name.value.trim()); prefill('storeAiBrief', brief.value.trim());
+        }
+      } else if (selected === 'leads') {
+        // Explicit goal, not keyword guessing. Preserve any already-open builder draft.
+        if (!$('siteName')?.value.trim() && !$('siteBrief')?.value.trim()) {
+          if ($('siteType')) $('siteType').value = 'Business website';
+          if ($('siteGoal')) $('siteGoal').value = 'leads';
+          prefill('siteName', name.value.trim()); prefill('siteBrief', brief.value.trim());
+        }
+      }
+      go(route.view); focus($(route.field));
+    });
+    $('nbGuideProjects').addEventListener('click', () => {
+      go('builder');
+      const panel = $('myProjects');
+      if (panel && !panel.classList.contains('hidden')) requestAnimationFrame(() => panel.scrollIntoView({block:'start'}));
+      else focus($('siteName'));
+    });
+    $('nbGuideInbox').addEventListener('click', () => go('crm'));
+    window.addEventListener('novabuild:language', render);
+    render();
+  }
+
   const ROUTES = [
     [/לוגו|פוסט|תמונה|עיצוב גרפי|באנר|logo|post\b|image|banner/i, 'creative'],
     [/איפה.*(לפרסם|כדאי)|פרסום|קמפיין|תקציב|מודעות|ads?\b|campaign|advertis/i, 'adstrategy'],
@@ -34,6 +124,14 @@
     const selected = preset?.options && value.startsWith(preset.text) ? preset.options : null;
     const route = !selected && (assetRequest.test(value) ? 'creative' : campaignRequest.test(value) ? 'adstrategy' : !BUILD.test(value) && ROUTES.find(([re]) => re.test(value))?.[1]);
     if (route) { say('', 'info'); go(route); return; }
+    if (selected?.type === 'Online store' || /חנות|איקומרס|e-?commerce|\bonline store\b|\bshop\b/i.test(value)) {
+      const storeBrief = document.getElementById('storeAiBrief');
+      if (storeBrief && !storeBrief.value.trim()) {
+        storeBrief.value = value.slice(0, storeBrief.maxLength > 0 ? storeBrief.maxLength : 1500);
+        storeBrief.dispatchEvent(new Event('input', { bubbles:true }));
+      }
+      go('store'); requestAnimationFrame(() => storeBrief?.focus()); return;
+    }
     if (typeof window.NovaBuildEasyBuild !== 'function') { say(en() ? 'Builder is loading. Try again in a moment.' : 'הבונה עדיין נטען. נסה שוב בעוד רגע.', 'error'); return; }
     say('', 'info');
     if (window.NovaBuildEasyBuild('', value, selected)) { text.value = ''; preset = null; }
