@@ -417,3 +417,23 @@ html body #view-builder .preview-frame-wrap{
 }
 html body #view-builder :is(.preview-frame-wrap,#sitePreview){min-height:clamp(360px,56vh,680px)}
 html body #view-builder .builder-preview-panel > .fine-print{color:#a8b9d3!important}
+
+/* Goal-first launcher. Existing tools and free-text entry remain available. */
+html body .nb-orbit-hero .nb-goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:18px 12px}
+html body .nb-orbit-hero .nb-goals button{display:grid;align-content:center;text-align:start;gap:5px;min-height:76px;padding:12px;border:1px solid #51617e;border-radius:12px;background:#192742;color:#f3f6ff;white-space:normal;line-height:1.35;cursor:pointer}
+html body .nb-orbit-hero .nb-goals button[aria-pressed="true"]{background:#293b5e;border-color:#c6d5ff;box-shadow:inset 0 0 0 1px #c6d5ff}
+html body .nb-orbit-hero .nb-goals small{color:#c3d1e9;font-size:.8rem}
+html body .nb-orbit-hero .nb-guided[hidden],html body .nb-orbit-hero .nb-guided [hidden]{display:none!important}
+html body .nb-orbit-hero .nb-guided{display:grid;gap:10px;padding:14px;border:1px solid #52658d;border-radius:12px;background:#101b30;color:#f3f6ff}
+html body .nb-orbit-hero .nb-guided :is(h2,p){margin:0}
+html body .nb-orbit-hero .nb-guided h2{font-size:1.14rem}
+html body .nb-orbit-hero .nb-guided label{color:#dce6fb}
+html body .nb-orbit-hero .nb-guided :is(input,textarea){width:100%;background:#0b1325;color:#f3f6ff;border-color:#52658d;font-size:16px}
+html body .nb-orbit-hero .nb-guided .primary{justify-self:start;min-height:44px}
+html body .nb-orbit-hero #nbGuideFields{display:grid;gap:6px}
+html body .nb-orbit-hero #nbGuideStatus:empty{display:none}
+html body .nb-orbit-hero .nb-guide-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+html body .nb-orbit-hero .nb-guide-shortcuts button{min-height:44px;background:#192742;color:#f3f6ff;border-color:#51617e}
+html body .nb-orbit-hero .nb-guide-advanced{margin-top:12px;color:#dce6fb}
+html body .nb-orbit-hero .nb-guide-advanced summary{cursor:pointer;padding-block:10px}
+@media(max-width:380px){html body .nb-orbit-hero .nb-goals{grid-template-columns:1fr}html body .nb-orbit-hero .nb-goals button{min-height:60px}}
