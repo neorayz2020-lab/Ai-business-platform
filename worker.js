@@ -145,6 +145,14 @@ async function shopPage(request, env, url, slug, productId, pageKey = '') {
   for (let i = 0; i < 3 && res.status >= 300 && res.status < 400 && res.headers.get('location'); i++)
     res = await env.ASSETS.fetch(new Request(new URL(res.headers.get('location'), url), { method: 'GET' }));
   if (!res.ok) return page(502, 'החנות לא זמינה כרגע');
+  if (request.method === 'HEAD' && !productId && !pageKey) {
+    // Match the public browser lookup, not the signed-in owner's access.
+    const rows = await rest('ecommerce_stores?select=id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy,category,whatsapp,theme,content&status=eq.published&limit=1&slug=eq.' + slug);
+    const ready = Array.isArray(rows) && rows.length > 0;
+    const headers = { 'Cache-Control': 'no-store' };
+    if (ready) headers['X-Nova-Public-Store'] = 'ready';
+    return new Response(null, { status: ready ? 200 : Array.isArray(rows) ? 404 : 503, headers });
+  }
   let html = await res.text();
   // Facts for the meta tags come from the published store only; any failure just serves the page without them.
   const stores = await rest('ecommerce_stores?select=id,name,description,currency,slug&status=eq.published&limit=1&slug=eq.' + slug);

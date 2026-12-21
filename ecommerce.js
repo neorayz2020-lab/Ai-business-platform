@@ -81,25 +81,44 @@
     if ($('toggleStorePublish')) $('toggleStorePublish').textContent = store.status === 'published' ? 'העבר לטיוטה' : 'פרסם חנות';
     if ($('storePublicLink')) {
       const host = $('storePublicLink'); host.replaceChildren();
-      const link = document.createElement('a');
-      const shopUrl = location.origin + '/shop/' + encodeURIComponent(store.slug);
-      link.href = shopUrl;
-      link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = shopUrl.replace(/^https?:\/\//, '') + ' ↗';
-      link.className = 'ecommerce-shop-link';
-      const copyBtn = document.createElement('button');
-      copyBtn.type = 'button'; copyBtn.className = 'secondary ecommerce-copy-link'; copyBtn.textContent = 'העתק קישור לחנות';
-      copyBtn.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(shopUrl); copyBtn.textContent = 'הקישור הועתק ✓'; }
-        catch (_) { window.prompt('העתק את הקישור:', shopUrl); }
-        setTimeout(() => { copyBtn.textContent = 'העתק קישור לחנות'; }, 2500);
-      });
-      const label = document.createElement('strong'); label.textContent = 'הקישור לחנות שלך: ';
-      const note = document.createElement('span');
-      note.textContent = store.status === 'published' ? ' · קטלוג ציבורי פעיל; תשלום מקוון עדיין לא זמין.' : ' · העבר למפורסמת כדי לאפשר ללקוחות לצפות בקטלוג.';
       const download = document.createElement('button');
       download.type = 'button'; download.className = 'secondary ecommerce-download'; download.id = 'downloadStoreFile';
       download.textContent = 'הורד את החנות כקובץ אתר';
-      host.append(label, link, document.createElement('br'), copyBtn, note, document.createElement('br'), download);
+      if (store.status !== 'published') {
+        const note = document.createElement('span');
+        note.textContent = 'החנות עדיין טיוטה. הפעילו מוצר עם מחיר ומלאי, ואז לחצו על ״פרסם חנות״ כדי לקבל קישור לשיתוף.';
+        host.append(note, document.createElement('br'), download);
+        return;
+      }
+      const shopUrl = location.origin + '/shop/' + encodeURIComponent(store.slug);
+      const result = document.createElement('span');
+      result.setAttribute('aria-live', 'polite');
+      host.append(result, document.createElement('br'), download);
+      async function verifyLink() {
+        result.textContent = 'בודקים שהקישור נפתח גם ללקוחות…';
+        try {
+          const response = await fetch(shopUrl, { method: 'HEAD', credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000) });
+          if (!response.ok || response.headers.get('X-Nova-Public-Store') !== 'ready') throw new Error('not-ready');
+          if (!host.contains(result)) return;
+          const link = document.createElement('a');
+          link.href = shopUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
+          link.textContent = 'פתיחת החנות הציבורית ↗'; link.className = 'ecommerce-shop-link';
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button'; copyBtn.className = 'secondary ecommerce-copy-link'; copyBtn.textContent = 'העתק קישור לחנות';
+          copyBtn.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(shopUrl); copyBtn.textContent = 'הקישור הועתק ✓'; }
+            catch (_) { window.prompt('העתק את הקישור:', shopUrl); }
+            setTimeout(() => { copyBtn.textContent = 'העתק קישור לחנות'; }, 2500);
+          });
+          result.replaceChildren(link, copyBtn);
+        } catch (_) {
+          if (!host.contains(result)) return;
+          result.textContent = 'מצב הפרסום נשמר, אבל עדיין לא הצלחנו לוודא שהקישור פתוח ללקוחות.';
+          const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'secondary';
+          retry.textContent = 'בדקו שוב'; retry.addEventListener('click', verifyLink); result.append(retry);
+        }
+      }
+      void verifyLink();
     }
   }
   const canOrder = p => Boolean(p.is_active) && Number(p.price) > 0 && Number(p.stock) >= 1;
@@ -304,7 +323,7 @@
     try {
       store = await auth().updateEcommerceStore({status:next});
       renderStore();
-      setStatus('storeSettingsStatus',next==='published'?'החנות פורסמה. לקוחות יכולים לצפות במוצרים ולשלוח הזמנה לאישור; סליקה עדיין לא פעילה.':'החנות הוחזרה לטיוטה.');
+      setStatus('storeSettingsStatus',next==='published'?'מצב הפרסום נשמר. קישור לשיתוף יופיע אחרי בדיקת הגישה ללקוחות; סליקה עדיין לא פעילה.':'החנות הוחזרה לטיוטה.');
     } catch(error) { setStatus('storeSettingsStatus',error?.message||'עדכון מצב החנות נכשל.',true); }
     finally { button.disabled=false; }
   });

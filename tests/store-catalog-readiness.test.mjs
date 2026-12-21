@@ -6,7 +6,7 @@ const js = fs.readFileSync(new URL('../ecommerce.js', import.meta.url), 'utf8');
 for (const mode of ['missing', 'orders-fail', 'coupons-fail', 'ready', 'published']) {
   const fields = new Map(), callbacks = new Map(), changes = [];
   const el = id => {
-    if (!fields.has(id)) fields.set(id, { dataset: {}, append() {}, replaceChildren() {}, addEventListener: (type, cb) => callbacks.set(id + ':' + type, cb) });
+    if (!fields.has(id)) fields.set(id, { dataset: {}, setAttribute() {}, append(...nodes) { this.children = [...(this.children || []), ...nodes]; }, replaceChildren(...nodes) { this.children = nodes; }, contains(node) { return this.children?.includes(node); }, addEventListener: (type, cb) => callbacks.set(id + ':' + type, cb) });
     return fields.get(id);
   };
   const store = { name:'Jewelry', slug:'demo', status:mode === 'published' ? 'published' : 'draft' };
@@ -20,14 +20,19 @@ for (const mode of ['missing', 'orders-fail', 'coupons-fail', 'ready', 'publishe
   };
   vm.runInNewContext(js, {
     document:{getElementById:el, createElement:()=>el(Symbol().toString()), addEventListener(){}},
-    window:{NovaBuildAuth:auth,addEventListener(){}}, location:{origin:'https://example.test'}, setTimeout(){}
+    AbortSignal, fetch:async()=>({ok:true,headers:{get:()=> 'ready'}}), window:{NovaBuildAuth:auth,addEventListener(){}}, location:{origin:'https://example.test'}, setTimeout(){}
   });
   await new Promise(setImmediate);
   assert.match(el('productRows').innerHTML, /צמיד/);
   assert.match(el('storeCatalogReadiness').textContent, /זמינים להזמנה/);
   if (mode === 'orders-fail') assert.match(el('orderListStatus').textContent, /לא הצלחנו/);
   if (mode === 'coupons-fail') assert.match(el('couponStatus').textContent, /לא הצלחנו/);
+  if (mode !== 'published') {
+    assert.match(el('storePublicLink').children[0].textContent, /עדיין טיוטה/);
+    assert.ok(!el('storePublicLink').children.some(node => node.href));
+  }
   await callbacks.get('toggleStorePublish:click')();
+  await new Promise(setImmediate);
   if (mode === 'missing') {
     assert.deepEqual(changes, []);
     assert.match(el('storeSettingsStatus').textContent, /לפני פרסום/);
@@ -35,6 +40,7 @@ for (const mode of ['missing', 'orders-fail', 'coupons-fail', 'ready', 'publishe
   } else {
     assert.deepEqual(changes, [mode === 'published' ? 'draft' : 'published']);
     assert.match(el('productRows').innerHTML, /זמין להזמנה/);
+    if (mode !== 'published') assert.equal(el('storePublicLink').children[0].children[0].href, 'https://example.test/shop/demo');
   }
   console.log('PASS catalog readiness:', mode);
 }
