@@ -2,7 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const auth = () => window.NovaBuildAuth;
-  let store = null, products = [], orders = [], orderItems = [], coupons = [], loading = false;
+  let store = null, products = [], orders = [], orderItems = [], coupons = [], loading = false, catalogLoaded = false;
   const he = () => (window.NovaBuildI18n?.getLanguage?.() || 'he') !== 'en';
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const currencyMark = code => ({ILS:'₪',USD:'$',EUR:'€',GBP:'£'}[code] || code || '₪');
@@ -78,7 +78,7 @@
     applyAttrHint();
     const badge = $('storeStatusBadge');
     if (badge) { badge.textContent = statusText(store.status); badge.className = 'tag ' + (store.status === 'published' ? 'green-tag' : ''); }
-    if ($('toggleStorePublish')) $('toggleStorePublish').textContent = store.status === 'published' ? 'העבר לטיוטה' : 'סמן כמפורסמת';
+    if ($('toggleStorePublish')) $('toggleStorePublish').textContent = store.status === 'published' ? 'העבר לטיוטה' : 'פרסם חנות';
     if ($('storePublicLink')) {
       const host = $('storePublicLink'); host.replaceChildren();
       const link = document.createElement('a');
@@ -102,11 +102,31 @@
       host.append(label, link, document.createElement('br'), copyBtn, note, document.createElement('br'), download);
     }
   }
+  const canOrder = p => Boolean(p.is_active) && Number(p.price) > 0 && Number(p.stock) >= 1;
+  const draftIssues = p => [
+    !(Number(p.price) > 0) && 'מחיר',
+    !(Number(p.stock) >= 1) && 'מלאי',
+    !String(p.image_url || '').trim() && !(Array.isArray(p.images) && p.images.some(Boolean)) && 'תמונה',
+    !String(p.description || '').trim() && 'תיאור'
+  ].filter(Boolean);
+  function renderCatalogReadiness() {
+    const button = $('toggleStorePublish');
+    if (button) button.disabled = !store || (!catalogLoaded && store.status !== 'published');
+    const note = $('storeCatalogReadiness');
+    if (!note) return;
+    if (!catalogLoaded) { note.textContent = ''; return; }
+    const drafts = products.filter(p => !p.is_active).length;
+    const orderable = products.filter(canOrder).length;
+    note.textContent = products.length
+      ? 'טיוטות מוסתרות: ' + drafts + ' · זמינים להזמנה: ' + orderable + '. ' +
+        (orderable ? 'בדקו את התמונה והתיאור לפני שיתוף החנות.' : 'ערכו מוצר אחד, מלאו מחיר ומלאי וסמנו אותו כפעיל לפני הפרסום.')
+      : 'כדי לפרסם צריך לפחות מוצר פעיל אחד עם מחיר ומלאי.';
+  }
   function renderProducts() {
     const tbody = $('productRows');
     if (!tbody) return;
     if (!products.length) { tbody.innerHTML = '<tr><td colspan="5">עדיין אין מוצרים. לחץ על „הוסף מוצר” כדי להתחיל.</td></tr>'; return; }
-    tbody.innerHTML = products.map(p => '<tr><td><div class="ecommerce-product-cell">'+(p.image_url?'<img class="ecommerce-thumb" src="'+escapeHtml(p.image_url)+'" alt="" loading="lazy">':'<span class="ecommerce-thumb ecommerce-no-thumb">◇</span>')+'<div><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.category||'ללא קטגוריה')+(p.sku?' · '+escapeHtml(p.sku):'')+'</small></div></div></td><td>'+(p.sale_price!=null&&Number(p.sale_price)<Number(p.price)?'<s>'+money(p.price,p.currency)+'</s> '+money(p.sale_price,p.currency):money(p.price,p.currency))+'</td><td>'+Number(p.stock||0)+'</td><td><span class="tag '+(p.is_active?'green-tag':'')+'">'+(p.is_active?'פעיל':'מוסתר')+'</span></td><td><div class="ecommerce-row-actions"><button type="button" class="secondary" data-product-edit="'+escapeHtml(p.id)+'">ערוך</button><button type="button" class="secondary ecommerce-delete" data-product-delete="'+escapeHtml(p.id)+'">מחק</button></div></td></tr>').join('');
+    tbody.innerHTML = products.map(p => '<tr><td><div class="ecommerce-product-cell">'+(p.image_url?'<img class="ecommerce-thumb" src="'+escapeHtml(p.image_url)+'" alt="" loading="lazy">':'<span class="ecommerce-thumb ecommerce-no-thumb">◇</span>')+'<div><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.category||'ללא קטגוריה')+(p.sku?' · '+escapeHtml(p.sku):'')+'</small></div></div></td><td>'+(p.sale_price!=null&&Number(p.sale_price)<Number(p.price)?'<s>'+money(p.price,p.currency)+'</s> '+money(p.sale_price,p.currency):money(p.price,p.currency))+'</td><td>'+Number(p.stock||0)+'</td><td><span class="tag '+(p.is_active?'green-tag':'')+'">'+(p.is_active?(canOrder(p)?'זמין להזמנה':'פעיל · לא זמין להזמנה'):'טיוטה מוסתרת')+'</span>'+(!p.is_active&&draftIssues(p).length?'<small>להשלים: '+draftIssues(p).join(', ')+'</small>':'')+'</td><td><div class="ecommerce-row-actions"><button type="button" class="secondary" data-product-edit="'+escapeHtml(p.id)+'">ערוך</button><button type="button" class="secondary ecommerce-delete" data-product-delete="'+escapeHtml(p.id)+'">מחק</button></div></td></tr>').join('');
   }
   function renderCoupons() {
     const tbody = $('couponRows');
@@ -134,23 +154,38 @@
   async function loadDashboard() {
     if (loading) return;
     if (!auth()?.isConfigured?.() || !auth()?.getCurrentUser?.()) {
+      catalogLoaded = false; store = null; products = []; renderCatalogReadiness();
       setStatus('productListStatus','כדי לנהל מוצרים והזמנות צריך להתחבר לחשבון NovaBuild.',true);
       $('productRows').innerHTML = '<tr><td colspan="5">התחבר לחשבון כדי לטעון מוצרים.</td></tr>';
       $('orderRows').innerHTML = '<tr><td colspan="6">התחבר לחשבון כדי לטעון הזמנות.</td></tr>';
       return;
     }
-    loading = true;
+    loading = true; catalogLoaded = false; renderCatalogReadiness();
     setStatus('productListStatus','טוען נתונים שמורים…');
     try {
       const result = await auth().listEcommerceProducts();
-      store = result.store; products = result.products || [];
-      renderStore(); renderProducts();
-      const [orderResult, couponResult] = await Promise.all([auth().listEcommerceOrders(), auth().listEcommerceCoupons()]);
-      orders = orderResult.orders || []; orderItems = orderResult.items || []; coupons = couponResult || [];
-      renderOrders(); renderCoupons();
-      setStatus('productListStatus',products.length+' מוצרים שמורים במסד הנתונים.');
-      setStatus('orderListStatus',orders.length+' הזמנות שמורות.');
+      store = result.store; products = result.products || []; catalogLoaded = true;
+      renderStore(); renderProducts(); renderCatalogReadiness();
+      setStatus('productListStatus',products.length+' מוצרים בקטלוג.');
+      const [orderResult, couponResult] = await Promise.allSettled([
+        Promise.resolve().then(() => auth().listEcommerceOrders()),
+        Promise.resolve().then(() => auth().listEcommerceCoupons())
+      ]);
+      if (orderResult.status === 'fulfilled') {
+        orders = orderResult.value.orders || []; orderItems = orderResult.value.items || [];
+        renderOrders(); setStatus('orderListStatus',orders.length+' הזמנות שמורות.');
+      } else {
+        $('orderRows').innerHTML = '<tr><td colspan="6">לא הצלחנו לטעון הזמנות.</td></tr>';
+        setStatus('orderListStatus','לא הצלחנו לטעון הזמנות.',true);
+      }
+      if (couponResult.status === 'fulfilled') {
+        coupons = couponResult.value || []; renderCoupons(); setStatus('couponStatus','');
+      } else {
+        $('couponRows').innerHTML = '<tr><td colspan="5">לא הצלחנו לטעון קופונים.</td></tr>';
+        setStatus('couponStatus','לא הצלחנו לטעון קופונים.',true);
+      }
     } catch (error) {
+      catalogLoaded = false; renderCatalogReadiness();
       setStatus('productListStatus',error?.message || 'טעינת החנות נכשלה.',true);
       $('productRows').innerHTML = '<tr><td colspan="5">לא הצלחנו לטעון את המוצרים.</td></tr>';
       setStatus('orderListStatus','לא הצלחנו לטעון הזמנות.',true);
@@ -258,9 +293,15 @@
     finally { button.disabled=false; }
   });
   $('toggleStorePublish')?.addEventListener('click', async () => {
-    const button=$('toggleStorePublish'); button.disabled=true;
+    const button=$('toggleStorePublish');
+    if (!store) return;
+    const next = store.status === 'published' ? 'draft' : 'published';
+    if (next === 'published' && (!catalogLoaded || !products.some(canOrder))) {
+      setStatus('storeSettingsStatus','לפני פרסום, בחרו בקטלוג מוצר אחד לפחות עם מחיר ומלאי וסמנו אותו כפעיל.',true);
+      return;
+    }
+    button.disabled=true;
     try {
-      const next = store?.status === 'published' ? 'draft' : 'published';
       store = await auth().updateEcommerceStore({status:next});
       renderStore();
       setStatus('storeSettingsStatus',next==='published'?'החנות פורסמה. לקוחות יכולים לצפות במוצרים ולשלוח הזמנה לאישור; סליקה עדיין לא פעילה.':'החנות הוחזרה לטיוטה.');
