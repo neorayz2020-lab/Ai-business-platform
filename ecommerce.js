@@ -103,7 +103,9 @@
         result.textContent = 'בודקים שהקישור נפתח גם ללקוחות…';
         try {
           const response = await fetch(shopUrl, { method: 'HEAD', credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000) });
-          if (!response.ok || response.headers.get('X-Nova-Public-Store') !== 'ready') throw new Error('not-ready');
+          const state = response.headers.get('X-Nova-Public-Store');
+          if (state === 'catalog-empty') throw new Error('catalog-empty');
+          if (!response.ok || state !== 'ready') throw new Error('not-ready');
           if (!host.contains(result)) return;
           const link = document.createElement('a');
           link.href = shopUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
@@ -116,9 +118,11 @@
             setTimeout(() => { copyBtn.textContent = 'העתק קישור לחנות'; }, 2500);
           });
           result.replaceChildren(link, copyBtn);
-        } catch (_) {
+        } catch (error) {
           if (!host.contains(result)) return;
-          result.textContent = 'מצב הפרסום נשמר, אבל עדיין לא הצלחנו לוודא שהקישור פתוח ללקוחות.';
+          result.textContent = error?.message === 'catalog-empty'
+            ? 'אין כרגע מוצרים פעילים שמופיעים ללקוחות. הפעילו מוצר בקטלוג ובדקו שוב.'
+            : 'מצב הפרסום נשמר, אבל עדיין לא הצלחנו לוודא שהקישור פתוח ללקוחות.';
           const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'secondary';
           retry.textContent = 'בדקו שוב'; retry.addEventListener('click', verifyLink); result.append(retry);
         }

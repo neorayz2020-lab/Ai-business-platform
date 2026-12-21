@@ -134,9 +134,9 @@ async function aiText(request, env) {
 const STORE_CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; upgrade-insecure-requests";
 const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clip = (v, n) => { const t = String(v ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
-async function rest(path) {
+async function rest(path, signal) {
   try {
-    const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, { headers: { apikey: PUBLISHABLE_KEY, Authorization: 'Bearer ' + PUBLISHABLE_KEY, Accept: 'application/json' } });
+    const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, { signal, headers: { apikey: PUBLISHABLE_KEY, Authorization: 'Bearer ' + PUBLISHABLE_KEY, Accept: 'application/json' } });
     return r.ok ? await r.json() : null;
   } catch (_) { return null; }
 }
@@ -146,17 +146,31 @@ async function shopPage(request, env, url, slug, productId, pageKey = '') {
     res = await env.ASSETS.fetch(new Request(new URL(res.headers.get('location'), url), { method: 'GET' }));
   if (!res.ok) return page(502, 'החנות לא זמינה כרגע');
   if (request.method === 'HEAD' && !productId && !pageKey) {
-    // Match the public browser lookup, not the signed-in owner's access.
-    const rows = await rest('ecommerce_stores?select=id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy,category,whatsapp,theme,content&status=eq.published&limit=1&slug=eq.' + slug);
-    const ready = Array.isArray(rows) && rows.length > 0;
+    // Verify both public browser reads. A saved publish flag alone does not mean visitors can shop.
+    const signal = AbortSignal.timeout(6000);
+    const rows = await rest('ecommerce_stores?select=id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy,category,whatsapp,theme,content&status=eq.published&limit=1&slug=eq.' + slug, signal);
     const headers = { 'Cache-Control': 'no-store' };
-    if (ready) headers['X-Nova-Public-Store'] = 'ready';
-    return new Response(null, { status: ready ? 200 : Array.isArray(rows) ? 404 : 503, headers });
+    if (!Array.isArray(rows)) return new Response(null, { status: 503, headers });
+    if (!rows.length) return new Response(null, { status: 404, headers });
+    const storeId = encodeURIComponent(rows[0].id);
+    const catalog = await rest('ecommerce_products?select=id,name,description,category,price,sale_price,currency,image_url,images,brand,product_type,attributes,tags,sku,stock,variants,is_featured,created_at&limit=1&is_active=eq.true&store_id=eq.' + storeId, signal);
+    if (!Array.isArray(catalog)) return new Response(null, { status: 503, headers });
+    if (!catalog.length) {
+      headers['X-Nova-Public-Store'] = 'catalog-empty';
+      return new Response(null, { status: 409, headers });
+    }
+    headers['X-Nova-Public-Store'] = 'ready';
+    return new Response(null, { status: 200, headers });
   }
   let html = await res.text();
   // Facts for the meta tags come from the published store only; any failure just serves the page without them.
   const stores = await rest('ecommerce_stores?select=id,name,description,currency,slug&status=eq.published&limit=1&slug=eq.' + slug);
   const store = Array.isArray(stores) && stores[0];
+  if (!store) {
+    const status = Array.isArray(stores) ? 404 : 503;
+    const response = page(status, status === 404 ? 'החנות לא נמצאה או שעדיין אינה מפורסמת' : 'החנות לא זמינה כרגע. נסו שוב בעוד רגע.');
+    return request.method === 'HEAD' ? new Response(null, { status, headers: response.headers }) : response;
+  }
   let head = '<base href="/">';
   if (store) {
     const base = url.origin + '/shop/' + store.slug;
