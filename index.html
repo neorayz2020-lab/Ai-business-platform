@@ -347,12 +347,12 @@
               <label>וואטסאפ של החנות (לא חובה)<input id="storeWhatsapp" inputmode="tel" maxlength="20" placeholder="למשל 0501234567"></label>
               <label class="ecommerce-wide">תיאור החנות<textarea id="storeDescriptionInput" maxlength="2000" rows="2" placeholder="מה מוכרים ולמי?"></textarea></label>
               <label class="ecommerce-wide">מדיניות החזרות והחלפות<textarea id="storeReturnPolicy" maxlength="3000" rows="3" placeholder="פרט את מדיניות ההחזרות של העסק"></textarea></label>
-              <div class="ecommerce-settings-actions"><button class="primary" type="submit" id="saveStoreSettings">שמור פרטי חנות</button><button class="secondary" type="button" id="toggleStorePublish">פרסם חנות</button><span id="storeSettingsStatus" class="auth-message" role="status"></span></div>
+              <div class="ecommerce-settings-actions"><button class="primary" type="submit" id="saveStoreSettings">שמור פרטי חנות</button><button class="secondary" type="button" id="toggleStorePublish" disabled>פרסם חנות</button><span id="storeSettingsStatus" class="auth-message" role="status"></span></div>
             </form>
             <p class="fine-print" id="storePublicLink"></p>
           </div>
-          <div class="panel">
-            <div class="section-heading"><div><h3>קטלוג מוצרים</h3><p class="muted">מוצרים, מחיר, תמונה, מק״ט ומלאי — נשמרים ב‑Supabase.</p></div><button class="secondary" type="button" id="addProduct">＋ הוסף מוצר</button></div>
+          <div class="panel" id="storeCatalogPanel">
+            <div class="section-heading"><div><h3 id="storeCatalogTitle" tabindex="-1">קטלוג מוצרים</h3><p class="muted">כאן בודקים ועורכים את מה שהלקוחות יראו בחנות.</p></div><button class="secondary" type="button" id="addProduct">＋ הוסף מוצר</button></div>
             <form id="productForm" class="ecommerce-product-form hidden">
               <input id="productId" type="hidden">
               <label>שם המוצר<input id="productName" maxlength="180" required placeholder="שם המוצר"></label>
@@ -374,6 +374,7 @@
               <label class="ecommerce-check"><input id="productActive" type="checkbox" checked> מוצר פעיל</label>
               <div class="ecommerce-settings-actions ecommerce-wide"><button class="primary" type="submit" id="saveProductButton">שמור מוצר</button><button class="secondary" type="button" id="cancelProductEdit">ביטול</button><span id="productFormStatus" class="auth-message" role="status"></span></div>
             </form>
+            <p class="fine-print" id="storeCatalogReadiness" aria-live="polite"></p>
             <div class="table-wrap"><table><thead><tr><th>מוצר</th><th>מחיר</th><th>מלאי</th><th>מצב</th><th>פעולות</th></tr></thead><tbody id="productRows"><tr><td colspan="5">מתחבר לחנות…</td></tr></tbody></table></div>
             <p class="fine-print" id="productListStatus" role="status"></p>
           </div>
@@ -556,8 +557,8 @@
   <script src="site-luxe.js?v=20261210-1"></script><script src="site-themes.js?v=20261211-1"></script>
   <script src="app.js?v=20261211-1"></script>
   <script src="supabase-auth.js?v=20261219-studio1"></script>
-  <script src="ecommerce.js?v=20261211-1"></script>
-  <script src="store-ai.js?v=20261221-draft-copy"></script>
+  <script src="ecommerce.js?v=20261221-catalog"></script>
+  <script src="store-ai.js?v=20261221-catalog"></script>
   <script src="store-ai-editor.js?v=20261210-2"></script>
   <script src="store-design.js?v=20261210-2"></script>
   <script src="store-analytics.js?v=20261210-2"></script>

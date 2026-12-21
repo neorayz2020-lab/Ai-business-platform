@@ -22,22 +22,29 @@
     '<form id="storeAiForm" class="ecommerce-settings-form">' +
     '<label>שם החנות<input id="storeAiName" maxlength="120" placeholder="למשל: AVERA"></label>' +
     '<label>מה מוכרים? (קטגוריה מרכזית)<input id="storeAiCategory" maxlength="120" placeholder="למשל: תכשיטים"></label>' +
-    '<label>סוג החנות<select id="storeAiType"><option value="auto">זיהוי אוטומטי לפי התיאור</option><option value="jewelry">תכשיטים ואקססוריז</option><option value="fashion">אופנה וביגוד</option><option value="food">מזון ומשקאות</option><option value="home">בית וריהוט</option><option value="electronics">אלקטרוניקה וגאדג׳טים</option><option value="beauty">יופי וטיפוח</option><option value="sports">ספורט ופנאי</option><option value="pets">חיות מחמד</option><option value="kids">ילדים ותינוקות</option><option value="auto">רכב ותחבורה</option><option value="special">מוצרים מיוחדים ומתנות</option><option value="custom">נישה אחרת</option></select></label>' +
+    '<label>סוג החנות<select id="storeAiType"><option value="auto">זיהוי אוטומטי לפי התיאור</option><option value="jewelry">תכשיטים ואקססוריז</option><option value="fashion">אופנה וביגוד</option><option value="food">מזון ומשקאות</option><option value="home">בית וריהוט</option><option value="electronics">אלקטרוניקה וגאדג׳טים</option><option value="beauty">יופי וטיפוח</option><option value="sports">ספורט ופנאי</option><option value="pets">חיות מחמד</option><option value="kids">ילדים ותינוקות</option><option value="auto-vehicles">רכב ותחבורה</option><option value="special">מוצרים מיוחדים ומתנות</option><option value="custom">נישה אחרת</option></select></label>' +
     '<label class="ecommerce-wide">תאר את החנות<textarea id="storeAiBrief" rows="4" maxlength="1500" required ' +
     'placeholder="למשל: חנות תכשיטים יוקרתית לנשים, שרשראות וטבעות זהב, מחירים 200–1500 ₪, משלוח לכל הארץ"></textarea></label>' +
     '<label>כמה מוצרים ליצור?<input id="storeAiCount" type="number" min="1" max="' + MAX_PRODUCTS + '" step="1" value="8" inputmode="numeric"></label>' +
     '<label class="ecommerce-check"><input id="storeAiImages" type="checkbox" checked> ליצור תמונה לכל מוצר</label>' +
     '<div class="ecommerce-settings-actions"><button class="primary" type="submit" id="storeAiGo">הכנת טיוטת חנות</button></div>' +
     '</form>' +
+    '<button class="secondary" type="button" id="storeAiReview" hidden>בדקו את המוצרים בקטלוג</button>' +
     '<ol class="store-ai-steps" id="storeAiSteps" hidden></ol>' +
     '<p id="storeAiStatus" class="auth-message" role="status"></p>' +
-    '<p class="fine-print">המוצרים נשמרים כטיוטות לא פעילות עם מלאי 0, והחנות נשארת בטיוטה. בדוק שם, מחיר ומלאי, הפעל את המוצרים ולחץ „סמן כמפורסמת”. ' +
+    '<p class="fine-print">המוצרים נשמרים כטיוטות לא פעילות עם מלאי 0, ופרטי חנות שכבר פורסמה לא משתנים. בדקו תמונה, תיאור, מחיר ומלאי לפני שמפעילים מוצרים. ' +
     'מוצרים שכבר קיימים בקטלוג לא משתנים ולא נמחקים.</p>';
   const heading = view.querySelector('.page-heading');
   heading ? heading.after(panel) : view.prepend(panel);
 
   const setStatus = (msg, error = false) => { const s = $('storeAiStatus'); if (s) { s.textContent = msg; s.dataset.kind = error ? 'error' : 'info'; } };
   const steps = $('storeAiSteps');
+  const review = $('storeAiReview');
+  review?.addEventListener('click', () => {
+    const target = $('storeCatalogTitle');
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'start'});
+  });
   const step = (text, state = 'run') => {
     steps.hidden = false;
     const li = document.createElement('li'); li.dataset.state = state; li.textContent = text; steps.append(li);
@@ -171,11 +178,12 @@
     const category = $('storeAiCategory').value.trim();
     const wantImages = $('storeAiImages').checked;
     const wanted = Math.min(MAX_PRODUCTS, Math.max(1, Math.round(Number($('storeAiCount').value) || 8)));
-    const chosen = $('storeAiType').value; const storeType = chosen === 'auto' ? detectType(name + ' ' + category + ' ' + brief) : chosen;
+    const chosen = $('storeAiType').value; const storeType = chosen === 'auto' ? detectType(name + ' ' + category + ' ' + brief) : chosen === 'auto-vehicles' ? 'auto' : chosen;
     if (brief.length < 10) { setStatus('כתוב לפחות משפט אחד על מה שהחנות מוכרת.', true); return; }
     if (!auth()?.getCurrentUser?.()) { setStatus('צריך להתחבר לחשבון כדי להפעיל את בוט החנות.', true); return; }
     const button = $('storeAiGo'); button.disabled = true;
     steps.replaceChildren(); setStatus('');
+    if (review) review.hidden = true;
     try {
       // 1. Store copy + products from the existing website engine (online-store mode).
       let s = step('כותב את החנות והמוצרים עם AI… (עד דקה)');
@@ -231,7 +239,8 @@
         existingStore = await auth().getOrCreateEcommerceStore?.();
         storeTheme = existingStore?.theme && typeof existingStore.theme === 'object' ? { ...existingStore.theme } : {};
         storeContent = existingStore?.content && typeof existingStore.content === 'object' ? { ...existingStore.content } : {};
-      } catch (_) { /* store defaults are optional */ }
+      } catch (_) { throw new Error('store-load'); }
+      if (!existingStore) throw new Error('store-load');
       if (storeType === 'jewelry' && existingStore) {
         const visualDefaults = ['style', 'mode', 'bg', 'surface', 'text', 'accent', 'font'].some(key => storeTheme[key]) ? {} : {
           style: 'luxury', mode: 'light', bg: '#f7f4ec', surface: '#fffcf5',
@@ -249,12 +258,12 @@
         if (!String(storeContent.story_title ?? '').trim() && site.aboutTitle) storeContent.story_title = clean(site.aboutTitle, 100);
         if (!String(storeContent.story_text ?? '').trim() && site.aboutText) storeContent.story_text = clean(site.aboutText, 600);
       }
-      await auth().updateEcommerceStore({
+      if (existingStore.status !== 'published') await auth().updateEcommerceStore({
         name: storeName, description, category: storeType,
         ...(Object.keys(storeTheme).length ? { theme: storeTheme } : {}),
         ...(Object.keys(storeContent).length ? { content: storeContent } : {})
       });
-      s.done('פרטי החנות נשמרו · סוג החנות: ' + ($('storeAiType').querySelector('option[value="' + storeType + '"]')?.textContent || storeType));
+      s.done(existingStore.status === 'published' ? 'החנות כבר פורסמה: פרטיה לא שונו' : 'פרטי החנות נשמרו · סוג החנות: ' + ($('storeAiType').querySelector('option[value="' + (storeType === 'auto' ? 'auto-vehicles' : storeType) + '"]')?.textContent || storeType));
 
       // 3. Products, each with an optional AI photo. One failure never stops the rest.
       let saved = 0, withImage = 0, imageQuota = '';
@@ -284,11 +293,12 @@
       setStatus('הבוט סיים: נשמרו ' + saved + ' מוצרים' + (withImage ? ' (' + withImage + ' עם תמונה)' : '') +
         ' כטיוטות.' + (imageQuota ? ' ' + imageQuota + ' אפשר להוסיף תמונות לשאר המוצרים מחר.' : '') + ' השלב הבא: בקטלוג, בדקו את התיאור, התמונה, המחיר והמלאי. הפעילו רק מוצרים שמוכנים למכירה.');
       document.querySelector('.nav-item[data-view="store"]')?.click(); // reloads the catalog (ecommerce.js)
-      setTimeout(() => document.getElementById('productRows')?.closest('.panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 900);
+      if (review) review.hidden = false;
     } catch (e) {
       const m = String(e?.message || '');
       if (m.startsWith('ai-busy|')) { setStatus('מנוע ה-AI הראשי והגיבוי לא זמינים כרגע או שהמכסה היומית נגמרה. לא הושלמה יצירת החנות. הפרטים שכתבת נשארים בטופס; נסה שוב בעוד כמה דקות.', true); return; }
       setStatus(m === 'no-products' ? 'לא נוצרו מוצרים. נסה שוב עם תיאור מפורט יותר.'
+        : m === 'store-load' ? 'לא הצלחנו לאמת את מצב החנות. לא נשמרו פרטי חנות או מוצרים. נסו שוב בעוד רגע.'
         : m === 'save' ? 'שמירת המוצרים נכשלה. נסה שוב בעוד רגע.'
         : /quota|מכסה|429/i.test(m) ? m : 'הבוט לא הצליח להשלים: ' + (m || 'שגיאה לא ידועה') + '. נסה שוב בעוד רגע.', true);
     } finally { button.disabled = false; }
