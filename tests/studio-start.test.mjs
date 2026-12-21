@@ -8,11 +8,12 @@ const source = fs.readFileSync(new URL('../simple-start.js', import.meta.url), '
 function harness(language = 'he') {
   const events = {}, routes = [], calls = [];
   const field = { value: '', focus() {} };
+  const storeBrief = { value:'', maxLength:1500, dispatchEvent() {}, focus() { this.focused = true; } };
   const status = { textContent: '', dataset: {} };
   const button = { dataset: { buildPreset: 'atelier' }, addEventListener(key, fn) { events[key] = fn; } };
   const form = { querySelectorAll() { return [button]; } };
   const doc = {
-    getElementById(name) { return {quickPrompt:form,quickPromptText:field,ssMsg:status}[name] || null; },
+    getElementById(name) { return {quickPrompt:form,quickPromptText:field,ssMsg:status,storeAiBrief:storeBrief}[name] || null; },
     addEventListener(key, fn) { events[key] = fn; }, querySelectorAll() { return []; },
     querySelector(sel) { return { click() { routes.push(sel.match(/data-view="([^"]+)"/)?.[1]); } }; }
   };
@@ -21,8 +22,8 @@ function harness(language = 'he') {
     NovaBuildI18n:{ getLanguage: () => language },
     NovaBuildEasyBuild(...args) { calls.push(args); return true; }
   };
-  vm.runInNewContext(source,{ document: doc, window, setInterval() {} });
-  return { field, status, routes, calls, click: () => events.click(), submit: () => events.submit({ target:form, preventDefault(){}, stopPropagation(){} }) };
+  vm.runInNewContext(source,{ document: doc, window, setInterval() {}, Event, requestAnimationFrame(cb) { cb(); } });
+  return { field, status, routes, calls, storeBrief, click: () => events.click(), submit: () => events.submit({ target:form, preventDefault(){}, stopPropagation(){} }) };
 }
 
 test('a logo or ad request mentioning an existing store opens the correct tool', () => {
@@ -39,21 +40,22 @@ test('a build request with product photography remains a build request', () => {
   const h = harness('en');
   h.field.value = 'Create an online store for jewelry with product images';
   h.submit();
-  assert.equal(h.routes.length,0);
-  assert.equal(h.calls[0][1], 'Create an online store for jewelry with product images');
+  assert.deepEqual(h.routes,['store']);
+  assert.equal(h.calls.length,0);
+  assert.equal(h.storeBrief.value, 'Create an online store for jewelry with product images');
+  assert.equal(h.storeBrief.focused,true);
 });
 
-test('premium example stays a draft until submitted and keeps style with appended details', () => {
+test('premium example opens the shop form with appended details, without generating', () => {
   const h = harness('en');
   h.click();
   assert.match(h.field.value,/Luxury boutique online store/);
   assert.equal(h.calls.length,0);
   h.field.value += ' Brand: Example Studio.';
   h.submit();
-  assert.equal(h.calls[0][2].style,'luxury');
-  assert.equal(h.calls[0][2].type,'Online store');
-  assert.match(h.calls[0][1],/Example Studio/);
-  assert.equal(h.field.value,'');
+  assert.deepEqual(h.routes,['store']);
+  assert.equal(h.calls.length,0);
+  assert.match(h.storeBrief.value,/Luxury boutique online store.*Example Studio/);
 });
 
 test('opening a preset does not destroy a manually written brief', () => {
@@ -62,4 +64,14 @@ test('opening a preset does not destroy a manually written brief', () => {
   h.click();
   assert.equal(h.field.value,'חנות תכשיטים עם תמונות שלי');
   assert.match(h.status.textContent,/שמרתי/);
+});
+
+test('opening the shop form keeps an existing store draft', () => {
+  const h = harness('en');
+  h.storeBrief.value = 'Unsaved jewelry catalog draft';
+  h.field.value = 'Build an online store for candles';
+  h.submit();
+  assert.deepEqual(h.routes,['store']);
+  assert.equal(h.storeBrief.value,'Unsaved jewelry catalog draft');
+  assert.equal(h.calls.length,0);
 });

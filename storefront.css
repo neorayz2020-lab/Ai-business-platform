@@ -254,3 +254,14 @@ body[data-category="fashion"] .sf-media>a>img{aspect-ratio:3/4}
 .sf-catalog,.sf-cart{min-width:0}
 .sf-cats{max-width:100%}
 @media (max-width:760px){.sf-layout{grid-template-columns:minmax(0,1fr)!important}}
+
+/* Consistent catalog rhythm without cropping the entire product on its detail page. */
+.sf-grid .sf-product{display:flex;flex-direction:column}
+.sf-grid .sf-product-body{display:flex;flex:1;flex-direction:column;gap:8px}
+.sf-grid .sf-product-bottom{margin-block-start:auto;padding-block-start:10px}
+.sf-grid .sf-product-placeholder{aspect-ratio:1;min-height:0}
+body[data-category="jewelry"] .sf-grid .sf-product-placeholder{aspect-ratio:4/5}
+body[data-category="fashion"] .sf-grid .sf-product-placeholder{aspect-ratio:3/4}
+.sf-detail-media img[data-main]{object-fit:contain;background:var(--sf-panel)}
+.sf-media a:focus-visible,.sf-grid .sf-product h3 a:focus-visible{outline:2px solid var(--sf-accent);outline-offset:-3px}
+@media(max-width:600px){.sf-grid .sf-product{border-radius:12px}.sf-grid .sf-product-bottom .sf-button{min-height:44px}}
