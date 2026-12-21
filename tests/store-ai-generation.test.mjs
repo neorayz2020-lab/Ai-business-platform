@@ -34,6 +34,8 @@ for (const mode of ['new', 'existing', 'fallback']) {
   assert.equal(calls.products.length, 1, fields.get('storeAiStatus').textContent);
   assert.equal(calls.products[0].is_active, false);
   assert.equal(calls.products[0].stock, 0);
+  assert.equal(calls.products[0].description, 'צמיד דק');
+  assert.match(fields.get('storeAiStatus').textContent, /השלב הבא: בקטלוג, בדקו את התיאור/);
   assert.equal(calls.products[0].variants[0], 'כסף');
   assert.match(calls.image, /warm ivory stone/);
   if (mode === 'existing') {

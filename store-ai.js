@@ -17,7 +17,7 @@
   panel.id = 'storeAiPanel';
   panel.innerHTML =
     '<div class="section-heading"><div><h3>🤖 בוט החנות</h3>' +
-    '<p class="muted">תאר מה החנות מוכרת. הבוט יבנה את החנות, יכתוב מוצרים, יצור תמונה לכל מוצר וישמור הכול כאן.</p></div>' +
+    '<p class="muted">ספרו לנו מה אתם מוכרים. נכין טיוטת חנות ומוצרים שתוכלו לבדוק לפני שהם מופיעים בחנות.</p></div>' +
     '<span class="tag">AI</span></div>' +
     '<form id="storeAiForm" class="ecommerce-settings-form">' +
     '<label>שם החנות<input id="storeAiName" maxlength="120" placeholder="למשל: AVERA"></label>' +
@@ -27,7 +27,7 @@
     'placeholder="למשל: חנות תכשיטים יוקרתית לנשים, שרשראות וטבעות זהב, מחירים 200–1500 ₪, משלוח לכל הארץ"></textarea></label>' +
     '<label>כמה מוצרים ליצור?<input id="storeAiCount" type="number" min="1" max="' + MAX_PRODUCTS + '" step="1" value="8" inputmode="numeric"></label>' +
     '<label class="ecommerce-check"><input id="storeAiImages" type="checkbox" checked> ליצור תמונה לכל מוצר</label>' +
-    '<div class="ecommerce-settings-actions"><button class="primary" type="submit" id="storeAiGo">הפעל את בוט החנות</button></div>' +
+    '<div class="ecommerce-settings-actions"><button class="primary" type="submit" id="storeAiGo">הכנת טיוטת חנות</button></div>' +
     '</form>' +
     '<ol class="store-ai-steps" id="storeAiSteps" hidden></ol>' +
     '<p id="storeAiStatus" class="auth-message" role="status"></p>' +
@@ -269,7 +269,8 @@
         try {
           await auth().saveEcommerceProduct({
             name: clean(p.name, 180),
-            description: ('טיוטת AI — בדוק מחיר, תיאור ומלאי לפני הפעלה. ' + clean(p.description, 4000)).slice(0, 5000),
+            // Keep owner-only review guidance out of customer-facing descriptions.
+            description: clean(p.description, 4000),
             category: clean(p.category || category, 100),
             price: typeof p.price === 'number' && Number.isFinite(p.price) && p.price >= 0 ? p.price : 0,
             stock: 0, sku: '', image_url: image, is_active: false, is_featured: p.featured === true,
@@ -281,7 +282,7 @@
       }
       if (!saved) throw new Error('save');
       setStatus('הבוט סיים: נשמרו ' + saved + ' מוצרים' + (withImage ? ' (' + withImage + ' עם תמונה)' : '') +
-        ' כטיוטות.' + (imageQuota ? ' ' + imageQuota + ' אפשר להוסיף תמונות לשאר המוצרים מחר.' : '') + ' גלול לקטלוג, בדוק מחיר ומלאי, סמן „מוצר פעיל” ואז „סמן כמפורסמת”.');
+        ' כטיוטות.' + (imageQuota ? ' ' + imageQuota + ' אפשר להוסיף תמונות לשאר המוצרים מחר.' : '') + ' השלב הבא: בקטלוג, בדקו את התיאור, התמונה, המחיר והמלאי. הפעילו רק מוצרים שמוכנים למכירה.');
       document.querySelector('.nav-item[data-view="store"]')?.click(); // reloads the catalog (ecommerce.js)
       setTimeout(() => document.getElementById('productRows')?.closest('.panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 900);
     } catch (e) {
