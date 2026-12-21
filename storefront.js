@@ -2,6 +2,15 @@
 (() => {
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
+  // Only the dashboard's dedicated same-origin page may use the owner's session.
+  const ownerPreview = /^\/storefront(?:\.html)?\/?$/.test(location.pathname) && params.get('preview') === 'owner';
+  const localHref = extra => {
+    const q = new URLSearchParams();
+    if (ownerPreview) q.set('preview', 'owner');
+    if (params.get('slug')) q.set('slug', slug);
+    if (extra) q.set(extra[0], extra[1]);
+    return q.size ? '?' + q.toString() : '';
+  };
   // A downloaded store file has its slug built in (NB_STORE_SLUG); the hosted page reads it from /shop/<slug> (or the older ?slug=).
   const pathMatch = location.pathname.match(/^\/shop\/([a-z0-9-]+)(?:\/p\/([0-9a-f-]{36})|\/page\/([a-z]+))?\/?$/);
   const slug = String(window.NB_STORE_SLUG || (pathMatch || [])[1] || params.get('slug') || '').toLowerCase().slice(0, 60);
@@ -9,13 +18,13 @@
   const productId = String((pathMatch || [])[2] || params.get('p') || '').toLowerCase();
   const PAGES = { about: 'אודות', shipping: 'משלוחים', returns: 'החלפות והחזרות', warranty: 'אחריות', care: 'טיפול בתכשיט', faq: 'שאלות ותשובות', privacy: 'מדיניות פרטיות', terms: 'תנאי שימוש', contact: 'צור קשר' };
   const pageKey = (() => { const k = String((pathMatch || [])[3] || params.get('page') || ''); return PAGES[k] ? k : ''; })();
-  const pageHref = k => location.pathname.startsWith('/shop/') ? '/shop/' + encodeURIComponent(slug) + '/page/' + k : '?' + (params.get('slug') ? 'slug=' + encodeURIComponent(slug) + '&' : '') + 'page=' + k;
+  const pageHref = k => location.pathname.startsWith('/shop/') ? '/shop/' + encodeURIComponent(slug) + '/page/' + k : localHref(['page', k]);
   const productHref = id => location.pathname.startsWith('/shop/') ? '/shop/' + encodeURIComponent(slug) + '/p/' + id
-    : '?' + (params.get('slug') ? 'slug=' + encodeURIComponent(slug) + '&' : '') + 'p=' + id;
-  const storeHref = () => location.pathname.startsWith('/shop/') ? '/shop/' + encodeURIComponent(slug) : '?' + (params.get('slug') ? 'slug=' + encodeURIComponent(slug) : '');
+    : localHref(['p', id]);
+  const storeHref = () => location.pathname.startsWith('/shop/') ? '/shop/' + encodeURIComponent(slug) : localHref() || '?';
   const config = window.NOVABUILD_CONFIG || {};
   // cart: key "productId|variant" -> { id, variant, qty }
-  let client = null, store = null, products = [], cart = new Map(), busy = false, query = '', activeCat = '', activeTag = '', sortBy = 'featured', bestIds = [];
+  let client = null, store = null, previewOwnerId = '', products = [], cart = new Map(), busy = false, query = '', activeCat = '', activeTag = '', sortBy = 'featured', bestIds = [];
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const mark = code => ({ILS:'₪',USD:'$',EUR:'€',GBP:'£'}[code] || code || '₪');
   const money = value => mark(store?.currency) + Number(value || 0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -102,7 +111,7 @@
   const waNumber = () => String(store?.whatsapp || '').replace(/\D/g, '');
   function updateWhatsapp(p) {
     const a = $('sfWhatsapp'); if (!a) return;
-    const n = waNumber(); a.hidden = !n; if (!n) return;
+    const n = ownerPreview ? '' : waNumber(); a.hidden = !n; if (!n) return;
     const link = absUrl(p ? productHref(p.id) : storeHref());
     const text = p ? 'היי, אני מתעניין ב' + p.name + ' (' + link + ')' : 'היי, אני מתעניין במוצרים של ' + (store?.name || 'החנות');
     a.href = 'https://wa.me/' + n + '?text=' + encodeURIComponent(text);
@@ -135,7 +144,7 @@
       '<p class="sf-detail-desc">' + esc(p.description || '') + '</p>' +
       (opts.length ? '<label class="sf-variant">אפשרות<select data-variant-for="' + esc(p.id) + '"><option value="">בחר…</option>' + opts.map(v => '<option value="' + esc(v) + '">' + optLabel(v) + '</option>').join('') + '</select></label>' : '') +
       '<div class="sf-detail-actions"><button class="sf-button sf-add" type="button" data-add="' + esc(p.id) + '" ' + (out ? 'disabled' : '') + '>' + (out ? 'אזל מהמלאי' : 'הוסף לסל') + '</button>' +
-      '<button class="sf-button sf-ghost" type="button" data-share="' + esc(p.id) + '">שיתוף</button></div>' +
+      (ownerPreview ? '' : '<button class="sf-button sf-ghost" type="button" data-share="' + esc(p.id) + '">שיתוף</button>') + '</div>' +
       (attrs.length ? '<details class="sf-specs" open><summary>פרטים ומפרט</summary><dl>' + attrs.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl></details>' : '') +
       '</div></article>';
     updateWhatsapp(p);
@@ -169,13 +178,13 @@
       ...(pages.includes('about') ? [['page:about', 'אודות']] : []), ...(pages.includes('contact') || waNumber() ? [['page:contact', 'יצירת קשר']] : [])];
     $('sfNav').innerHTML = nav.map(([k, label]) => '<a href="' + esc(k.startsWith('page:') ? pageHref(k.slice(5)) : k === 'home' ? (storeHref() || '#') : '#sfCatalog') + '" data-nav="' + esc(k) + '">' + esc(label) + '</a>').join('');
     $('sfFooterLinks').innerHTML = (pages.length ? '<nav aria-label="מידע">' + pages.map(k => '<a href="' + esc(pageHref(k)) + '">' + esc(PAGES[k]) + '</a>').join('') + '</nav>' : '') +
-      '<div class="sf-social">' + (waNumber() ? '<a href="https://wa.me/' + waNumber() + '" target="_blank" rel="noopener">וואטסאפ</a>' : '') + (c.instagram ? '<a href="' + esc(c.instagram) + '" target="_blank" rel="noopener">אינסטגרם</a>' : '') + '</div>';
+      (ownerPreview ? '' : '<div class="sf-social">' + (waNumber() ? '<a href="https://wa.me/' + waNumber() + '" target="_blank" rel="noopener">וואטסאפ</a>' : '') + (c.instagram ? '<a href="' + esc(c.instagram) + '" target="_blank" rel="noopener">אינסטגרם</a>' : '') + '</div>');
     // After the catalog: brand story, why us, newsletter (each only if the owner wrote it).
     const why = Array.isArray(c.why_us) ? c.why_us : [];
     $('sfAfter').innerHTML =
       (c.story_text ? '<section class="sf-story"><h2>' + esc(c.story_title || 'הסיפור שלנו') + '</h2><p>' + esc(c.story_text) + '</p></section>' : '') +
       (why.length ? '<section class="sf-why"><h2>למה לבחור בנו</h2><ul>' + why.map(w => '<li>' + ICO('M5 12l5 5L20 7') + '<span>' + esc(w) + '</span></li>').join('') + '</ul></section>' : '') +
-      (c.news_title ? '<section class="sf-news"><h2>' + esc(c.news_title) + '</h2>' + (c.news_text ? '<p>' + esc(c.news_text) + '</p>' : '') +
+      (!ownerPreview && c.news_title ? '<section class="sf-news"><h2>' + esc(c.news_title) + '</h2>' + (c.news_text ? '<p>' + esc(c.news_text) + '</p>' : '') +
         '<form id="sfNewsForm" class="sf-news-form"><input id="sfNewsEmail" type="email" required maxlength="254" placeholder="כתובת דוא״ל" autocomplete="email" aria-label="כתובת דוא״ל">' +
         '<label class="sf-consent"><input id="sfNewsConsent" type="checkbox" required> אני מסכים/ה לקבל עדכונים והטבות בדוא״ל. אפשר להסיר בכל עת.</label>' +
         '<button class="sf-button" type="submit">הרשמה</button><p id="sfNewsMsg" class="sf-message" role="status"></p></form></section>' : '');
@@ -231,12 +240,13 @@
     $('shippingInfo').textContent = threshold > 0
       ? (subtotal >= threshold ? 'המשלוח חינם להזמנה זו.' : 'משלוח חינם ברכישה מעל ' + money(threshold) + '.')
       : (fee > 0 ? 'עלות המשלוח להזמנה זו: ' + money(fee) + '.' : 'משלוח ללא עלות.');
-    $('submitOrder').disabled = busy || lines.length === 0;
+    $('submitOrder').disabled = ownerPreview || busy || lines.length === 0;
     const cc = $('sfCartCount'); if (cc) { const n = lines.reduce((a, l) => a + l.qty, 0); cc.textContent = n; cc.hidden = !n; }
   }
 
   async function loadProducts() {
-    const items = await client.from('ecommerce_products').select('id,name,description,category,price,sale_price,currency,image_url,images,brand,product_type,attributes,tags,sku,stock,variants,is_featured,created_at').eq('store_id', store.id).eq('is_active', true).order('is_featured', {ascending:false}).order('created_at', {ascending:false});
+    const list = client.from('ecommerce_products').select('id,name,description,category,price,sale_price,currency,image_url,images,brand,product_type,attributes,tags,sku,stock,variants,is_featured,created_at').eq('store_id', store.id);
+    const items = await (ownerPreview ? list.eq('owner_id', previewOwnerId) : list.eq('is_active', true)).order('is_featured', {ascending:false}).order('created_at', {ascending:false});
     if (items.error) throw items.error;
     products = items.data || [];
     // Drop cart lines whose product was removed, and trim quantities to the stock that is left.
@@ -296,12 +306,29 @@
   async function load() {
     if (!slug || !/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(slug)) { $('storeName').textContent = 'קישור החנות אינו תקין'; say('storeMessage','בדוק את קישור החנות.',true); return; }
     if (!window.supabase?.createClient || !config.supabaseUrl || !config.supabaseAnonKey) { $('storeName').textContent = 'החנות אינה זמינה'; say('storeMessage','שירות החנות לא מוגדר כרגע.',true); return; }
-    client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+    if (ownerPreview) {
+      document.head.querySelector('meta[name="robots"]')?.setAttribute('content', 'noindex, nofollow');
+      $('sfOwnerPreview').hidden = false;
+      $('checkoutForm').hidden = true;
+      $('checkoutForm').style.display = 'none';
+    }
+    client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:ownerPreview,autoRefreshToken:ownerPreview,detectSessionInUrl:false}});
     $('productGrid').innerHTML = '<div class="sf-empty">טוען מוצרים…</div>';
     try {
-      const result = await client.from('ecommerce_stores').select('id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy,category,whatsapp,theme,content').eq('slug', slug).eq('status', 'published').maybeSingle();
+      if (ownerPreview) {
+        const { data, error } = await client.auth.getUser();
+        if (error || !data?.user?.id) {
+          $('storeName').textContent = 'התצוגה המקדימה דורשת התחברות';
+          $('productGrid').innerHTML = '';
+          say('storeMessage','התחברו לנובה ופתחו את התצוגה מתוך ניהול החנות.',true);
+          return;
+        }
+        previewOwnerId = data.user.id;
+      }
+      const lookup = client.from('ecommerce_stores').select('id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy,category,whatsapp,theme,content').eq('slug', slug);
+      const result = await (ownerPreview ? lookup.eq('owner_id', previewOwnerId) : lookup.eq('status', 'published')).maybeSingle();
       if (result.error) throw result.error;
-      if (!result.data) { $('storeName').textContent = 'החנות לא נמצאה'; $('productGrid').innerHTML = ''; say('storeMessage','החנות אינה מפורסמת או שהקישור שגוי.',true); return; }
+      if (!result.data) { $('storeName').textContent = 'החנות לא נמצאה'; $('productGrid').innerHTML = ''; say('storeMessage',ownerPreview ? 'לא נמצאה חנות בבעלות החשבון הזה.' : 'החנות אינה מפורסמת או שהקישור שגוי.',true); return; }
       store = result.data; document.title = store.name + ' | חנות אונליין';
       document.body.dataset.category = store.category || 'custom';
       // Owner's design choices (validated when saved; re-checked here because this page shows them).
@@ -319,10 +346,10 @@
       if (productId || pageKey) $('sfHero').hidden = true;
       $('storeName').textContent = th.hero_title || store.name; $('storeDescription').textContent = th.hero_subtitle || store.description || '';
       if (store.return_policy) { $('returnPolicy').textContent = store.return_policy; $('returnPolicySection').hidden = false; }
-      await loadBestsellers();
+      if (!ownerPreview) await loadBestsellers();
       await loadProducts();
-      say('storeMessage','הזמנות נשלחות לעסק לאישור. אין תשלום מקוון בשלב זה.');
-      recordVisit();
+      say('storeMessage',ownerPreview ? 'המוצרים מוצגים לפי הקטלוג השמור, כולל טיוטות. אי אפשר לשלוח הזמנות מכאן.' : 'הזמנות נשלחות לעסק לאישור. אין תשלום מקוון בשלב זה.');
+      if (!ownerPreview) recordVisit();
     } catch (error) {
       $('storeName').textContent = 'לא הצלחנו לטעון את החנות'; $('productGrid').innerHTML = '';
       say('storeMessage', /fetch|network/i.test(String(error?.message)) ? 'אין חיבור לאינטרנט כרגע. נסה לרענן את הדף.' : 'שגיאה בטעינת החנות. נסה לרענן את הדף.', true);
@@ -376,7 +403,7 @@
     renderCart(); q.textContent = 'נוסף לסל ✓'; setTimeout(() => { q.textContent = 'הוספה לסל'; }, 1500);
   });
   document.addEventListener('submit', async e => {
-    if (e.target.id !== 'sfNewsForm') return; e.preventDefault();
+    if (e.target.id !== 'sfNewsForm') return; e.preventDefault(); if (ownerPreview || !store) return;
     const email = $('sfNewsEmail').value.trim(), ok = $('sfNewsConsent').checked, msg = $('sfNewsMsg');
     if (!ok) { msg.textContent = 'צריך לאשר קבלת עדכונים.'; msg.dataset.kind = 'error'; return; }
     try { const { error } = await client.rpc('subscribe_to_store', { p_slug: slug, p_email: email, p_consent: true }); if (error) throw error; msg.textContent = 'נרשמת בהצלחה. תודה!'; msg.dataset.kind = 'info'; e.target.reset(); }
@@ -403,7 +430,7 @@
   });
 
   $('checkoutForm').addEventListener('submit', async event => {
-    event.preventDefault(); if (busy || !client || !store) return;
+    event.preventDefault(); if (ownerPreview || busy || !client || !store) return;
     const entries = [...cart.values()].map(l => ({ product_id: l.id, quantity: l.qty, variant: l.variant }));
     if (!entries.length) { say('checkoutMessage','הוסף לפחות מוצר אחד לסל.',true); return; }
     const name = $('customerName').value.trim(), phone = $('customerPhone').value.trim(), email = $('customerEmail').value.trim();

@@ -84,6 +84,11 @@
       const download = document.createElement('button');
       download.type = 'button'; download.className = 'secondary ecommerce-download'; download.id = 'downloadStoreFile';
       download.textContent = 'הורד את החנות כקובץ אתר';
+      const preview = document.createElement('a');
+      preview.href = '/storefront?preview=owner&slug=' + encodeURIComponent(store.slug);
+      preview.rel = 'noopener noreferrer'; preview.target = '_blank';
+      preview.className = 'ecommerce-shop-link'; preview.textContent = 'תצוגה מקדימה פרטית ↗';
+      host.append(preview, document.createElement('br'));
       if (store.status !== 'published') {
         const note = document.createElement('span');
         note.textContent = 'החנות עדיין טיוטה. הפעילו מוצר עם מחיר ומלאי, ואז לחצו על ״פרסם חנות״ כדי לקבל קישור לשיתוף.';
