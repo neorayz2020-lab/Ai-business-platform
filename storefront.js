@@ -30,6 +30,29 @@
   const money = value => mark(store?.currency) + Number(value || 0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
   const say = (id,text,error=false,success=false) => { const n=$(id); if(n){n.textContent=text||'';n.dataset.kind=error?'error':'info';n.classList.toggle('sf-success',success);} };
   const variantsOf = p => (Array.isArray(p?.variants) ? p.variants : []).map(v => typeof v === 'string' ? v : (v?.name || '')).map(v => String(v).trim()).filter(Boolean).slice(0, 30);
+  // Keep a shopper's selections across page navigation without storing contact information.
+  function cartStorageKey() {
+    if (!store?.slug || (ownerPreview && !previewOwnerId)) return '';
+    return 'nb-store-cart:' + (ownerPreview ? 'preview:' + previewOwnerId + ':' : 'public:') + store.slug;
+  }
+  function restoreCart() {
+    const key = cartStorageKey();
+    if (!key) return;
+    try {
+      const rows = JSON.parse(sessionStorage.getItem(key) || '[]');
+      if (!Array.isArray(rows)) return;
+      for (const row of rows.slice(0, 30)) {
+        if (!row || typeof row.id !== 'string' || !/^[a-z0-9-]{1,64}$/i.test(row.id) ||
+            typeof row.variant !== 'string' || row.variant.length > 180 || !Number.isInteger(row.qty) || row.qty < 1 || row.qty > 99) continue;
+        cart.set(row.id + '|' + row.variant, { id: row.id, variant: row.variant, qty: row.qty });
+      }
+    } catch (_) { /* cart remains usable when browser storage is disabled */ }
+  }
+  function rememberCart() {
+    const key = cartStorageKey();
+    if (!key) return;
+    try { sessionStorage.setItem(key, JSON.stringify([...cart.values()].slice(0, 30))); } catch (_) {}
+  }
   const qtyInCart = id => [...cart.values()].filter(l => l.id === id).reduce((s, l) => s + l.qty, 0);
   // Display prices only; the server computes the real price at checkout (variant price -> sale price -> price).
   const onSale = p => p.sale_price != null && Number(p.sale_price) < Number(p.price);
@@ -222,6 +245,7 @@
   }
   function goCatalog() { document.getElementById('sfCatalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   function renderCart() {
+    rememberCart();
     const host = $('cartItems');
     const lines = [...cart.entries()].map(([key, l]) => ({ key, ...l, product: products.find(p => p.id === l.id) })).filter(l => l.product);
     if (!lines.length) host.innerHTML = '<p class="sf-muted">הסל ריק כרגע.</p>';
@@ -252,7 +276,7 @@
     // Drop cart lines whose product was removed, and trim quantities to the stock that is left.
     for (const [key, l] of [...cart.entries()]) {
       const p = products.find(x => x.id === l.id);
-      if (!p || Number(p.stock) < 1) cart.delete(key);
+      if (!p || Number(p.stock) < 1 || (variantsOf(p).length ? !variantsOf(p).includes(l.variant) : Boolean(l.variant))) cart.delete(key);
     }
     for (const p of products) {
       let over = qtyInCart(p.id) - Number(p.stock);
@@ -329,7 +353,7 @@
       const result = await (ownerPreview ? lookup.eq('owner_id', previewOwnerId) : lookup.eq('status', 'published')).maybeSingle();
       if (result.error) throw result.error;
       if (!result.data) { $('storeName').textContent = 'החנות לא נמצאה'; $('productGrid').innerHTML = ''; say('storeMessage',ownerPreview ? 'לא נמצאה חנות בבעלות החשבון הזה.' : 'החנות אינה מפורסמת או שהקישור שגוי.',true); return; }
-      store = result.data; document.title = store.name + ' | חנות אונליין';
+      store = result.data; restoreCart(); document.title = store.name + ' | חנות אונליין';
       document.body.dataset.category = store.category || 'custom';
       // Owner's design choices (validated when saved; re-checked here because this page shows them).
       const th = store.theme && typeof store.theme === 'object' ? store.theme : {};
@@ -368,8 +392,9 @@
     }
     if (qtyInCart(p.id) >= Number(p.stock)) { say('checkoutMessage','אין מספיק מלאי מהמוצר הזה.',true); return; }
     const key = p.id + '|' + variant, line = cart.get(key);
-    if (line) { if (line.qty >= 99) return; line.qty += 1; } else cart.set(key, { id: p.id, variant, qty: 1 });
-    renderCart(); say('checkoutMessage','המוצר נוסף לסל.');
+    if (!line && cart.size >= 30) { say('checkoutMessage','אפשר להוסיף לסל עד 30 שורות של מוצרים ואפשרויות.',true); return false; }
+    if (line) { if (line.qty >= 99) return false; line.qty += 1; } else cart.set(key, { id: p.id, variant, qty: 1 });
+    renderCart(); say('checkoutMessage','המוצר נוסף לסל.'); return true;
   }
   $('productGrid').addEventListener('click', event => addFrom(event.target.closest('[data-add]')));
 
@@ -398,9 +423,10 @@
     const q = e.target.closest('[data-quick]'); if (!q) return;
     const p = products.find(x => x.id === q.dataset.quick); if (!p) return;
     if (variantsOf(p).length) { location.href = productHref(p.id); return; }
-    if (qtyInCart(p.id) >= Number(p.stock)) { say('checkoutMessage', 'אין מספיק מלאי מהמוצר הזה.', true); return; }
-    const key = p.id + '|', line = cart.get(key); if (line) line.qty = Math.min(99, line.qty + 1); else cart.set(key, { id: p.id, variant: '', qty: 1 });
-    renderCart(); q.textContent = 'נוסף לסל ✓'; setTimeout(() => { q.textContent = 'הוספה לסל'; }, 1500);
+    if (addFrom({ dataset: { add: p.id } })) {
+      q.textContent = 'נוסף לסל ✓';
+      setTimeout(() => { q.textContent = 'הוספה לסל'; }, 1500);
+    }
   });
   document.addEventListener('submit', async e => {
     if (e.target.id !== 'sfNewsForm') return; e.preventDefault(); if (ownerPreview || !store) return;
@@ -423,7 +449,7 @@
     const button = event.target.closest('[data-qty]'); if (!button || button.disabled) return;
     const line = cart.get(button.dataset.qty); if (!line) return;
     const p = products.find(x => x.id === line.id), step = Number(button.dataset.step);
-    if (step > 0 && p && qtyInCart(p.id) >= Number(p.stock)) return;
+    if (step > 0 && (line.qty >= 99 || (p && qtyInCart(p.id) >= Number(p.stock)))) return;
     line.qty += step;
     if (line.qty <= 0) cart.delete(button.dataset.qty);
     renderCart();
