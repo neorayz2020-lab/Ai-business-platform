@@ -16,34 +16,32 @@
   panel.className = 'panel store-ai-panel';
   panel.id = 'storeAiPanel';
   panel.innerHTML =
-    '<div class="section-heading"><div><h3>🤖 בוט החנות</h3>' +
+    '<div class="section-heading"><div><h3 id="storeAiHeading" tabindex="-1">בונים חנות</h3>' +
     '<p class="muted">ספרו לנו מה אתם מוכרים. נכין טיוטת חנות ומוצרים שתוכלו לבדוק לפני שהם מופיעים בחנות.</p></div>' +
     '<span class="tag">AI</span></div>' +
     '<form id="storeAiForm" class="ecommerce-settings-form">' +
     '<label>שם החנות<input id="storeAiName" maxlength="120" placeholder="למשל: AVERA"></label>' +
-    '<label>מה מוכרים? (קטגוריה מרכזית)<input id="storeAiCategory" maxlength="120" placeholder="למשל: תכשיטים"></label>' +
+    '<label class="ecommerce-wide" style="order:1">מה תרצו למכור?<textarea id="storeAiBrief" rows="4" maxlength="1500" required placeholder="למשל: חנות לתכשיטי כסף, בעיקר טבעות ושרשראות"></textarea></label>' +
+    '<details class="store-build-options ecommerce-wide" style="order:2"><summary>אפשרויות נוספות</summary><div class="ecommerce-settings-form">' +
+    '<label>קטגוריה מרכזית<input id="storeAiCategory" maxlength="120" placeholder="למשל: תכשיטים"></label>' +
     '<label>סוג החנות<select id="storeAiType"><option value="auto">זיהוי אוטומטי לפי התיאור</option><option value="jewelry">תכשיטים ואקססוריז</option><option value="fashion">אופנה וביגוד</option><option value="food">מזון ומשקאות</option><option value="home">בית וריהוט</option><option value="electronics">אלקטרוניקה וגאדג׳טים</option><option value="beauty">יופי וטיפוח</option><option value="sports">ספורט ופנאי</option><option value="pets">חיות מחמד</option><option value="kids">ילדים ותינוקות</option><option value="auto-vehicles">רכב ותחבורה</option><option value="special">מוצרים מיוחדים ומתנות</option><option value="custom">נישה אחרת</option></select></label>' +
-    '<label class="ecommerce-wide">תאר את החנות<textarea id="storeAiBrief" rows="4" maxlength="1500" required ' +
-    'placeholder="למשל: חנות תכשיטים יוקרתית לנשים, שרשראות וטבעות זהב, מחירים 200–1500 ₪, משלוח לכל הארץ"></textarea></label>' +
-    '<label>כמה מוצרים ליצור?<input id="storeAiCount" type="number" min="1" max="' + MAX_PRODUCTS + '" step="1" value="8" inputmode="numeric"></label>' +
-    '<label class="ecommerce-check"><input id="storeAiImages" type="checkbox" checked> ליצור תמונה לכל מוצר</label>' +
-    '<div class="ecommerce-settings-actions"><button class="primary" type="submit" id="storeAiGo">הכנת טיוטת חנות</button></div>' +
+    '<label>כמה מוצרים ליצור?<input id="storeAiCount" type="number" min="1" max="' + MAX_PRODUCTS + '" step="1" value="3" inputmode="numeric"></label>' +
+    '<label class="ecommerce-check"><input id="storeAiImages" type="checkbox"> להוסיף תמונות AI להמחשה</label></div></details>' +
+    '<div class="ecommerce-settings-actions ecommerce-wide" style="order:3"><button class="primary" type="submit" id="storeAiGo">הכנת טיוטת חנות</button></div>' +
     '</form>' +
     '<button class="secondary" type="button" id="storeAiReview" hidden>בדקו את המוצרים בקטלוג</button>' +
     '<ol class="store-ai-steps" id="storeAiSteps" hidden></ol>' +
     '<p id="storeAiStatus" class="auth-message" role="status"></p>' +
-    '<p class="fine-print">המוצרים נשמרים כטיוטות לא פעילות עם מלאי 0, ופרטי חנות שכבר פורסמה לא משתנים. בדקו תמונה, תיאור, מחיר ומלאי לפני שמפעילים מוצרים. ' +
+    '<p class="fine-print">אפשר להעלות תמונות אמיתיות בעריכת כל מוצר. המוצרים נשמרים כטיוטות לא פעילות עם מלאי 0, ופרטי חנות שכבר פורסמה לא משתנים. בדקו תמונה, תיאור, מחיר ומלאי לפני שמפעילים מוצרים. ' +
     'מוצרים שכבר קיימים בקטלוג לא משתנים ולא נמחקים.</p>';
-  const heading = view.querySelector('.page-heading');
+  const heading = view.querySelector('.store-workflow-nav') || view.querySelector('.page-heading');
   heading ? heading.after(panel) : view.prepend(panel);
 
   const setStatus = (msg, error = false) => { const s = $('storeAiStatus'); if (s) { s.textContent = msg; s.dataset.kind = error ? 'error' : 'info'; } };
   const steps = $('storeAiSteps');
   const review = $('storeAiReview');
   review?.addEventListener('click', () => {
-    const target = $('storeCatalogTitle');
-    target?.focus({preventScroll:true});
-    target?.scrollIntoView({block:'start'});
+    document.dispatchEvent(new CustomEvent('novabuild:store-stage', {detail:{stage:'products'}}));
   });
   const step = (text, state = 'run') => {
     steps.hidden = false;
@@ -177,7 +175,7 @@
     const name = $('storeAiName').value.trim();
     const category = $('storeAiCategory').value.trim();
     const wantImages = $('storeAiImages').checked;
-    const wanted = Math.min(MAX_PRODUCTS, Math.max(1, Math.round(Number($('storeAiCount').value) || 8)));
+    const wanted = Math.min(MAX_PRODUCTS, Math.max(1, Math.round(Number($('storeAiCount').value) || 3)));
     const chosen = $('storeAiType').value; const storeType = chosen === 'auto' ? detectType(name + ' ' + category + ' ' + brief) : chosen === 'auto-vehicles' ? 'auto' : chosen;
     if (brief.length < 10) { setStatus('כתוב לפחות משפט אחד על מה שהחנות מוכרת.', true); return; }
     if (!auth()?.getCurrentUser?.()) { setStatus('צריך להתחבר לחשבון כדי להפעיל את בוט החנות.', true); return; }

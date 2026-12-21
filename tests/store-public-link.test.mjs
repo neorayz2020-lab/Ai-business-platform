@@ -86,7 +86,7 @@ test('draft → activate a product → publish → retry after failed public cat
   assert.doesNotMatch(get('storePublicLink').textContent,/העתק קישור/);
   assert.equal((await worker.fetch(new Request(url),env)).status,404);
   await get('toggleStorePublish').handlers.click();
-  assert.match(get('storeSettingsStatus').textContent,/לפני פרסום/);
+  assert.match(get('storePublishStatus').textContent,/לפני פרסום/);
   assert.deepEqual(writes,[]);
   products[0].is_active=true;
   await get('toggleStorePublish').handlers.click();
@@ -109,4 +109,20 @@ test('draft → activate a product → publish → retry after failed public cat
   assert.deepEqual(writes,['published','draft']);
   assert.doesNotMatch(host.textContent,/העתק קישור/);
   assert.equal((await worker.fetch(new Request(url),env)).status,404);
+});
+
+test('stage switches leave a separate sharing section and keep the original tools reachable', () => {
+  const nodes = new Map(), events = {};
+  const get = id => { if (!nodes.has(id)) nodes.set(id, {...element(id),focus(){},scrollIntoView(){}}); return nodes.get(id); };
+  const doc = {getElementById:get,createElement:element,addEventListener(key,fn) { events[key]=fn; }};
+  vm.runInNewContext(dashboard,{window:{addEventListener(){}},document:doc,setTimeout});
+  for (const [stage,shown] of Object.entries({
+    build:['storeAiPanel'], products:['storeCatalogPanel'],
+    publish:['storeSharePanel','storeSettingsPanel','storeDesign','storeAiEditor'],
+    manage:['storeOrdersPanel','storeCouponsPanel','storeStatsPanel']
+  })) {
+    events['novabuild:store-stage']({detail:{stage}});
+    const panels=['storeAiPanel','storeCatalogPanel','storeSharePanel','storeSettingsPanel','storeDesign','storeAiEditor','storeOrdersPanel','storeCouponsPanel','storeStatsPanel'];
+    for (const panel of panels) assert.equal(get(panel).hidden,!shown.includes(panel),stage+': '+panel);
+  }
 });

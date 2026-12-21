@@ -328,9 +328,17 @@
     } catch (_) { /* tracking must never affect the store */ }
   }
 
+  function showUnavailable(title, detail) {
+    document.body.classList.add('sf-unavailable');
+    $('sfHero').hidden = false;
+    $('storeName').textContent = title;
+    $('storeDescription').textContent = detail;
+    $('sfHeroCta').hidden = true;
+    $('productGrid').replaceChildren();
+  }
   async function load() {
-    if (!slug || !/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(slug)) { $('storeName').textContent = 'קישור החנות אינו תקין'; say('storeMessage','בדוק את קישור החנות.',true); return; }
-    if (!window.supabase?.createClient || !config.supabaseUrl || !config.supabaseAnonKey) { $('storeName').textContent = 'החנות אינה זמינה'; say('storeMessage','שירות החנות לא מוגדר כרגע.',true); return; }
+    if (!slug || !/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(slug)) { showUnavailable('קישור החנות אינו תקין', 'כדאי לבקש מבית העסק קישור מעודכן.'); return; }
+    if (!window.supabase?.createClient || !config.supabaseUrl || !config.supabaseAnonKey) { showUnavailable('החנות אינה זמינה', 'שירות החנות לא זמין כרגע. נסו שוב מאוחר יותר.'); return; }
     if (ownerPreview) {
       document.head.querySelector('meta[name="robots"]')?.setAttribute('content', 'noindex, nofollow');
       $('sfOwnerPreview').hidden = false;
@@ -343,9 +351,7 @@
       if (ownerPreview) {
         const { data, error } = await client.auth.getUser();
         if (error || !data?.user?.id) {
-          $('storeName').textContent = 'התצוגה המקדימה דורשת התחברות';
-          $('productGrid').innerHTML = '';
-          say('storeMessage','התחברו לנובה ופתחו את התצוגה מתוך ניהול החנות.',true);
+          showUnavailable('התצוגה המקדימה פרטית', 'התחברו לנובה ופתחו אותה מתוך ניהול החנות.');
           return;
         }
         previewOwnerId = data.user.id;
@@ -353,7 +359,7 @@
       const lookup = client.from('ecommerce_stores').select('id,name,description,currency,slug,status,shipping_fee,free_shipping_threshold,return_policy,category,whatsapp,theme,content').eq('slug', slug);
       const result = await (ownerPreview ? lookup.eq('owner_id', previewOwnerId) : lookup.eq('status', 'published')).maybeSingle();
       if (result.error) throw result.error;
-      if (!result.data) { $('storeName').textContent = 'החנות לא נמצאה'; $('productGrid').innerHTML = ''; say('storeMessage',ownerPreview ? 'לא נמצאה חנות בבעלות החשבון הזה.' : 'החנות אינה מפורסמת או שהקישור שגוי.',true); return; }
+      if (!result.data) { showUnavailable(ownerPreview ? 'התצוגה אינה זמינה' : 'החנות עדיין לא זמינה', ownerPreview ? 'פתחו את התצוגה מתוך חשבון הבעלים בנובה.' : 'כדאי לבקש מבית העסק קישור עדכני לחנות.'); return; }
       store = result.data; restoreCart(); document.title = store.name + ' | חנות אונליין';
       document.body.dataset.category = store.category || 'custom';
       // Owner's design choices (validated when saved; re-checked here because this page shows them).
@@ -376,8 +382,7 @@
       say('storeMessage',ownerPreview ? 'המוצרים מוצגים לפי הקטלוג השמור, כולל טיוטות. אי אפשר לשלוח הזמנות מכאן.' : 'הזמנות נשלחות לעסק לאישור. אין תשלום מקוון בשלב זה.');
       if (!ownerPreview) recordVisit();
     } catch (error) {
-      $('storeName').textContent = 'לא הצלחנו לטעון את החנות'; $('productGrid').innerHTML = '';
-      say('storeMessage', /fetch|network/i.test(String(error?.message)) ? 'אין חיבור לאינטרנט כרגע. נסה לרענן את הדף.' : 'שגיאה בטעינת החנות. נסה לרענן את הדף.', true);
+      showUnavailable('לא הצלחנו לטעון את החנות', 'רעננו את הדף כדי לנסות שוב.');
     }
   }
 

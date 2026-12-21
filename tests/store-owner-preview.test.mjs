@@ -7,7 +7,7 @@ const draft = { id:'draft-id', name:'Draft ring fixture', stock:0, price:0 };
 for (const mode of ['owner','signed-out','wrong-owner','public']) {
   const nodes = new Map(), read = [], rpc = [], handlers = new Map();
   const get = id => {
-    if (!nodes.has(id)) nodes.set(id, {dataset:{},style:{setProperty(){}},classList:{add(){},toggle(){}},addEventListener:(key,fn)=>handlers.set(id+':'+key,fn)});
+    if (!nodes.has(id)) nodes.set(id, {dataset:{},replaceChildren(){this.innerHTML='';},style:{setProperty(){}},classList:{add(){},toggle(){}},addEventListener:(key,fn)=>handlers.set(id+':'+key,fn)});
     return nodes.get(id);
   };
   let options;
@@ -38,15 +38,15 @@ for (const mode of ['owner','signed-out','wrong-owner','public']) {
     await handlers.get('checkoutForm:submit')({preventDefault(){}});
     await handlers.get('submit')({target:{id:'sfNewsForm'},preventDefault(){}});
   } else if (mode==='signed-out') {
-    assert.match(get('storeName').textContent,/דורשת התחברות/);
+    assert.match(get('storeName').textContent,/פרטית/);
     assert.equal(read.length,0);
   } else if (mode==='wrong-owner') {
-    assert.match(get('storeMessage').textContent,/לא נמצאה חנות בבעלות החשבון/);
+    assert.match(get('storeDescription').textContent,/חשבון הבעלים/);
     assert.equal(read[0].filters.owner_id,'other');
     assert.equal(read.length,1);
   } else {
     assert.equal(read[0].filters.status,'published');
-    assert.equal(get('storeName').textContent,'החנות לא נמצאה');
+    assert.equal(get('storeName').textContent,'החנות עדיין לא זמינה');
   }
   assert.deepEqual(rpc,[]);
   console.log('PASS storefront mode:',mode);

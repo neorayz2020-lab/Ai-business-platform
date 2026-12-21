@@ -28,19 +28,19 @@ for (const mode of ['missing', 'orders-fail', 'coupons-fail', 'ready', 'publishe
   if (mode === 'orders-fail') assert.match(el('orderListStatus').textContent, /לא הצלחנו/);
   if (mode === 'coupons-fail') assert.match(el('couponStatus').textContent, /לא הצלחנו/);
   if (mode !== 'published') {
-    assert.match(el('storePublicLink').children[2].textContent, /עדיין טיוטה/);
+    assert.match(el('storePublicLink').children[1].textContent, /עדיין טיוטה/);
     assert.ok(!el('storePublicLink').children.some(node => node.href?.startsWith('https://example.test/shop/')));
   }
   await callbacks.get('toggleStorePublish:click')();
   await new Promise(setImmediate);
   if (mode === 'missing') {
     assert.deepEqual(changes, []);
-    assert.match(el('storeSettingsStatus').textContent, /לפני פרסום/);
+    assert.match(el('storePublishStatus').textContent, /לפני פרסום/);
     assert.match(el('productRows').innerHTML, /להשלים: מחיר, מלאי, תמונה/);
   } else {
     assert.deepEqual(changes, [mode === 'published' ? 'draft' : 'published']);
     assert.match(el('productRows').innerHTML, /זמין להזמנה/);
-    if (mode !== 'published') assert.equal(el('storePublicLink').children[2].children[0].href, 'https://example.test/shop/demo');
+    if (mode !== 'published') assert.equal(el('storePublicLink').children[1].children[0].href, 'https://example.test/shop/demo');
   }
   console.log('PASS catalog readiness:', mode);
 }

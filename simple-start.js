@@ -85,7 +85,9 @@
           prefill('siteName', name.value.trim()); prefill('siteBrief', brief.value.trim());
         }
       }
-      go(route.view); focus($(route.field));
+      go(route.view);
+      if (selected === 'shop') document.dispatchEvent?.(new CustomEvent('novabuild:store-stage', {detail:{stage:'build'}}));
+      focus($(route.field));
     });
     $('nbGuideProjects').addEventListener('click', () => {
       go('builder');
@@ -130,7 +132,9 @@
         storeBrief.value = value.slice(0, storeBrief.maxLength > 0 ? storeBrief.maxLength : 1500);
         storeBrief.dispatchEvent(new Event('input', { bubbles:true }));
       }
-      go('store'); requestAnimationFrame(() => storeBrief?.focus()); return;
+      go('store');
+      document.dispatchEvent?.(new CustomEvent('novabuild:store-stage', {detail:{stage:'build'}}));
+      requestAnimationFrame(() => storeBrief?.focus()); return;
     }
     if (typeof window.NovaBuildEasyBuild !== 'function') { say(en() ? 'Builder is loading. Try again in a moment.' : 'הבונה עדיין נטען. נסה שוב בעוד רגע.', 'error'); return; }
     say('', 'info');

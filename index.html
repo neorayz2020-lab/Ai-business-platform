@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="theme-pro.css?v=20261209-1">
   <link rel="stylesheet" href="motion.css?v=20261209-1">
   <link rel="stylesheet" href="app-plus.css?v=20261210-1">
-  <link rel="stylesheet" href="ecommerce.css?v=20261221-product-photos">
+  <link rel="stylesheet" href="ecommerce.css?v=20261221-store-workflow2">
   <link rel="stylesheet" href="signature.css?v=20261220-guided1">
 </head>
 <body>
@@ -335,9 +335,11 @@
         <section class="view" id="view-marketing"><div class="page-heading"><div class="eyebrow">GROW YOUR AUDIENCE</div><h1>Marketing studio</h1><p class="muted">Create an AI-powered campaign draft for your next campaign.</p></div><div class="panel"><label for="marketingBusiness">שם העסק</label><input id="marketingBusiness" placeholder="שם העסק או המותג"><label for="marketingAudience">למי רוצים להגיע?</label><input id="marketingAudience" placeholder="קהל יעד, אזור פעילות ולקוחות אידיאליים"><label for="marketingGoal">מה המטרה המרכזית?</label><select id="marketingGoal"><option>יצירת לידים איכותיים</option><option>הגדלת מכירות</option><option>חשיפה ומודעות למותג</option><option>קידום שירות או מוצר חדש</option><option>הגדלת פניות ב־WhatsApp</option></select><label for="marketingChannel">ערוץ מרכזי</label><select id="marketingChannel"><option>Instagram</option><option>Facebook / Meta</option><option>Google Ads</option><option>TikTok</option><option>WhatsApp Business</option><option>Email</option><option>LinkedIn</option></select><label for="marketingOffer">מה העסק מציע ולמה לבחור בו?</label><textarea id="marketingOffer" rows="3" maxlength="1200" placeholder="פרט את השירות, היתרון, הצעה או מחיר אמיתי אם קיים."></textarea><label for="marketingBudget">תקציב חודשי לתכנון (₪)</label><input id="marketingBudget" type="number" min="0" max="1000000" value="1500"><button class="primary" id="makeMarketing">בנה תוכנית שיווק עם AI</button><div class="output hidden" id="marketingOutput" aria-live="polite"></div><p class="fine-print">טיוטת הקמפיין נוצרת באמצעות AI ומיועדת לבדיקה ועריכה. לא מתבצע פרסום אוטומטי ולא נעשה שימוש בתקציב.</p></div></section>
         <section class="view" id="view-ads"><div class="page-heading"><div class="eyebrow">CAMPAIGN CONTROL CENTER</div><h1>Ads Autopilot <span class="beta-tag">BETA CONCEPT</span></h1><p class="muted">Plan advertising across channels and keep budget decisions under your control.</p></div><div class="notice warning"><span>⚠</span><div><strong>No ad accounts connected</strong><p>This prototype cannot publish ads, spend money, change bids, or access campaign performance. Official platform integrations and your authorization are required.</p></div></div><div class="metric-grid"><div class="metric"><span>Monthly budget limit</span><strong>$500</strong><small>Illustrative only</small></div><div class="metric"><span>Connected platforms</span><strong>0</strong><small>Connectors not configured</small></div><div class="metric"><span>Pending recommendations</span><strong>3</strong><small>Example recommendations</small></div></div><div class="panel"><h3>Campaign planner</h3><label for="adGoal">Primary goal</label><select id="adGoal"><option>Generate leads</option><option>Online sales</option><option>Website traffic</option><option>Brand awareness</option></select><label for="adBudget">תקציב חודשי לתכנון (₪)</label><input id="adBudget" type="number" min="0" max="100000" value="1500"><label>Channels to consider</label><div class="check-list"><label><input type="checkbox" checked value="Google Ads"> Google Ads</label><label><input type="checkbox" checked value="Meta Ads (Facebook & Instagram)"> Facebook & Instagram</label><label><input type="checkbox" value="TikTok Ads"> TikTok Ads</label><label><input type="checkbox" value="WhatsApp Business"> WhatsApp Business</label><label><input type="checkbox" value="LinkedIn Ads"> LinkedIn</label></div><button class="primary" id="planAds" data-pro-feature="ads">בנה תוכנית פרסום עם AI</button><div class="output hidden" id="adsOutput" aria-live="polite"></div></div></section>
         <section class="view" id="view-store">
-          <div class="page-heading"><div class="eyebrow">NOVABUILD COMMERCE</div><h1>ניהול החנות</h1><p class="muted">נהל מוצרים, מלאי והזמנות. השינויים נשמרים בחשבון שלך.</p></div>
-          <div class="panel ecommerce-settings">
-            <div class="section-heading"><div><h3>פרטי החנות</h3><p class="muted">החנות מתחילה כטיוטה. פרסום לא מפעיל סליקה.</p></div><span class="tag" id="storeStatusBadge">טיוטה</span></div>
+          <div class="page-heading"><div class="eyebrow">NOVABUILD COMMERCE</div><h1>החנות שלי</h1><p class="muted">בונים, בודקים ומשתפים את החנות עם לקוחות.</p></div>
+          <nav class="store-workflow-nav" aria-label="פעולות בחנות"><button class="secondary" type="button" data-store-stage="build" aria-pressed="true">1. בנייה</button><button class="secondary" type="button" data-store-stage="products" aria-pressed="false">2. מוצרים</button><button class="secondary" type="button" data-store-stage="publish" aria-pressed="false">3. בדיקה ופרסום</button><button class="secondary" type="button" data-store-stage="manage" aria-pressed="false">ניהול הזמנות</button></nav>
+          <section class="panel store-share-panel" id="storeSharePanel" aria-labelledby="storeShareHeading"><div class="section-heading"><div><h3 id="storeShareHeading" tabindex="-1">הקישור ללקוחות</h3><p class="muted">תצוגה מקדימה היא פרטית. קישור לשיתוף מופיע רק אחרי בדיקת הפרסום.</p></div><span class="tag" id="storeStatusBadge">בודקים מצב</span></div><div id="storePublicLink"><p>טוענים את מצב החנות…</p></div><div class="store-share-actions"><button class="primary" type="button" id="toggleStorePublish" disabled>פרסם חנות</button></div><p id="storePublishStatus" class="auth-message" role="status"></p></section>
+          <details class="panel ecommerce-settings" id="storeSettingsPanel"><summary>פרטי חנות והגדרות</summary>
+            <div class="section-heading"><div><h3>פרטי החנות</h3><p class="muted">החנות מתחילה כטיוטה. פרסום לא מפעיל סליקה.</p></div></div>
             <form id="storeSettingsForm" class="ecommerce-settings-form">
               <label>שם החנות<input id="storeNameInput" maxlength="160" required placeholder="למשל: Zaf Jewelry"></label>
 <label>סוג החנות<select id="storeCategorySelect"><option value="">בחר סוג חנות</option><option value="jewelry">תכשיטים ואקססוריז</option><option value="fashion">אופנה וביגוד</option><option value="food">מזון ומשקאות</option><option value="home">בית וריהוט</option><option value="electronics">אלקטרוניקה וגאדג׳טים</option><option value="beauty">יופי וטיפוח</option><option value="sports">ספורט ופנאי</option><option value="pets">חיות מחמד</option><option value="kids">ילדים ותינוקות</option><option value="auto">רכב ותחבורה</option><option value="special">מוצרים מיוחדים ומתנות</option><option value="custom">נישה אחרת</option></select></label>
@@ -347,10 +349,9 @@
               <label>וואטסאפ של החנות (לא חובה)<input id="storeWhatsapp" inputmode="tel" maxlength="20" placeholder="למשל 0501234567"></label>
               <label class="ecommerce-wide">תיאור החנות<textarea id="storeDescriptionInput" maxlength="2000" rows="2" placeholder="מה מוכרים ולמי?"></textarea></label>
               <label class="ecommerce-wide">מדיניות החזרות והחלפות<textarea id="storeReturnPolicy" maxlength="3000" rows="3" placeholder="פרט את מדיניות ההחזרות של העסק"></textarea></label>
-              <div class="ecommerce-settings-actions"><button class="primary" type="submit" id="saveStoreSettings">שמור פרטי חנות</button><button class="secondary" type="button" id="toggleStorePublish" disabled>פרסם חנות</button><span id="storeSettingsStatus" class="auth-message" role="status"></span></div>
+              <div class="ecommerce-settings-actions"><button class="primary" type="submit" id="saveStoreSettings">שמור פרטי חנות</button><span id="storeSettingsStatus" class="auth-message" role="status"></span></div>
             </form>
-            <p class="fine-print" id="storePublicLink"></p>
-          </div>
+          </details>
           <div class="panel" id="storeCatalogPanel">
             <div class="section-heading"><div><h3 id="storeCatalogTitle" tabindex="-1">קטלוג מוצרים</h3><p class="muted">כאן בודקים ועורכים את מה שהלקוחות יראו בחנות.</p></div><button class="secondary" type="button" id="addProduct">＋ הוסף מוצר</button></div>
             <form id="productForm" class="ecommerce-product-form hidden">
@@ -386,7 +387,7 @@
             <div class="table-wrap"><table><thead><tr><th>מוצר</th><th>מחיר</th><th>מלאי</th><th>מצב</th><th>פעולות</th></tr></thead><tbody id="productRows"><tr><td colspan="5">מתחבר לחנות…</td></tr></tbody></table></div>
             <p class="fine-print" id="productListStatus" role="status"></p>
           </div>
-          <div class="panel">
+          <div class="panel" id="storeCouponsPanel">
             <div class="section-heading"><div><h3>קופונים והנחות</h3><p class="muted">הנחות נבדקות בשרת ומחושבות לפי מחירי המוצרים השמורים.</p></div></div>
             <form id="couponForm" class="ecommerce-product-form">
               <label>קוד קופון<input id="couponCode" maxlength="32" required placeholder="WELCOME10"></label>
@@ -399,8 +400,8 @@
             </form>
             <div class="table-wrap"><table><thead><tr><th>קוד</th><th>הנחה</th><th>שימושים</th><th>מצב</th><th>פעולות</th></tr></thead><tbody id="couponRows"><tr><td colspan="5">טוען קופונים…</td></tr></tbody></table></div>
           </div>
-          <div class="panel">
-            <div class="section-heading"><div><h3>הזמנות</h3><p class="muted">הזמנות שנשלחו מהקטלוג הציבורי יופיעו כאן. תשלום מקוון עדיין לא פעיל.</p></div><button class="secondary" type="button" id="refreshOrders">רענן הזמנות</button></div>
+          <div class="panel" id="storeOrdersPanel">
+            <div class="section-heading"><div><h3 id="storeOrdersHeading" tabindex="-1">הזמנות</h3><p class="muted">הזמנות שנשלחו מהקטלוג הציבורי יופיעו כאן. תשלום מקוון עדיין לא פעיל.</p></div><button class="secondary" type="button" id="refreshOrders">רענן הזמנות</button></div>
             <div class="table-wrap"><table><thead><tr><th>מספר</th><th>לקוח</th><th>סכום</th><th>תשלום</th><th>סטטוס</th><th>נוצרה</th></tr></thead><tbody id="orderRows"><tr><td colspan="6">טוען הזמנות…</td></tr></tbody></table></div>
             <p class="fine-print" id="orderListStatus" role="status"></p>
           </div>
@@ -565,8 +566,8 @@
   <script src="site-luxe.js?v=20261221-art-direction"></script><script src="site-themes.js?v=20261211-1"></script>
   <script src="app.js?v=20261221-art-direction"></script>
   <script src="supabase-auth.js?v=20261219-studio1"></script>
-  <script src="ecommerce.js?v=20261221-product-photos"></script>
-  <script src="store-ai.js?v=20261221-catalog"></script>
+  <script src="ecommerce.js?v=20261221-store-workflow2"></script>
+  <script src="store-ai.js?v=20261221-store-workflow2"></script>
   <script src="store-ai-editor.js?v=20261210-2"></script>
   <script src="store-design.js?v=20261210-2"></script>
   <script src="store-analytics.js?v=20261210-2"></script>
@@ -583,7 +584,7 @@
   <script src="creative-studio.js?v=20261209-3"></script>
   <script src="growth-hub.js?v=20261209-1"></script>
   <script src="welcome-gate.js?v=20261213-orbit2"></script>
-  <script src="simple-start.js?v=20261220-guided1"></script>
+  <script src="simple-start.js?v=20261221-store-workflow2"></script>
   <script src="ad-strategist.js?v=20261209-1"></script>
   <script src="home-dashboard.js?v=20261209-1"></script>
   <script src="publish-site.js?v=20261209-1"></script>

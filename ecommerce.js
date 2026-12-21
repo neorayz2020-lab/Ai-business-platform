@@ -119,6 +119,22 @@
   };
   function applyAttrHint() { const t = $('productAttributes'); if (t) t.placeholder = ATTR_HINT[store?.category || $('storeCategorySelect')?.value] || 'חומר: \nמידות: \nאחריות: '; }
   $('storeCategorySelect')?.addEventListener('change', applyAttrHint);
+  let storeStage = 'build', linkCheck = 0, stageChosen = false;
+  const stagePanels = { storeAiPanel: 'build', storeCatalogPanel: 'products', storeSettingsPanel: 'publish', storeCouponsPanel: 'manage', storeOrdersPanel: 'manage', storeAiEditor: 'publish', storeDesign: 'publish', storeStatsPanel: 'manage' };
+  function showStoreStage(stage, moveFocus = false) {
+    if (!['build','products','publish','manage'].includes(stage)) return;
+    if (moveFocus) stageChosen = true;
+    storeStage = stage;
+    $('view-store')?.querySelectorAll?.('[data-store-stage]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.storeStage === stage)));
+    Object.entries(stagePanels).forEach(([id, owner]) => { if ($(id)) $(id).hidden = stage !== owner; });
+    const share = $('storeSharePanel');
+    if (share) share.hidden = stage !== 'publish';
+    if (moveFocus) {
+      const target = $(({build:'storeAiHeading',products:'storeCatalogTitle',publish:'storeShareHeading',manage:'storeOrdersHeading'})[stage]);
+      target?.focus({preventScroll:true});
+      target?.scrollIntoView({block:'nearest'});
+    }
+  }
   function renderStore() {
     if (!store) return;
     $('storeNameInput').value = store.name || '';
@@ -142,25 +158,27 @@
       preview.href = '/storefront?preview=owner&slug=' + encodeURIComponent(store.slug);
       preview.rel = 'noopener noreferrer'; preview.target = '_blank';
       preview.className = 'ecommerce-shop-link'; preview.textContent = 'תצוגה מקדימה פרטית ↗';
-      host.append(preview, document.createElement('br'));
+      host.append(preview);
       if (store.status !== 'published') {
         const note = document.createElement('span');
         note.textContent = 'החנות עדיין טיוטה. הפעילו מוצר עם מחיר ומלאי, ואז לחצו על ״פרסם חנות״ כדי לקבל קישור לשיתוף.';
-        host.append(note, document.createElement('br'), download);
+        host.append(note);
         return;
       }
       const shopUrl = location.origin + '/shop/' + encodeURIComponent(store.slug);
       const result = document.createElement('span');
       result.setAttribute('aria-live', 'polite');
-      host.append(result, document.createElement('br'), download);
+      result.className = 'store-link-result';
+      host.append(result);
       async function verifyLink() {
+        const check = ++linkCheck;
         result.textContent = 'בודקים שהקישור נפתח גם ללקוחות…';
         try {
           const response = await fetch(shopUrl, { method: 'HEAD', credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000) });
           const state = response.headers.get('X-Nova-Public-Store');
           if (state === 'catalog-empty') throw new Error('catalog-empty');
           if (!response.ok || state !== 'ready') throw new Error('not-ready');
-          if (!host.contains(result)) return;
+          if (check !== linkCheck || !host.contains(result)) return;
           const link = document.createElement('a');
           link.href = shopUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
           link.textContent = 'פתיחת החנות הציבורית ↗'; link.className = 'ecommerce-shop-link';
@@ -171,9 +189,9 @@
             catch (_) { window.prompt('העתק את הקישור:', shopUrl); }
             setTimeout(() => { copyBtn.textContent = 'העתק קישור לחנות'; }, 2500);
           });
-          result.replaceChildren(link, copyBtn);
+          result.replaceChildren(link, copyBtn, download);
         } catch (error) {
-          if (!host.contains(result)) return;
+          if (check !== linkCheck || !host.contains(result)) return;
           result.textContent = error?.message === 'catalog-empty'
             ? 'אין כרגע מוצרים פעילים שמופיעים ללקוחות. הפעילו מוצר בקטלוג ובדקו שוב.'
             : 'מצב הפרסום נשמר, אבל עדיין לא הצלחנו לוודא שהקישור פתוח ללקוחות.';
@@ -237,6 +255,9 @@
     if (loading) return;
     if (!auth()?.isConfigured?.() || !auth()?.getCurrentUser?.()) {
       catalogLoaded = false; store = null; products = []; renderCatalogReadiness();
+      ++linkCheck;
+      $('storePublicLink')?.replaceChildren('התחברו כדי לראות את מצב החנות ואת הקישור.');
+      if ($('storeStatusBadge')) $('storeStatusBadge').textContent = 'לא מחובר';
       setStatus('productListStatus','כדי לנהל מוצרים והזמנות צריך להתחבר לחשבון NovaBuild.',true);
       $('productRows').innerHTML = '<tr><td colspan="5">התחבר לחשבון כדי לטעון מוצרים.</td></tr>';
       $('orderRows').innerHTML = '<tr><td colspan="6">התחבר לחשבון כדי לטעון הזמנות.</td></tr>';
@@ -249,6 +270,11 @@
       store = result.store; products = result.products || []; catalogLoaded = true;
       renderStore(); renderProducts(); renderCatalogReadiness();
       setStatus('productListStatus',products.length+' מוצרים בקטלוג.');
+      // Returning owners land on their next actionable step, not the creation form.
+      if (!$('view-store').dataset.stageInitialized) {
+        $('view-store').dataset.stageInitialized = 'true';
+        if (!stageChosen) showStoreStage(store?.status === 'published' ? 'publish' : products.length ? 'products' : storeStage);
+      }
       const [orderResult, couponResult] = await Promise.allSettled([
         Promise.resolve().then(() => auth().listEcommerceOrders()),
         Promise.resolve().then(() => auth().listEcommerceCoupons())
@@ -267,7 +293,9 @@
         setStatus('couponStatus','לא הצלחנו לטעון קופונים.',true);
       }
     } catch (error) {
-      catalogLoaded = false; renderCatalogReadiness();
+      catalogLoaded = false; renderCatalogReadiness(); ++linkCheck;
+      $('storePublicLink')?.replaceChildren('לא הצלחנו לטעון את החנות. נסו לפתוח שוב את אזור החנות.');
+      if ($('storeStatusBadge')) $('storeStatusBadge').textContent = 'לא זמין כרגע';
       setStatus('productListStatus',error?.message || 'טעינת החנות נכשלה.',true);
       $('productRows').innerHTML = '<tr><td colspan="5">לא הצלחנו לטעון את המוצרים.</td></tr>';
       setStatus('orderListStatus','לא הצלחנו לטעון הזמנות.',true);
@@ -277,7 +305,7 @@
   // still come from NovaBuild through the public (publishable) key and the secure order function.
   async function downloadStoreFile(button) {
     if (!store?.slug) return;
-    button.disabled = true; setStatus('storeSettingsStatus','מכין את קובץ החנות…');
+    button.disabled = true; setStatus('storePublishStatus','מכין את קובץ החנות…');
     try {
       const get = async path => { const r = await fetch(path + '?dl=' + Date.now(), {cache:'no-store'}); if (!r.ok) throw new Error(path); return r.text(); };
       const [html, css, js] = await Promise.all([get('storefront.html'), get('storefront.css'), get('storefront.js')]);
@@ -296,10 +324,10 @@
       const url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url; a.download = store.slug + '.html'; document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      setStatus('storeSettingsStatus', store.status === 'published'
+      setStatus('storePublishStatus', store.status === 'published'
         ? 'קובץ החנות הורד. אפשר להעלות אותו לכל אחסון אתרים — המוצרים, המלאי וההזמנות ממשיכים להגיע ל-NovaBuild.'
         : 'קובץ החנות הורד, אבל החנות עדיין בטיוטה. סמן אותה כמפורסמת כדי שלקוחות יראו מוצרים ויוכלו להזמין.');
-    } catch (_) { setStatus('storeSettingsStatus','לא הצלחנו להכין את קובץ החנות. נסה שוב.',true); }
+    } catch (_) { setStatus('storePublishStatus','לא הצלחנו להכין את קובץ החנות. נסה שוב.',true); }
     finally { button.disabled = false; }
   }
   document.addEventListener('click', event => { const b = event.target.closest('#downloadStoreFile'); if (b) downloadStoreFile(b); });
@@ -382,15 +410,15 @@
     if (!store) return;
     const next = store.status === 'published' ? 'draft' : 'published';
     if (next === 'published' && (!catalogLoaded || !products.some(canOrder))) {
-      setStatus('storeSettingsStatus','לפני פרסום, בחרו בקטלוג מוצר אחד לפחות עם מחיר ומלאי וסמנו אותו כפעיל.',true);
+      setStatus('storePublishStatus','לפני פרסום, בחרו בקטלוג מוצר אחד לפחות עם מחיר ומלאי וסמנו אותו כפעיל.',true);
       return;
     }
     button.disabled=true;
     try {
       store = await auth().updateEcommerceStore({status:next});
       renderStore();
-      setStatus('storeSettingsStatus',next==='published'?'מצב הפרסום נשמר. קישור לשיתוף יופיע אחרי בדיקת הגישה ללקוחות; סליקה עדיין לא פעילה.':'החנות הוחזרה לטיוטה.');
-    } catch(error) { setStatus('storeSettingsStatus',error?.message||'עדכון מצב החנות נכשל.',true); }
+      setStatus('storePublishStatus',next==='published'?'מצב הפרסום נשמר. קישור לשיתוף יופיע אחרי בדיקת הגישה ללקוחות; סליקה עדיין לא פעילה.':'החנות הוחזרה לטיוטה.');
+    } catch(error) { setStatus('storePublishStatus',error?.message||'עדכון מצב החנות נכשל.',true); }
     finally { button.disabled=false; }
   });
   $('couponForm')?.addEventListener('submit', async event => {
@@ -440,9 +468,16 @@
     catch(error) { setStatus('orderListStatus',/reopened/i.test(String(error?.message))?'אי אפשר לפתוח מחדש הזמנה שבוטלה או הוחזרה. המלאי שלה כבר הוחזר לחנות.':(error?.message||'עדכון סטטוס נכשל.'),true); await loadDashboard(); }
     finally { select.disabled=false; }
   });
+  $('view-store')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-store-stage]');
+    if (button) showStoreStage(button.dataset.storeStage, true);
+  });
+  document.addEventListener('novabuild:store-stage', event => showStoreStage(event.detail?.stage, true));
+  showStoreStage(storeStage);
+  document.addEventListener('DOMContentLoaded', () => showStoreStage(storeStage), {once:true});
   document.addEventListener('click', event => {
     if (event.target.closest('[data-view="store"]')) setTimeout(loadDashboard, 40);
   });
-  window.addEventListener('novabuild:auth-state', () => { if (auth()?.getCurrentUser?.()) loadDashboard(); });
+  window.addEventListener('novabuild:auth-state', loadDashboard);
   if (auth()?.getCurrentUser?.()) loadDashboard();
 })();
