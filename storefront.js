@@ -195,7 +195,8 @@
     const annText = th.announcement || (thr > 0 ? 'משלוח חינם בקנייה מעל ' + money(thr) : '');
     ann.hidden = !annText; ann.textContent = annText;
     if (/^https:\/\//i.test(th.hero_image || '')) { $('sfHeroImg').src = th.hero_image; $('sfHeroImg').alt = th.hero_title || store.name; $('sfHeroImg').hidden = false; $('sfHero').classList.add('has-img'); }
-    if (th.hero_cta) { $('sfHeroCta').textContent = th.hero_cta; $('sfHeroCta').hidden = false; }
+    $('sfHeroCta').textContent = th.hero_cta || 'לכל המוצרים';
+    $('sfHeroCta').hidden = !products.length;
     const tags = tagsInStore().slice(0, 4), pages = pagesAvailable();
     const nav = [['home', 'ראשי'], ['all', 'כל המוצרים'], ...tags.map(t => ['tag:' + t, t]), ['new', 'חדשים'], ...(bestIds.length ? [['best', 'הנמכרים ביותר']] : []),
       ...(pages.includes('about') ? [['page:about', 'אודות']] : []), ...(pages.includes('contact') || waNumber() ? [['page:contact', 'יצירת קשר']] : [])];

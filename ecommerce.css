@@ -66,3 +66,14 @@
 #view-store .sd-hex{text-align:left}
 #view-store .sd-subs{margin-top:18px;border-top:1px solid var(--nb-line,rgba(255,255,255,.08));padding-top:12px}
 @media(max-width:700px){#view-store .sd-colors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#view-store .ecommerce-photos{display:grid;gap:10px;padding:16px;border:1px solid #d9b87555;border-radius:16px}
+#view-store .ecommerce-photos h3,#view-store .ecommerce-photos p{margin:0}
+#view-store .ecommerce-photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px}
+#view-store .ecommerce-photo-grid figure{margin:0;border:1px solid #d9b87555;border-radius:12px;overflow:hidden;max-width:240px}
+#view-store .ecommerce-photo-grid img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#ffffff0a}
+#view-store .ecommerce-photo-grid figcaption{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px;padding:6px;font-size:.85rem}
+#view-store .ecommerce-photo-grid button{min-height:44px;font-size:inherit}
+#view-store .ecommerce-file-input{position:absolute;width:1px!important;height:1px;opacity:0;pointer-events:none}
+#view-store .ecommerce-upload:focus-within .ecommerce-upload-btn{outline:2px solid #d9b875;outline-offset:3px}
+#view-store .ecommerce-photo-urls summary{cursor:pointer;min-height:44px;display:list-item;padding-block:10px}

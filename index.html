@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="theme-pro.css?v=20261209-1">
   <link rel="stylesheet" href="motion.css?v=20261209-1">
   <link rel="stylesheet" href="app-plus.css?v=20261210-1">
-  <link rel="stylesheet" href="ecommerce.css?v=20261210-7">
+  <link rel="stylesheet" href="ecommerce.css?v=20261221-product-photos">
   <link rel="stylesheet" href="signature.css?v=20261220-guided1">
 </head>
 <body>
@@ -365,9 +365,17 @@
               <label>מותג (לא חובה)<input id="productBrand" maxlength="120" placeholder="שם המותג"></label>
               <label>סוג מוצר<select id="productType"><option value="physical">מוצר פיזי</option><option value="custom">בהתאמה אישית</option><option value="bundle">מארז</option><option value="preorder">בהזמנה מראש</option><option value="digital">מוצר דיגיטלי</option></select></label>
               <label>אפשרויות / וריאציות<input id="productVariants" maxlength="1000" placeholder="למשל: S, M, L או מידה 56=650 (אפשרות עם מחיר משלה)"></label>
-              <label>תמונה ראשית<input id="productImage" type="url" maxlength="2000" placeholder="https://..."></label>
-              <label class="ecommerce-wide">גלריית תמונות (קישור בכל שורה)<textarea id="productImages" rows="2" maxlength="6000" placeholder="https://...&#10;https://..."></textarea></label>
-              <div class="ecommerce-wide ecommerce-upload"><label class="secondary ecommerce-upload-btn" for="productUpload">העלאת תמונות מהטלפון</label><input id="productUpload" type="file" accept="image/*" multiple hidden><span id="productUploadStatus" class="auth-message" role="status"></span></div>
+              <section class="ecommerce-wide ecommerce-photos" aria-labelledby="productPhotosTitle">
+                <h3 id="productPhotosTitle">תמונות המוצר</h3>
+                <p>התמונה הראשית תופיע בקטלוג. העלו רק תמונות שמיועדות להצגה ללקוחות.</p>
+                <div class="ecommerce-upload"><label class="secondary ecommerce-upload-btn" for="productUpload">בחירת תמונות מהמכשיר</label><input id="productUpload" class="ecommerce-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="productUploadHelp"><span id="productUploadHelp">JPG, PNG או WebP · עד 5 MB לתמונה</span></div>
+                <p id="productUploadStatus" class="auth-message" role="status"></p>
+                <div id="productPhotoPreview" class="ecommerce-photo-grid"></div>
+                <details class="ecommerce-photo-urls"><summary>הוספה באמצעות קישור לתמונה</summary>
+                  <label>תמונה ראשית<input id="productImage" type="url" maxlength="2000" placeholder="https://..."></label>
+                  <label>גלריה (קישור בכל שורה)<textarea id="productImages" rows="2" maxlength="25000" placeholder="https://..."></textarea></label>
+                </details>
+              </section>
               <label class="ecommerce-wide">פרטים ומפרט (שורה לכל פרט: שם: ערך)<textarea id="productAttributes" rows="3" maxlength="6000" placeholder="חומר: זהב 14K&#10;אחריות: שנה"></textarea></label>
               <label class="ecommerce-wide">תיאור<textarea id="productDescription" maxlength="5000" rows="3" placeholder="תיאור המוצר"></textarea></label>
               <label class="ecommerce-check"><input id="productFeatured" type="checkbox"> מוצר מומלץ</label>
@@ -554,10 +562,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="splash.js?v=20261209-1"></script>
   <script src="config.js?v=20261209-1"></script><script src="error-monitor.js?v=20261209-1"></script>
-  <script src="site-luxe.js?v=20261210-1"></script><script src="site-themes.js?v=20261211-1"></script>
-  <script src="app.js?v=20261211-1"></script>
+  <script src="site-luxe.js?v=20261221-art-direction"></script><script src="site-themes.js?v=20261211-1"></script>
+  <script src="app.js?v=20261221-art-direction"></script>
   <script src="supabase-auth.js?v=20261219-studio1"></script>
-  <script src="ecommerce.js?v=20261221-public-catalog-check"></script>
+  <script src="ecommerce.js?v=20261221-product-photos"></script>
   <script src="store-ai.js?v=20261221-catalog"></script>
   <script src="store-ai-editor.js?v=20261210-2"></script>
   <script src="store-design.js?v=20261210-2"></script>

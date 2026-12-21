@@ -10,6 +10,11 @@ The target is an international business operating system: one mobile-first works
 - The only verified implementation of an official social publishing connector in the repository is Meta (Facebook/Instagram); actual merchant access still depends on account configuration. Google Ads and TikTok exist as planning channels, not live integrations. Do not display fake connections or metrics.
 - There are separate lead and business assistant components; a shared business manager coordinating action, approvals, revenue and expenses is not verified. Commercial plan billing and native apps are not verified.
 
+## Current focus (21 December)
+- Improve the builders for any business; do not work on the specific ORO store. Test service websites and shops on desktop and mobile using owner-supplied content and clearly labelled fixtures.
+- Verify the shop owner can upload real product photos, select a cover, save the gallery and see it in the storefront. Include a signed-in storage check in a dedicated test account before release.
+- Distinguish deterministic render tests from a live AI run and commercial readiness.
+
 ## Delivery sequence and acceptance
 1. **Store and site reliability.** In a dedicated test account on phone and desktop: sign up, build a simple shop from Hebrew, edit a single product's real price and stock, publish, open in a private browser, add a variant to cart and verify a test order reaches that shop's owner. Verify the site-to-lead flow similarly. No live charge. Compare output against a curated boutique design rather than claiming a general quality level from a mock.
 2. **One next action for a nontechnical owner.** Keep separate presets for a service business and a shop, with one goal, a preview and approval. Preserve existing expert options beneath the guided path. Track test completion, time and where people need help. Pilot before paid acquisition.

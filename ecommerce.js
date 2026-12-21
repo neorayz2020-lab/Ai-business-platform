@@ -11,12 +11,14 @@
   const statusText = status => ({draft:'טיוטה',published:'מפורסמת',paused:'מושהית',pending:'ממתינה',confirmed:'אושרה',processing:'בטיפול',shipped:'נשלחה',completed:'הושלמה',cancelled:'בוטלה',refunded:'הוחזרה',unpaid:'לא שולמה',paid:'שולמה',failed:'נכשלה'}[status] || status || '—');
   const setStatus = (id, message, error = false) => { const node=$(id); if(node){node.textContent=message||'';node.dataset.kind=error?'error':'info';} };
   function resetProductForm() {
+    productFormVersion++;
     $('productForm')?.reset();
     if ($('productId')) $('productId').value = '';
     if ($('productStock')) $('productStock').value = '0';
     if ($('productActive')) $('productActive').checked = true;
     if ($('productType')) $('productType').value = 'physical';
     setStatus('productUploadStatus','');
+    renderProductPhotos();
     if ($('saveProductButton')) $('saveProductButton').textContent = 'שמור מוצר';
     $('productForm')?.classList.add('hidden');
     setStatus('productFormStatus','');
@@ -29,31 +31,83 @@
   const variantsText = list => (Array.isArray(list) ? list : []).map(v => typeof v === 'string' ? v : (v?.name ? v.name + (v.price != null ? '=' + v.price : '') : '')).filter(Boolean).join(', ');
   const parseAttributes = text => { const o = {}; String(text || '').split('\n').forEach(line => { const i = line.indexOf(':'); if (i > 0) { const k = line.slice(0, i).trim(), v = line.slice(i + 1).trim(); if (k && v) o[k] = v; } }); return o; };
   const attributesText = obj => Object.entries(obj && typeof obj === 'object' ? obj : {}).map(([k, v]) => k + ': ' + v).join('\n');
-  const parseImages = text => String(text || '').split(/\s+/).map(x => x.trim()).filter(x => /^https:\/\//i.test(x)).slice(0,12);
-  // Upload photos from the phone into the owner's media folder (same bucket and path rule as the website photos).
+  const validImageUrl = value => /^https:\/\//i.test(value) && value.length <= 2000;
+  const parseImages = text => [...new Set(String(text || '').split(/\s+/).map(x => x.trim()).filter(validImageUrl))].slice(0,12);
+  const photoList = () => [...new Set([$('productImage')?.value.trim(), ...parseImages($('productImages')?.value)].filter(v => v && validImageUrl(v)))];
+  let uploadBusy = false, productFormVersion = 0;
+  function renderProductPhotos() {
+    const host = $('productPhotoPreview'); if (!host) return;
+    const urls = photoList();
+    host.innerHTML = urls.map((url,i) => '<figure><img src="' + escapeHtml(url) + '" alt="תמונת מוצר ' + (i+1) +
+      '" loading="lazy" decoding="async" referrerpolicy="no-referrer"><figcaption>' + (!i ? '<span>תמונה ראשית</span>' :
+      '<button type="button" class="secondary" data-photo-main="' + i + '">קבע כראשית</button>') +
+      '<button type="button" class="secondary" data-photo-remove="' + i + '" aria-label="הסר תמונה ' + (i+1) + '">הסר</button></figcaption></figure>').join('');
+  }
+  function setPhotoList(urls) {
+    $('productImage').value = urls[0] || '';
+    $('productImages').value = urls.slice(1,13).join('\n');
+    renderProductPhotos();
+  }
+  $('productPhotoPreview')?.addEventListener('click', event => {
+    if (uploadBusy) return;
+    const change = event.target.closest('[data-photo-main],[data-photo-remove]');
+    if (!change) return;
+    const urls = photoList(), index = Number(change.dataset.photoMain ?? change.dataset.photoRemove);
+    if (!Number.isInteger(index) || index < 0 || index >= urls.length) return;
+    const [url] = urls.splice(index,1);
+    if (change.dataset.photoMain !== undefined) urls.unshift(url);
+    setPhotoList(urls);
+    setStatus('productUploadStatus','לחצו על שמירת המוצר כדי לשמור את השינוי.');
+  });
+  for (const id of ['productImage','productImages']) $(id)?.addEventListener('input',renderProductPhotos);
+
+  // Use the media bucket's actual formats and size limit. Its URLs are public for storefront images.
   async function uploadProductImages(files) {
     const c = auth()?.getClient?.(), u = auth()?.getCurrentUser?.();
     if (!c || !u) { setStatus('productUploadStatus','צריך להתחבר כדי להעלות תמונות.',true); return; }
-    const list = [...files].filter(f => /^image\//.test(f.type)).slice(0,12);
-    if (!list.length) return;
+    if (uploadBusy || $('saveProductButton')?.disabled || !files.length) return;
+    const typeExt = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+    const version = productFormVersion;
+    const current = () => version === productFormVersion && auth()?.getCurrentUser?.()?.id === u.id;
+    const room = 13 - photoList().length;
+    if (!room) { setStatus('productUploadStatus','אפשר לשמור תמונה ראשית ו-12 תמונות גלריה. הסירו תמונה לפני העלאה.',true); return; }
+    const input = $('productUpload'), save = $('saveProductButton');
     const urls = [];
-    for (let i = 0; i < list.length; i++) {
-      const f = list[i];
-      if (f.size > 8 * 1024 * 1024) { setStatus('productUploadStatus','תמונה גדולה מדי (עד 8MB): ' + f.name,true); continue; }
-      setStatus('productUploadStatus','מעלה תמונה ' + (i + 1) + ' מתוך ' + list.length + '…');
-      const ext = (f.type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi,'').slice(0,5) || 'jpg';
-      const path = u.id + '/product-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8) + '.' + ext;
-      const { error } = await c.storage.from('media').upload(path, f, { contentType: f.type, upsert: false, cacheControl: '31536000' });
-      if (error) { setStatus('productUploadStatus','העלאה נכשלה: ' + (error.message || f.name),true); continue; }
-      urls.push(c.storage.from('media').getPublicUrl(path).data.publicUrl);
+    let rejected = 0, failed = 0;
+    uploadBusy=true; input.disabled=true; save.disabled=true;
+    try {
+      const bucket = c.storage.from('media');
+      for (const f of files) {
+        if (!current()) break;
+        const ext = Object.hasOwn(typeExt,f.type) ? typeExt[f.type] : '';
+        if (!ext || !f.size || f.size > 5 * 1024 * 1024 || urls.length >= room) { rejected++; continue; }
+        setStatus('productUploadStatus','מעלה: ' + f.name + '…');
+        try {
+          const path = u.id + '/product-' + crypto.randomUUID() + '.' + ext;
+          const { error } = await bucket.upload(path,f,{contentType:f.type,upsert:false,cacheControl:'31536000'});
+          if (error) throw error;
+          const url = bucket.getPublicUrl(path).data?.publicUrl;
+          if (!url || !validImageUrl(url)) throw new Error('invalid-public-url');
+          urls.push(url);
+        } catch (_) { failed++; }
+      }
+      if (!current()) return;
+      if (urls.length) setPhotoList([...new Set([...photoList(),...urls])]);
+      const summary = [
+        urls.length ? 'הועלו ' + urls.length + ' תמונות. לחצו על שמירת המוצר.' : '',
+        rejected ? rejected + ' לא נוספו: בדקו את הפורמט, מגבלת 5 MB והמקום בגלריה.' : '',
+        failed ? failed + ' לא הועלו. נסו שוב.' : ''
+      ].filter(Boolean).join(' ');
+      setStatus('productUploadStatus',summary,Boolean(rejected || failed));
+    } finally {
+      uploadBusy=false; input.disabled=false; save.disabled=false;
     }
-    if (!urls.length) return;
-    if (!$('productImage').value) $('productImage').value = urls.shift();
-    const current = parseImages($('productImages').value);
-    $('productImages').value = [...current, ...urls].slice(0,12).join('\n');
-    setStatus('productUploadStatus','התמונות הועלו. לחץ „שמור מוצר” כדי לשמור.');
   }
-  $('productUpload')?.addEventListener('change', e => { uploadProductImages(e.target.files || []); e.target.value = ''; });
+  $('productUpload')?.addEventListener('change', e => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    void uploadProductImages(files);
+  });
 
   // The product details box suggests the fields that matter for this kind of store (the owner fills real values).
   const ATTR_HINT = {
@@ -257,6 +311,7 @@
   $('cancelProductEdit')?.addEventListener('click', resetProductForm);
   $('productForm')?.addEventListener('submit', async event => {
     event.preventDefault();
+    if (uploadBusy) return;
     const button = $('saveProductButton');
     button.disabled = true;
     setStatus('productFormStatus','שומר מוצר…');
@@ -285,6 +340,7 @@
     const edit = event.target.closest('[data-product-edit]');
     const remove = event.target.closest('[data-product-delete]');
     if (edit) {
+      productFormVersion++; setStatus('productUploadStatus','');
       const p = products.find(item => item.id === edit.dataset.productEdit);
       if (!p) return;
       $('productId').value=p.id; $('productName').value=p.name||''; $('productPrice').value=p.price;
@@ -293,6 +349,7 @@
       $('productVariants').value=variantsText(p.variants);
       $('productSalePrice').value=p.sale_price ?? ''; $('productBrand').value=p.brand||''; $('productType').value=p.product_type||'physical';
       $('productImages').value=(Array.isArray(p.images)?p.images:[]).join('\n'); $('productTags').value=(Array.isArray(p.tags)?p.tags:[]).join(', '); $('productAttributes').value=attributesText(p.attributes);
+      renderProductPhotos();
       $('productFeatured').checked=Boolean(p.is_featured); $('productActive').checked=Boolean(p.is_active);
       $('saveProductButton').textContent='עדכן מוצר'; $('productForm').classList.remove('hidden');
       $('productForm').scrollIntoView({behavior:'smooth',block:'center'}); $('productName').focus();
