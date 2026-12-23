@@ -1,0 +1,51 @@
+name: External site security tests
+on:
+  pull_request:
+    branches: [main, dot/nova-release-qa]
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-strip-types --no-warnings --test tests/*.test.mjs
+      - name: PostgreSQL real RLS and widget event writes (disposable)
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/sql/supabase-stubs.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -c 'create role service_role nologin bypassrls;'
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261202_leads_and_ad_metrics.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261223110000_external_sites.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261223113000_external_wordpress.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261223114500_external_shopify.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/sql/external-site-rls.sql
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Browser widget, Worker handler and real disposable DB RPC
+        run: NOVA_QA_POSTGRES=1 python tests/ui/external-widget-ui.py
+      - name: Bounded public scanner smoke (reports individual outcomes, no retries)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p qa-external
+          node tests/public-external-smoke.mjs qa-external/public-scan-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: external-site-verification
+          path: qa-external/

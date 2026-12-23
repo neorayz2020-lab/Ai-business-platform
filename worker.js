@@ -1,4 +1,6 @@
 import './vector-logos.js';
+import { shopifyCallback,shopifyUninstall } from './external-shopify-worker.js';
+import { externalRoute } from './external-sites-worker.js';
 // NovaBuild AI Worker: serves published customer sites at /s/<slug>; every other path goes to the static app.
 // Customer HTML is untrusted: it is served with a CSP that forbids scripts and puts it in an opaque origin (sandbox),
 // so it can never read the app's session or call the API as the visitor. Contact forms may POST only to the dedicated lead endpoint.
@@ -305,6 +307,10 @@ export default {
     if (url.pathname === '/api/ai-image') return aiImage(request, env);
     if (url.pathname === '/api/ai-text') return aiText(request, env);
     if (url.pathname === '/api/store-catalog') return storeCatalog(request, env);
+    if (url.pathname === '/api/external-widget.js') { const asset=new URL('/external-widget.js',url);const r=await env.ASSETS.fetch(new Request(asset,{method:'GET'}));return new Response(r.body,{status:r.status,headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'public,max-age=300','X-Content-Type-Options':'nosniff'}}); }
+    if(url.pathname==='/api/external-shopify-callback')return shopifyCallback(request,env,{supabaseURL:SUPABASE_URL});
+    if(url.pathname==='/api/external-shopify-uninstall')return shopifyUninstall(request,env,{supabaseURL:SUPABASE_URL});
+    if (['/api/external-sites','/api/external-widget-config','/api/external-widget-event'].includes(url.pathname)) return externalRoute(request,env,{supabaseURL:SUPABASE_URL,publishableKey:PUBLISHABLE_KEY});
     if (url.pathname === '/api/team-task') return businessTeam(request,env);
     // Public store pages: /shop/<store> (catalog), /shop/<store>/p/<product-id> (product page), /shop/<store>/sitemap.xml.
     const shopMap = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])\/sitemap\.xml$/);

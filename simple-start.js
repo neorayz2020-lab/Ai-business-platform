@@ -126,6 +126,10 @@
     event.preventDefault(); event.stopPropagation();
     const value = text.value.trim();
     if (value.length < 3) { say(en() ? 'Describe what you want to create.' : 'כתוב כמה מילים על מה שאתה צריך.', 'error'); return; }
+    if (window.NovaExternalOpen && /(?:חבר|לחבר|קיימת|קיים|שינוי|שנה|תחליף|ערוך|connect|existing|change|edit).{0,70}(?:אתר|חנות|website|store|כותרת|title)|(?:אתר|חנות|website|store).{0,40}(?:קיים|קיימת|existing)/i.test(value)) {
+      window.NovaExternalOpen('אפשר לסרוק או לחבר אתר קיים. WordPress ו-Shopify: עריכת תוכן זמינה רק לאחר חיבור רשמי ובסביבת בדיקה, עם הצגת לפני/אחרי ואישור שלך. לא בוצע שינוי.');
+      return;
+    }
     const selected = preset?.options && value.startsWith(preset.text) ? preset.options : null;
     const route = !selected && (assetRequest.test(value) ? 'creative' : campaignRequest.test(value) ? 'adstrategy' : !BUILD.test(value) && ROUTES.find(([re]) => re.test(value))?.[1]);
     const teamKind=window.NovaBuildTeam?.classify(value);

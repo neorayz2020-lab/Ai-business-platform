@@ -970,3 +970,14 @@ function updateSeoProgress() {
 }
 seoChecks.forEach(input => input.addEventListener('change', updateSeoProgress));
 updateSeoProgress();
+// External audit data stays out of AI prompts. A user explicitly reviews these fields before creating a separate local draft.
+window.NovaExternalDraft = ({name,description,services,phone}) => {
+  startNewProject();resetWebsiteResult();
+  ['siteImage','siteImageAbout','siteImageAmbience','siteHeadline','siteButton','siteWhatsapp','siteInstagram','siteWaMessage','siteAddress','siteHours','siteTestimonials','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'].forEach(id=>{const el=$('#'+id);if(el)el.value='';});
+  $('#siteGallery').value='[]';$('#siteType').value='Business website';$('#siteStyle').value='ai';$('#siteTheme').value='';
+  $('#siteName').value=String(name||'').slice(0,80);
+  $('#siteBrief').value=[description,services].filter(Boolean).join(' · ').slice(0,1800);
+  $('#siteContact').value=String(phone||'').slice(0,200);
+  generateWebsite(true);
+  autoSaveProject(600);
+};
