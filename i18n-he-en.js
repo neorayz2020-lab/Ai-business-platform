@@ -1,6 +1,8 @@
 /* NovaBuild AI: exact Hebrew → English translations of interface text (used when the app is switched to English).
    Keys are the original Hebrew strings as they appear in the page (whitespace collapsed). Generated from a full scan of every screen. */
 window.NOVABUILD_HE_EN = {
+"החנות המחוברת שלי – נתונים": "My connected store \u2013 data",
+"כניסות, ביקורים וסלים בחנות שלך": "Visits and carts in your store",
 "בחנות עכשיו": "In the store now",
 "כניסות היום": "Visits today",
 "כניסות השבוע": "Visits this week",
