@@ -1,7 +1,7 @@
 name: NovaBlink release UI fixture checks
 on:
   pull_request:
-    branches: [main]
+    branches: [main, dot/nova-release-qa, dot/external-site-connect]
   workflow_dispatch:
 permissions:
   contents: read

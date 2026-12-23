@@ -1,7 +1,7 @@
 name: External site security tests
 on:
   pull_request:
-    branches: [main, dot/nova-release-qa]
+    branches: [main, dot/nova-release-qa, dot/external-site-connect]
 permissions:
   contents: read
 jobs:
