@@ -13,7 +13,8 @@ async function externalProxy(request,url){
  const headers={apikey:PUBLISHABLE_KEY};for(const name of ['origin','authorization','content-type']){const v=request.headers.get(name);if(v)headers[name]=v;}
  try{
   if(Number(request.headers.get('content-length')||0)>1500000)throw Error('Large input');
-  const r=await fetch(SUPABASE_URL+'/functions/v1/external-sites/'+url.pathname.split('/').pop()+url.search,{method:request.method,headers,...(['GET','HEAD','OPTIONS'].includes(request.method)?{}:{body:await request.arrayBuffer()}),redirect:'error',signal:AbortSignal.timeout(25000)});
+  const r=await fetch(SUPABASE_URL+'/functions/v1/external-sites/'+url.pathname.split('/').pop()+url.search,{method:request.method,headers,...(['GET','HEAD','OPTIONS'].includes(request.method)?{}:{body:await request.arrayBuffer()}),redirect:'manual',signal:AbortSignal.timeout(25000)});
+  if(r.type==='opaqueredirect'||r.status>=300&&r.status<400)throw Error('Unexpected redirect');
   const out={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};for(const name of ['content-type','access-control-allow-origin','access-control-allow-methods','access-control-allow-headers','vary']){const v=r.headers.get(name);if(v)out[name]=v;}
   return new Response(r.status===204?null:await r.arrayBuffer(),{status:r.status,headers:out});
  }catch{return new Response(JSON.stringify({error:'שירות החיבור לא זמין כרגע. נסו שוב בעוד דקה.'}),{status:502,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});}

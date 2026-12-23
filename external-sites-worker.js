@@ -21,14 +21,14 @@ export async function externalRoute(request,env,{supabaseURL,publishableKey,fetc
  const scanSecret=env.NOVA_SCANNER_SECRET;
  const cors=origin=>({'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'content-type','Vary':'Origin'});
  const db=async(path,opts={})=>{
-  const r=await fetcher(supabaseURL+'/rest/v1/'+path,{...opts,redirect:'error',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=representation',...opts.headers},signal:AbortSignal.timeout(8000)});
+  const r=await fetcher(supabaseURL+'/rest/v1/'+path,{...opts,redirect:'manual',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=representation',...opts.headers},signal:AbortSignal.timeout(8000)});
   if(!r.ok)throw Error('Database operation failed');return r.status===204?null:r.json();
  };
  const scanReady=Boolean(localScan||scanner&&scanSecret);
  const scan=async(path,data)=>{
   if(localScan)return localScan(path,data);
   if(!scanner||!scanSecret||!/^https:\/\/[^/]+(?:\/)?$/.test(scanner))throw Error('Scanner unavailable');
-  const r=await fetcher(scanner.replace(/\/$/,'')+path,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+scanSecret,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/wordpress'?45000:16000)});
+  const r=await fetcher(scanner.replace(/\/$/,'')+path,{method:'POST',redirect:'manual',headers:{Authorization:'Bearer '+scanSecret,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/wordpress'?45000:16000)});
   if(!r.ok)throw Error('Scan blocked or failed');return r.json();
  };
  try{
