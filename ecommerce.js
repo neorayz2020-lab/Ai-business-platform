@@ -61,41 +61,98 @@
   });
   for (const id of ['productImage','productImages']) $(id)?.addEventListener('input',renderProductPhotos);
 
+  // Keep the original for already compatible photos; convert larger or HEIC photos on-device.
+  // Storage allows only JPEG/PNG/WebP, up to 5 MiB. Do not send the original HEIC to a third party.
+  const PRODUCT_PHOTO_LIMIT=5*1024*1024, PRODUCT_PHOTO_SOURCE_LIMIT=40*1024*1024;
+  const PRODUCT_PHOTO_TYPES=Object.freeze({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'});
+  async function prepareProductPhoto(file) {
+    const type=(file.type||'').toLowerCase();
+    const extension=(file.name||'').split('.').pop().toLowerCase();
+    const heic=/^image\/hei[cf](?:-sequence)?$/.test(type) || ((!type || type==='application/octet-stream') && /^(heic|heif)$/.test(extension));
+    const unknownRaster=(!type || type==='application/octet-stream') && /^(jpe?g|png|webp)$/.test(extension);
+    const supported=Object.hasOwn(PRODUCT_PHOTO_TYPES,type);
+    if (!file.size || (!supported && !heic && !unknownRaster)) throw new Error('photo-format');
+    if (file.size>PRODUCT_PHOTO_SOURCE_LIMIT) throw new Error('photo-size');
+    if (supported && file.size<=PRODUCT_PHOTO_LIMIT) return {blob:file,type,ext:PRODUCT_PHOTO_TYPES[type],converted:false};
+    const url=URL.createObjectURL(file);
+    let canvas;
+    try {
+      const img=await new Promise((resolve,reject)=>{
+        const image=new Image();
+        image.onload=()=>resolve(image);
+        image.onerror=()=>reject(new Error(heic?'photo-heic':'photo-decode'));
+        image.src=url;
+      });
+      const width=img.naturalWidth,height=img.naturalHeight;
+      if (!width || !height || width*height>64e6) throw new Error('photo-size');
+      // Preserve transparent backgrounds when converting PNG/WebP photos.
+      const target=(type==='image/png'||type==='image/webp'||unknownRaster&&/^(png|webp)$/.test(extension))?'image/webp':'image/jpeg';
+      canvas=document.createElement('canvas');
+      const context=canvas.getContext('2d');
+      if (!context) throw new Error('photo-decode');
+      for (const [edge,quality] of [[2400,0.9],[2000,0.85],[1600,0.8],[1200,0.75]]) {
+        const scale=Math.min(1,edge/Math.max(width,height));
+        canvas.width=Math.max(1,Math.round(width*scale));
+        canvas.height=Math.max(1,Math.round(height*scale));
+        context.drawImage(img,0,0,canvas.width,canvas.height);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,target,quality));
+        if (blob?.size && blob.size<=PRODUCT_PHOTO_LIMIT && Object.hasOwn(PRODUCT_PHOTO_TYPES,blob.type)) {
+          return {blob,type:blob.type,ext:PRODUCT_PHOTO_TYPES[blob.type],converted:true};
+        }
+      }
+      throw new Error('photo-size');
+    } finally {
+      URL.revokeObjectURL(url);
+      if(canvas){canvas.width=0;canvas.height=0;}
+    }
+  }
   // Use the media bucket's actual formats and size limit. Its URLs are public for storefront images.
   async function uploadProductImages(files) {
     const c = auth()?.getClient?.(), u = auth()?.getCurrentUser?.();
     if (!c || !u) { setStatus('productUploadStatus','צריך להתחבר כדי להעלות תמונות.',true); return; }
     if (uploadBusy || $('saveProductButton')?.disabled || !files.length) return;
-    const typeExt = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
     const version = productFormVersion;
     const current = () => version === productFormVersion && auth()?.getCurrentUser?.()?.id === u.id;
     const room = 13 - photoList().length;
     if (!room) { setStatus('productUploadStatus','אפשר לשמור תמונה ראשית ו-12 תמונות גלריה. הסירו תמונה לפני העלאה.',true); return; }
     const input = $('productUpload'), save = $('saveProductButton');
     const urls = [];
-    let rejected = 0, failed = 0;
+    let rejected = 0, failed = 0, converted = 0, heicFailed = 0, tooLarge = 0;
     uploadBusy=true; input.disabled=true; save.disabled=true;
     try {
       const bucket = c.storage.from('media');
       for (const f of files) {
         if (!current()) break;
-        const ext = Object.hasOwn(typeExt,f.type) ? typeExt[f.type] : '';
-        if (!ext || !f.size || f.size > 5 * 1024 * 1024 || urls.length >= room) { rejected++; continue; }
+        if (urls.length >= room) { rejected++; continue; }
+        setStatus('productUploadStatus','מכין תמונה: ' + f.name + '…');
+        let photo;
+        try { photo=await prepareProductPhoto(f); }
+        catch (error) {
+          rejected++;
+          if(error.message==='photo-heic') heicFailed++;
+          if(error.message==='photo-size') tooLarge++;
+          continue;
+        }
+        if (!current()) break; // The owner or edited product may have changed during decoding.
         setStatus('productUploadStatus','מעלה: ' + f.name + '…');
         try {
-          const path = u.id + '/product-' + crypto.randomUUID() + '.' + ext;
-          const { error } = await bucket.upload(path,f,{contentType:f.type,upsert:false,cacheControl:'31536000'});
+          const path = u.id + '/product-' + crypto.randomUUID() + '.' + photo.ext;
+          const { error } = await bucket.upload(path,photo.blob,{contentType:photo.type,upsert:false,cacheControl:'31536000'});
           if (error) throw error;
           const url = bucket.getPublicUrl(path).data?.publicUrl;
           if (!url || !validImageUrl(url)) throw new Error('invalid-public-url');
           urls.push(url);
+          if(photo.converted) converted++;
         } catch (_) { failed++; }
       }
       if (!current()) return;
       if (urls.length) setPhotoList([...new Set([...photoList(),...urls])]);
       const summary = [
         urls.length ? 'הועלו ' + urls.length + ' תמונות. לחצו על שמירת המוצר.' : '',
-        rejected ? rejected + ' לא נוספו: בדקו את הפורמט, מגבלת 5 MB והמקום בגלריה.' : '',
+        converted ? converted + ' הותאמו אוטומטית לתצוגה בחנות.' : '',
+        rejected ? rejected + ' לא נוספו: בדקו שקובץ התמונה תקין ושיש מקום בגלריה.' : '',
+        heicFailed ? 'הדפדפן לא קורא HEIC. נסו Safari עדכני באייפון או ייצאו את התמונה כ-JPG.' : '',
+        tooLarge ? 'תמונה גדולה מדי גם לאחר התאמה או חורגת מ-40 MB לקובץ מקור. נסו תמונה קטנה יותר.' : '',
         failed ? failed + ' לא הועלו. נסו שוב.' : ''
       ].filter(Boolean).join(' ');
       setStatus('productUploadStatus',summary,Boolean(rejected || failed));

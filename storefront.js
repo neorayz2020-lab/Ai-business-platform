@@ -386,7 +386,7 @@
       if (store.return_policy) { $('returnPolicy').textContent = store.return_policy; $('returnPolicySection').hidden = false; }
       if (!ownerPreview) await loadBestsellers();
       await loadProducts();
-      say('storeMessage',ownerPreview ? 'המוצרים מוצגים לפי הקטלוג השמור, כולל טיוטות. אי אפשר לשלוח הזמנות מכאן.' : 'הזמנות נשלחות לעסק לאישור. אין תשלום מקוון בשלב זה.');
+      say('storeMessage',ownerPreview ? 'המוצרים מוצגים לפי הקטלוג השמור, כולל טיוטות. אי אפשר לשלוח הזמנות מכאן.' : 'הזמנה ללא תשלום מקוון — נשלחת לעסק לאישור.');
       if (!ownerPreview) recordVisit();
     } catch (error) {
       showUnavailable('לא הצלחנו לטעון את החנות', 'רעננו את הדף כדי לנסות שוב.');
