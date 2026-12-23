@@ -7,3 +7,4 @@ test('owner photos outrank generated photos and no duplicate across slots',()=>{
 });
 test('specific service and actual business context always reach image engines',()=>{const p=policy.roles({sections:[{title:'מקלחונים',text:'זכוכית מחוסמת'}],imagePrompts:{service1:'cat'}},'זפרני','התקנת מקלחונים'); assert.match(p.service1,/התקנת מקלחונים/); assert.match(p.service1,/זכוכית מחוסמת/); assert.match(p.service1,/never override business/);});
 test('invalid image URLs excluded',()=>assert.equal(policy.safe('javascript:alert(1)'),''));
+test('different crops of one photograph cannot repeat across roles',()=>{const a=policy.select({hero:'https://example.test/glass.jpg?w=800'},{about:'https://example.test/glass.jpg?w=1200',gallery:['https://example.test/glass.jpg#photo']});assert.equal(a.about,undefined);assert.equal(a.gallery.length,0);});
