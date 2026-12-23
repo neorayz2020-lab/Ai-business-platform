@@ -2,6 +2,9 @@
 import base64
 import os
 import re
+import random
+import struct
+import zlib
 import shutil
 import subprocess
 import threading
@@ -12,6 +15,15 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[2]
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2n0sAAAAASUVORK5CYII=')
+# A genuine, decodable PNG above the upload limit (not just a large invalid buffer).
+def noisy_png(width=1400, height=1400):
+    rng = random.Random(42)
+    def chunk(kind, body):
+        return struct.pack('>I',len(body)) + kind + body + struct.pack('>I',zlib.crc32(kind+body) & 0xffffffff)
+    pixels = b''.join(b'\x00' + rng.randbytes(width * 3) for _ in range(height))
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR',struct.pack('>IIBBBBB', width,height,8,2,0,0,0)) + chunk(b'IDAT',zlib.compress(pixels)) + chunk(b'IEND',b'')
+LARGE_PNG = noisy_png()
+assert len(LARGE_PNG)>5*1024*1024
 form = re.search(r'<form\b[^>]*\bid="productForm"[^>]*>.*?</form>', (ROOT/'index.html').read_text(), re.S).group()
 MOCK = """
 let added=[], resolver;
@@ -19,7 +31,7 @@ window.uploaded=added;
 window.NovaBuildAuth={
  getCurrentUser:()=>({id:'test-owner'}),getClient:()=>({storage:{from:()=>({
  upload:async(path,file)=>{
-  added.push({path,type:file.type});
+  added.push({path,type:file.type,size:file.size});
   if(added.length===1) await new Promise(r=>{resolver=r});
   return {};
  },
@@ -79,17 +91,23 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=ROOT)) as ser
             page.locator('#productUpload').set_input_files([
                 {'name':'wide.png','mimeType':'image/png','buffer':PNG},
                 {'name':'portrait.png','mimeType':'image/png','buffer':PNG},
+                {'name':'large-real.png','mimeType':'image/png','buffer':LARGE_PNG},
                 {'name':'blocked.svg','mimeType':'image/svg+xml','buffer':b'<svg/>'},
-                {'name':'big.png','mimeType':'image/png','buffer':b'x'*(5*1024*1024+1)}
+                {'name':'big.png','mimeType':'image/png','buffer':b'x'*(5*1024*1024+1)},
+                {'name':'broken.heic','mimeType':'image/heic','buffer':b'not-a-photo'}
             ])
             expect(page.locator('#saveProductButton')).to_be_disabled()
             page.evaluate('finishUpload()')
-            expect(page.locator('#productPhotoPreview img')).to_have_count(2)
-            expect(page.locator('#productUploadStatus')).to_contain_text('2 לא נוספו')
+            expect(page.locator('#productPhotoPreview img')).to_have_count(3)
+            expect(page.locator('#productUploadStatus')).to_contain_text('3 לא נוספו')
+            expect(page.locator('#productUploadStatus')).to_contain_text('1 הותאמו')
+            assert page.evaluate('uploaded[2].size <= 5 * 1024 * 1024')
+            assert page.evaluate("['image/webp','image/png'].includes(uploaded[2].type)")
             images=page.locator('#productPhotoPreview img')
             second=images.nth(1).get_attribute('src')
-            page.get_by_role('button',name='קבע כראשית').click()
+            page.locator('[data-photo-main="1"]').click()
             expect(images.nth(0)).to_have_attribute('src',second)
+            page.get_by_role('button',name='הסר תמונה 3').click()
             page.get_by_role('button',name='הסר תמונה 2').click()
             expect(images).to_have_count(1)
             page.locator('#productName').fill('טבעת בדיקה')
@@ -97,7 +115,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=ROOT)) as ser
             page.locator('#saveProductButton').click()
             page.wait_for_function('window.saved != null')
             assert page.evaluate('saved.image_url')==second and page.evaluate('saved.images.length')==0
-            assert page.evaluate('uploaded.length')==2
+            assert page.evaluate('uploaded.length')==3
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             page.close()
             print(f'PASS {width}px: site layout, shop catalog CTA, product upload, blocked files, cover selection and saved photo')
