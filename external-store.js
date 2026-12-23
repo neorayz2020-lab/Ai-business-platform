@@ -13,11 +13,23 @@
   const host = s => new URL(s.origin).host;
   const measuring = s => Boolean(s.verified_at && s.settings?.analytics && s.settings?.commerce);
   const GUIDE = {
-    Shopify: ['ב-Shopify: Online Store ← Themes ← שלוש הנקודות ← Edit code.', 'לפתוח את הקובץ theme.liquid ולגלול לסוף.', 'להדביק את השורה ממש לפני ‎</body>‎ וללחוץ Save.'],
-    WordPress: ['ב-WordPress: להתקין תוסף חינמי להוספת קוד, למשל WPCode.', 'לפתוח בתוסף את Header & Footer.', 'להדביק את השורה באזור Footer ולשמור. אם יש תוסף מטמון, לנקות אותו.'],
-    Wix: ['ב-Wix: Settings ← Custom Code (דורש חבילה בתשלום ודומיין).', 'Add Custom Code, להדביק את השורה, All pages ו-Body - end.', 'לשמור ולפרסם את האתר.'],
-    Other: ['לפתוח בחנות את האזור להוספת קוד לכל העמודים (Footer / Custom Code).', 'להדביק את השורה לפני ‎</body>‎.', 'לשמור ולפרסם. אם אין אזור כזה, אפשר לשלוח את השורה לתמיכה של החנות.'],
+    Shopify: ['נכנסים לניהול החנות ב-Shopify. מהטלפון עדיף דרך הדפדפן ולא דרך האפליקציה.', 'לוחצים Online Store (חנות אונליין) ואז Themes (עיצובים).', 'ליד העיצוב הפעיל לוחצים על שלוש הנקודות ובוחרים Edit code.', 'פותחים את הקובץ theme.liquid וגוללים עד הסוף.', 'מדביקים את השורה בשורה חדשה, ממש לפני ‎</body>‎.', 'לוחצים Save.'],
+    WordPress: ['נכנסים לניהול האתר ב-WordPress.', 'לוחצים Plugins ואז Add New, מחפשים WPCode (חינמי), מתקינים ומפעילים.', 'בתפריט לוחצים Code Snippets ואז Header & Footer.', 'מדביקים את השורה בתיבת Footer.', 'לוחצים Save Changes. אם יש תוסף מטמון, מנקים אותו.'],
+    Wix: ['ב-Wix צריך חבילה בתשלום ודומיין מחובר.', 'בניהול האתר לוחצים Settings ואז Custom Code.', 'לוחצים Add Custom Code ומדביקים את השורה.', 'בוחרים All pages ואת המיקום Body - end.', 'שומרים ומפרסמים את האתר.'],
+    Other: ['מחפשים בהגדרות האתר אזור בשם Footer, קוד מותאם או Custom Code.', 'מדביקים את השורה כך שתופיע בכל העמודים, לפני ‎</body>‎.', 'שומרים ומפרסמים.', 'אין אזור כזה? שולחים את השורה לתמיכה של המערכת ומבקשים להוסיף אותה לכל העמודים.'],
   };
+  const PLATFORMS = [['Shopify', 'Shopify'], ['WordPress', 'WordPress / WooCommerce'], ['Wix', 'Wix'], ['Other', 'מערכת אחרת / לא יודעים']];
+  // Step-by-step instructions, with a choice of platform in case it was not recognised correctly.
+  function guide(parent, platform) {
+    const id = 'externalStorePlatform' + (parent === detail ? 'Install' : 'Help');
+    add('label', 'באיזו מערכת החנות שלך?', parent).htmlFor = id;
+    const pick = add('select', '', parent); pick.id = id;
+    for (const [value, label] of PLATFORMS) add('option', label, pick).value = value;
+    pick.value = GUIDE[platform] ? platform : 'Other';
+    const steps = add('ol', '', parent);
+    const fill = () => { steps.replaceChildren(); for (const line of GUIDE[pick.value]) { const en = window.NovaBuildI18n?.getLanguage?.() === 'en' && window.NOVABUILD_HE_EN?.[line]; add('li', en || line, steps).translate = false; } };
+    pick.onchange = fill; fill(); window.addEventListener('novabuild:language', () => { if (steps.isConnected) fill(); });
+  }
   const autoCart = s => ['Shopify', 'WordPress'].includes(s.platform);
 
   async function refresh(openId) {
@@ -41,7 +53,7 @@
     const field = add('textarea', '<script async src="' + location.origin + '/api/external-widget.js?id=' + s.id + '"></' + 'script>', detail);
     field.readOnly = true; field.rows = 3; field.dir = 'ltr'; field.setAttribute('aria-label', 'שורת הקוד לחנות');
     action('העתק את השורה', detail, async () => { try { await navigator.clipboard.writeText(field.value); say('השורה הועתקה.'); } catch { field.select(); say('סמנו והעתיקו את השורה ידנית.', 'error'); } });
-    const steps = add('ol', '', detail); for (const line of GUIDE[s.platform] || GUIDE.Other) add('li', line, steps);
+    add('h4', 'איפה מדביקים את השורה?', detail); guide(detail, s.platform);
     action('הדבקתי – בדוק חיבור', detail, async () => {
       say('פותח את החנות ומחפש את השורה…');
       const r = await call({ action: 'verify', id: s.id });
@@ -86,6 +98,7 @@
     action('רענן נתונים', holder, () => show(s));
   }
 
+  if (by('externalStoreGuide')) guide(by('externalStoreGuide'), 'Shopify');
   by('externalStoreConnect').onclick = e => run(e.currentTarget, async () => {
     if (!address.value.trim()) return say('כתבו את כתובת החנות.', 'error');
     detail.replaceChildren(); say('פותח את החנות ומזהה את הפלטפורמה…');

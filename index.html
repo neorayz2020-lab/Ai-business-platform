@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="creative-studio.css?v=20261209-1">
   <link rel="stylesheet" href="design-learning.css?v=20261211-1">
   <link rel="stylesheet" href="social-benchmarks.css?v=20261209-1">
-  <link rel="stylesheet" href="polish.css?v=20261224-entry">
+  <link rel="stylesheet" href="polish.css?v=20261224-guide">
   <link rel="stylesheet" href="theme-pro.css?v=20261209-1">
   <link rel="stylesheet" href="motion.css?v=20261209-1">
   <link rel="stylesheet" href="app-plus.css?v=20261210-1">
@@ -338,9 +338,22 @@
         <section class="view" id="view-ads"><div class="page-heading"><div class="eyebrow">CAMPAIGN CONTROL CENTER</div><h1>Ads Autopilot <span class="beta-tag">BETA CONCEPT</span></h1><p class="muted">Plan advertising across channels and keep budget decisions under your control.</p></div><div class="notice warning"><span>⚠</span><div><strong>No ad accounts connected</strong><p>This prototype cannot publish ads, spend money, change bids, or access campaign performance. Official platform integrations and your authorization are required.</p></div></div><div class="metric-grid"><div class="metric"><span>Monthly budget limit</span><strong>$500</strong><small>Illustrative only</small></div><div class="metric"><span>Connected platforms</span><strong>0</strong><small>Connectors not configured</small></div><div class="metric"><span>Pending recommendations</span><strong>3</strong><small>Example recommendations</small></div></div><div class="panel"><h3>Campaign planner</h3><label for="adGoal">Primary goal</label><select id="adGoal"><option>Generate leads</option><option>Online sales</option><option>Website traffic</option><option>Brand awareness</option></select><label for="adBudget">תקציב חודשי לתכנון (₪)</label><input id="adBudget" type="number" min="0" max="100000" value="1500"><label>Channels to consider</label><div class="check-list"><label><input type="checkbox" checked value="Google Ads"> Google Ads</label><label><input type="checkbox" checked value="Meta Ads (Facebook & Instagram)"> Facebook & Instagram</label><label><input type="checkbox" value="TikTok Ads"> TikTok Ads</label><label><input type="checkbox" value="WhatsApp Business"> WhatsApp Business</label><label><input type="checkbox" value="LinkedIn Ads"> LinkedIn</label></div><button class="primary" id="planAds" data-pro-feature="ads">בנה תוכנית פרסום עם AI</button><div class="output hidden" id="adsOutput" aria-live="polite"></div></div></section>
         <section class="view" id="view-store"><details class="panel" id="externalStorePanel"><summary><strong>כבר יש לי חנות – חיבור ומעקב</strong></summary>
           <p class="muted">רואים כניסות, יציאות ומה הלקוחות השאירו בסל בחנות שלך. החנות עצמה לא משתנה.</p>
+          <ol class="external-store-steps"><li>כותבים כאן את כתובת החנות.</li><li>מעתיקים שורת קוד אחת ומדביקים אותה בחנות.</li><li>חוזרים לכאן ולוחצים על בדיקת החיבור.</li><li>מפעילים את המעקב ורואים את הנתונים.</li></ol>
           <label for="externalStoreURL">כתובת החנות</label><input id="externalStoreURL" type="text" inputmode="url" autocapitalize="off" autocomplete="url" placeholder="www.mystore.co.il" maxlength="1900" dir="ltr">
           <button type="button" class="primary" id="externalStoreConnect">חבר את החנות</button>
-          <p id="externalStoreStatus" class="auth-message" role="status" aria-live="polite"></p><div id="externalStoreList"></div><div id="externalStoreDetail"></div></details>
+          <p id="externalStoreStatus" class="auth-message" role="status" aria-live="polite"></p><div id="externalStoreList"></div><div id="externalStoreDetail"></div>
+          <details class="external-store-help"><summary>הסבר מלא: איך מחברים, שלב אחר שלב</summary>
+            <h4>לפני שמתחילים</h4>
+            <ul><li>צריך גישה לניהול החנות. לא צריך למסור לנו סיסמה.</li><li>השורה רק סופרת כניסות, יציאות וסלים. היא לא משנה מוצרים, מחירים או עיצוב.</li><li>חנות שנבנתה כאן בנובה בלינק לא צריך לחבר. הנתונים שלה כבר מופיעים במסך הזה.</li></ul>
+            <h4>איפה מדביקים את השורה?</h4><div id="externalStoreGuide"></div>
+            <h4>איך מפעילים?</h4>
+            <ol><li>אחרי ההדבקה חוזרים לכאן ולוחצים על הדבקתי – בדוק חיבור.</li><li>מוסיפים קישור לעמוד מדיניות הפרטיות של החנות. זה שדה חובה.</li><li>לוחצים על הפעל מעקב.</li></ol>
+            <h4>איך בודקים שזה עובד?</h4>
+            <ol><li>פותחים את החנות כמו לקוח ומאשרים את המדידה.</li><li>מוסיפים מוצר לסל.</li><li>חוזרים לכאן ולוחצים על רענן נתונים.</li></ol>
+            <p class="muted">מה שיש בסל נקרא אוטומטית רק ב-Shopify וב-WooCommerce. במערכות אחרות רואים כניסות ויציאות. נמדדים רק לקוחות שהסכימו.</p>
+            <h4>משהו לא עובד?</h4>
+            <ul><li>השורה לא נמצאה: בודקים ששמרתם ופרסמתם, מחכים דקה ומנסים שוב. ב-WordPress מנקים גם את המטמון.</li><li>החנות לא נפתחת: בודקים שהכתובת נכונה ושהחנות פתוחה לציבור בלי סיסמה.</li><li>אין נתונים: בודקים שאישרתם את המדידה בחנות. מי שלא מאשר לא נספר.</li></ul>
+          </details></details>
           <div class="page-heading"><div class="eyebrow">NOVABLINK COMMERCE</div><h1>החנות שלי</h1><p class="muted">בונים, בודקים ומשתפים את החנות עם לקוחות.</p></div>
           <nav class="store-workflow-nav" aria-label="פעולות בחנות"><button class="secondary" type="button" data-store-stage="build" aria-pressed="true">1. בנייה</button><button class="secondary" type="button" data-store-stage="products" aria-pressed="false">2. מוצרים</button><button class="secondary" type="button" data-store-stage="publish" aria-pressed="false">3. בדיקה ופרסום</button><button class="secondary" type="button" data-store-stage="manage" aria-pressed="false">ניהול הזמנות</button></nav>
           <section class="panel store-share-panel" id="storeSharePanel" aria-labelledby="storeShareHeading"><div class="section-heading"><div><h3 id="storeShareHeading" tabindex="-1">הקישור ללקוחות</h3><p class="muted">תצוגה מקדימה היא פרטית. קישור לשיתוף מופיע רק אחרי בדיקת הפרסום.</p></div><span class="tag" id="storeStatusBadge">בודקים מצב</span></div><div id="storePublicLink"><p>טוענים את מצב החנות…</p></div><div class="store-share-actions"><button class="primary" type="button" id="toggleStorePublish" disabled>פרסם חנות</button></div><p id="storePublishStatus" class="auth-message" role="status"></p></section>
@@ -571,7 +584,7 @@
   <script src="config.js?v=20261209-1"></script><script src="error-monitor.js?v=20261209-1"></script>
   <script src="design-system.js?v=1"></script><script src="site-image-policy.js?v=2"></script><script src="site-luxe.js?v=20261224-blink"></script><script src="site-themes.js?v=20261211-1"></script>
   <script src="app.js?v=20261224-entry"></script>
-  <script src="supabase-auth.js?v=20261224-blink"></script><script src="business-onboarding.js?v=20261224-stagingqa"></script><script src="external-wordpress-ui.js?v=1"></script><script src="external-shopify-ui.js?v=1"></script><script src="external-sites.js?v=20261224-store"></script><script src="external-store.js?v=20261224-entry"></script>
+  <script src="supabase-auth.js?v=20261224-blink"></script><script src="business-onboarding.js?v=20261224-stagingqa"></script><script src="external-wordpress-ui.js?v=1"></script><script src="external-shopify-ui.js?v=1"></script><script src="external-sites.js?v=20261224-store"></script><script src="external-store.js?v=20261224-guide"></script>
   <script src="ecommerce.js?v=20261224-blink"></script>
   <script src="store-ai.js?v=20261223-releaseqa"></script>
   <script src="store-ai-editor.js?v=20261210-2"></script>
@@ -583,7 +596,7 @@
   <script src="home-center.js?v=20261223-releaseqa"></script>
   <script src="editor-bar.js?v=20261210-1"></script>
   <script src="agents.js?v=20261209-1"></script>
-  <script src="i18n-he-en.js?v=20261224-entry"></script>
+  <script src="i18n-he-en.js?v=20261224-guide"></script>
   <script src="i18n.js?v=20261224-blink"></script>
   <script src="help-bot.js?v=20261224-blink"></script>
   <script src="friendly-mode.js?v=20261209-1"></script>
