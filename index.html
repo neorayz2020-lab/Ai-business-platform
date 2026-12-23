@@ -96,11 +96,24 @@
               <div class="sx-kicker" data-guide-label="kicker">העסק שלך, צעד אחד בכל פעם</div>
               <h1 data-guide-label="heading">מה תרצו להשיג היום?</h1>
               <p data-guide-label="intro">בחרו מטרה. נראה לכם רק את הצעד הבא.</p>
-              <div class="nb-goals" role="group" aria-label="בחירת מטרה" id="nbGoalChoices">
-                <button type="button" data-nb-goal="leads" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="leads">לקבל יותר פניות</strong><small data-guide-label="leadsSub">להכין דף לעסק עם דרך ברורה לפנות</small></button>
-                <button type="button" data-nb-goal="shop" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="shop">למכור אונליין</strong><small data-guide-label="shopSub">להתחיל טיוטת חנות וקטלוג</small></button>
-                <button type="button" data-nb-goal="ads" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="ads">לפרסם את העסק</strong><small data-guide-label="adsSub">להכין תוכנית פרסום בלי להוציא כסף</small></button>
-                <button type="button" data-nb-goal="creative" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="creative">להכין לוגו או פוסט</strong><small data-guide-label="creativeSub">להכין עיצוב, לבדוק ולהוריד</small></button>
+              <form id="quickPrompt" class="sales-prompt sx-hub">
+                <textarea id="quickPromptText" rows="1" maxlength="1200" placeholder="למשל: אני ספר ברמת גן ורוצה אתר שמציג את השירותים ומאפשר לקבוע תור…" aria-label="תאר מה אתה רוצה לבנות"></textarea>
+                <div class="sx-chips" role="group" aria-label="דוגמאות">
+                  <button type="button" class="sx-chip" data-text="אני בעל עסק מקומי ורוצה אתר שמביא לי יותר פניות" data-text-en="I need a website for my local business that helps customers contact me.">אתר לעסק מקומי</button>
+                  <button type="button" class="sx-chip" data-text="אני רוצה חנות אינטרנטית למכירת מוצרים" data-text-en="I need an online store to sell my products.">חנות אונליין</button>
+                  <button type="button" class="sx-chip" data-build-preset="atelier">חנות בוטיק</button>
+                  <button type="button" class="sx-chip" data-build-preset="portfolio">אתר פורטפוליו</button>
+                  <button type="button" class="sx-chip" data-text="אני צריך לוגו ופוסט לאינסטגרם לעסק שלי" data-text-en="I need a logo and an Instagram post for my business.">לוגו ופוסט</button>
+                  <button type="button" class="sx-chip" data-text="איפה כדאי לי לפרסם את העסק שלי?" data-text-en="Where should I advertise my business?">איפה לפרסם</button>
+                </div>
+                <button class="primary" type="submit">שלח ✦</button>
+                <p class="simple-msg" id="ssMsg" role="status" aria-live="polite"></p>
+              </form>
+<div class="nb-goals" role="group" aria-label="בחירת מטרה" id="nbGoalChoices">
+                <button type="button" data-nb-goal="leads" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="leads">אתר</strong><small data-guide-label="leadsSub">בנו אתר מקצועי</small></button>
+                <button type="button" data-nb-goal="shop" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="shop">חנות</strong><small data-guide-label="shopSub">להתחיל טיוטת חנות וקטלוג</small></button>
+                <button type="button" data-nb-goal="ads" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="ads">פוסט / פרסום</strong><small data-guide-label="adsSub">להכין תוכנית פרסום בלי להוציא כסף</small></button>
+                <button type="button" data-nb-goal="creative" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="creative">לוגו</strong><small data-guide-label="creativeSub">להכין עיצוב, לבדוק ולהוריד</small></button>
               </div>
               <form id="nbGuided" class="nb-guided" hidden>
                 <h2 id="nbGuideTitle" tabindex="-1"></h2>
@@ -118,22 +131,7 @@
                 <button type="button" class="secondary" id="nbGuideProjects" data-guide-label="projects">האתרים שלי</button>
                 <button type="button" class="secondary" id="nbGuideInbox" data-guide-label="inbox">פניות</button>
               </div>
-              <details class="nb-guide-advanced">
-                <summary data-guide-label="advanced">מעדיפים להתחיל מתיאור חופשי?</summary>
-              <form id="quickPrompt" class="sales-prompt sx-hub">
-                <textarea id="quickPromptText" rows="3" maxlength="1200" placeholder="למשל: אני ספר ברמת גן ורוצה אתר שמציג את השירותים ומאפשר לקבוע תור…" aria-label="תאר מה אתה רוצה לבנות"></textarea>
-                <div class="sx-chips" role="group" aria-label="דוגמאות">
-                  <button type="button" class="sx-chip" data-text="אני בעל עסק מקומי ורוצה אתר שמביא לי יותר פניות" data-text-en="I need a website for my local business that helps customers contact me.">אתר לעסק מקומי</button>
-                  <button type="button" class="sx-chip" data-text="אני רוצה חנות אינטרנטית למכירת מוצרים" data-text-en="I need an online store to sell my products.">חנות אונליין</button>
-                  <button type="button" class="sx-chip" data-build-preset="atelier">חנות בוטיק</button>
-                  <button type="button" class="sx-chip" data-build-preset="portfolio">אתר פורטפוליו</button>
-                  <button type="button" class="sx-chip" data-text="אני צריך לוגו ופוסט לאינסטגרם לעסק שלי" data-text-en="I need a logo and an Instagram post for my business.">לוגו ופוסט</button>
-                  <button type="button" class="sx-chip" data-text="איפה כדאי לי לפרסם את העסק שלי?" data-text-en="Where should I advertise my business?">איפה לפרסם</button>
-                </div>
-                <button class="primary" type="submit">בנה עם AI ✦</button>
-                <p class="simple-msg" id="ssMsg" role="status" aria-live="polite"></p>
-              </form>
-              </details>
+
               <div class="sx-trust"><span data-guide-label="trust">שום דבר לא מתפרסם בלי אישור</span></div>
               </div>
               <div class="nb-orbit-art" aria-hidden="true">

@@ -16,10 +16,10 @@
       kicker:['העסק שלך, צעד אחד בכל פעם','Your business, one step at a time'],
       heading:['מה תרצו להשיג היום?','What do you want to achieve today?'],
       intro:['בחרו מטרה. נראה לכם רק את הצעד הבא.','Choose a goal. We’ll show you the next step.'],
-      leads:['לקבל יותר פניות','Get more inquiries'], leadsSub:['להכין דף לעסק עם דרך ברורה לפנות','Create a page that makes it easy to contact you'],
-      shop:['למכור אונליין','Sell online'], shopSub:['להתחיל טיוטת חנות וקטלוג','Start a store and catalog draft'],
-      ads:['לפרסם את העסק','Promote the business'], adsSub:['להכין תוכנית פרסום בלי להוציא כסף','Plan advertising without spending'],
-      creative:['להכין לוגו או פוסט','Make a logo or post'], creativeSub:['להכין עיצוב, לבדוק ולהוריד','Create, review, and download a design'],
+      leads:['אתר','Website'], leadsSub:['להכין דף לעסק עם דרך ברורה לפנות','Create a page that makes it easy to contact you'],
+      shop:['חנות','Shop'], shopSub:['להתחיל טיוטת חנות וקטלוג','Start a store and catalog draft'],
+      ads:['פוסט / פרסום','Post / advertising'], adsSub:['להכין תוכנית פרסום בלי להוציא כסף','Plan advertising without spending'],
+      creative:['לוגו','Logo'], creativeSub:['צרו לוגו, בחרו והורידו','Create, choose, and download a logo'],
       name:['שם העסק','Business name'], inbox:['פניות','Inquiries'], projects:['האתרים שלי','My websites'],
       advanced:['מעדיפים להתחיל מתיאור חופשי?','Prefer to start with your own description?'],
       siteOptions:['אפשרויות נוספות: עיצוב, תמונות ופרטי קשר','More options: design, photos and contact details'],
@@ -86,6 +86,7 @@
         }
       }
       go(route.view);
+      if(selected==='creative')document.querySelector('[data-creative-mode="logo"]')?.click();
       if (selected === 'shop') document.dispatchEvent?.(new CustomEvent('novabuild:store-stage', {detail:{stage:'build'}}));
       focus($(route.field));
     });
