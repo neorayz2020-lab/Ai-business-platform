@@ -437,6 +437,7 @@ const liveEditIds = ['siteStyle','siteTheme','siteImage','siteImageAbout','siteI
 let previewEditTimer = null;
 liveEditIds.forEach(id => {
   const field = $('#' + id);
+  if (!field) return; // an older cached page may not have every field
   field.addEventListener('input', () => {
     if(id==='siteStyle' && generatedSiteDesign && window.NovaBuildDesignSystem && ['luxury','editorial','minimal','corporate','architectural'].includes(field.value)){generatedSiteDesign.designStyle=field.value;generatedSiteDesign.recipe=window.NovaBuildDesignSystem.normalize({},field.value);}
     if (!generatedSiteHtml || !($('#siteBrief').value.trim() || $('#siteName').value.trim())) return;

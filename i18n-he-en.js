@@ -1,6 +1,12 @@
 /* NovaBuild AI: exact Hebrew → English translations of interface text (used when the app is switched to English).
    Keys are the original Hebrew strings as they appear in the page (whitespace collapsed). Generated from a full scan of every screen. */
 window.NOVABUILD_HE_EN = {
+"יש לי כבר חנות – לחבר אותה": "I already have a store – connect it",
+"רואים כניסות, יציאות ומה הלקוחות השאירו בסל": "See visits, exits and what shoppers left in the cart",
+"כבר יש לי חנות – חיבור ומעקב": "I already have a store – connect and track",
+"רואים כניסות, יציאות ומה הלקוחות השאירו בסל בחנות שלך. החנות עצמה לא משתנה.": "See visits, exits and what shoppers left in the cart in your store. The store itself does not change.",
+"כתובת החנות": "Store address",
+"חבר את החנות": "Connect the store",
 "סטודיו AI לעסקים": "AI studio for businesses",
 "תתחיל ברעיון.": "Start with an idea.",
 "תצא עם עסק.": "Build your business.",

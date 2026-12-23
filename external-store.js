@@ -93,7 +93,8 @@
     await refresh(site.id); say('נמצאה חנות ' + (site.platform === 'Other' ? '' : site.platform + ' ') + 'בכתובת ' + host(site) + '.');
   });
   box.addEventListener('toggle', () => { if (box.open && window.NovaBuildAuth?.getCurrentUser?.()) refresh().catch(e => say(e.message, 'error')); });
-  window.NovaExternalStoreOpen = () => { document.querySelector('.nav-item[data-view="store"]')?.click(); box.open = true; box.scrollIntoView({ block: 'start' }); say('כתבו את כתובת החנות שלכם, ונתחיל בחיבור.'); };
+  window.NovaExternalStoreOpen = () => { document.querySelector('.nav-item[data-view="store"]')?.click(); box.open = true; window.scrollTo(0, 0); say('כתבו את כתובת החנות שלכם, ונתחיל בחיבור.'); };
+  by('homeConnectStore')?.addEventListener('click', () => window.NovaExternalStoreOpen());
   const reset = () => { const u = window.NovaBuildAuth?.getCurrentUser?.()?.id || ''; if (u === account) return; account = u; listBox.replaceChildren(); detail.replaceChildren(); address.value = ''; say(''); };
   window.addEventListener('novabuild:auth-state', reset); window.addEventListener('novabuild:business-profile', reset);
 })();

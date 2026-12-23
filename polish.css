@@ -564,3 +564,29 @@ body:has(#view-builder.active #publishPanel:not(.hidden)) #nb-help-launcher{disp
 #externalStoreDetail .metric strong{margin:4px 0}
 #externalStoreDetail ul{list-style:none;margin:8px 0 14px;padding:0}
 #externalStoreDetail li{padding:6px 0;overflow-wrap:anywhere}
+
+/* Home prompt: the text field always gets the full width */
+#view-overview #quickPrompt>*{grid-column:1/-1;min-width:0;max-width:100%}
+#view-overview #quickPrompt textarea{width:100%;min-height:94px;box-sizing:border-box}
+#view-overview #quickPrompt .primary{order:1;width:100%;min-height:48px;justify-self:stretch}
+#view-overview #quickPrompt details{order:2}
+#view-overview #quickPrompt summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+#view-overview #quickPrompt label{order:3;display:flex;align-items:center;gap:10px;min-height:44px}
+#view-overview #quickPrompt label input{flex:none;width:20px;height:20px;margin:0}
+#view-overview #quickPrompt .simple-msg{order:4}
+#view-overview #quickPrompt .simple-msg:empty{display:none}
+#view-overview #quickPrompt details[open] .sx-chips{display:flex;flex-wrap:wrap}
+
+/* Ways into "connect an existing store" */
+.nb-connect-store{display:block;width:100%;margin:12px 0;padding:14px 16px;text-align:start;border-radius:14px;border:1px solid #d7b879;background:rgba(215,184,121,.12);color:#fff;cursor:pointer}
+.nb-connect-store strong,.nb-connect-store small{display:block}
+.nb-connect-store strong{font-size:16px;color:#f0d9a6}
+.nb-connect-store small{margin-top:4px;font-size:13px;color:#c9d2e3}
+#externalStorePanel{border-color:rgba(215,184,121,.6)}
+#externalStorePanel>summary{list-style:none;justify-content:space-between;gap:12px;color:#f0d9a6;font-size:16px}
+#externalStorePanel>summary::-webkit-details-marker{display:none}
+#externalStorePanel>summary::after{content:"";flex:none;width:9px;height:9px;margin-inline-end:4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#externalStorePanel[open]>summary::after{transform:rotate(225deg)}
+#view-overview #quickPrompt.sx-hub{padding:14px!important;box-sizing:border-box}
+#view-overview #quickPrompt summary{text-decoration:underline;text-underline-offset:4px}
+#view-overview .nb-connect-store{margin:0 0 14px}
