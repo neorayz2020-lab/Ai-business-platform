@@ -43,3 +43,5 @@ calls = []; const r7 = await worker.fetch(req(msg, ''), env); assert.equal(r7.st
 // 8. temperature 0 kept
 claudeOk = true; await run({ ...msg, temperature: 0 }, env); assert.equal(calls.find(c => c.url.includes('anthropic')).body.temperature, 0); console.log('✓ temperature 0 respected');
 console.log('ALL WORKER TESTS PASSED');
+r = await run({...msg,quality:'high',providerPolicy:'cloudflare-only'},env); assert.equal(r.body.provider,'cloudflare'); assert.ok(!calls.some(c=>c.url.includes('anthropic')));console.log('✓ explicit Cloudflare-only route does not invoke Anthropic');
+r = await run({...msg,quality:'high'},{...env,NOVABUILD_AI_PROVIDER:'cloudflare-only'}); assert.equal(r.body.provider,'cloudflare'); assert.ok(!calls.some(c=>c.url.includes('anthropic')));console.log('✓ server provider setting constrains all calls to Cloudflare');

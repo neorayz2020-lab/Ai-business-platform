@@ -502,7 +502,7 @@
         throw new Error(message);
       }
       if (!data || !data.website) throw new Error(data?.error || 'The AI service returned an invalid response.');
-      return data.website;
+      return { ...data.website, generationProvider: data.provider || '', generationModel: data.model || '' };
     },
     async generateCreativeWithAI(payload) {
       if (!client) throw new Error('שירות החשבון אינו מוגדר.');

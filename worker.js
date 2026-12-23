@@ -77,7 +77,7 @@ async function aiText(request, env) {
   if (quota && quota.allowed === false) return json({ error: 'הגעת למכסה היומית של בקשות AI (' + quota.quota + ' ביום). המכסה מתחדשת מחר.', code: 'DAILY_QUOTA' }, 429);
   // The paid provider is used only when the quota was actually recorded; if the quota service is down,
   // the request still gets an answer, but from the free Workers AI model.
-  const paidAllowed = Boolean(quota && quota.allowed === true);
+  const paidAllowed = Boolean(quota && quota.allowed === true && env.NOVABUILD_AI_PROVIDER !== 'cloudflare-only' && input.providerPolicy !== 'cloudflare-only');
   try {
     const maxTokens = Math.min(Math.max(1, Number(input?.max_tokens) || 2000), 6000);
     const t = Number(input?.temperature);

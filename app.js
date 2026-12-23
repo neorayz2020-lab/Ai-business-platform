@@ -511,7 +511,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
           : 'נשמרו ' + storeSync.created + ' מוצרי AI כטיוטות לא פעילות. בדוק את הפרטים, המחירים והמלאי במסך „בניית חנות אונליין” לפני הפעלה.';
       $('#siteOutput').append(storeNote);
     }
-    status.textContent = 'האתר מוכן. עכשיו מצלמים לו תמונות מקוריות (בערך דקה)…';
+    status.textContent = 'טיוטת האתר נוצרה' + (website.generationModel?' באמצעות '+website.generationModel:'') + '. עכשיו מוסיפים תמונות לפי העסק…';
     autoSaveProject();
     window.dispatchEvent(new CustomEvent('novabuild:site-generated', { detail: { designProfile: website.designProfile || null } }));
     addSiteImages(website, status);

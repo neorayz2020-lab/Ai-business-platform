@@ -136,16 +136,16 @@ async function modelFetch(url: string, init: RequestInit): Promise<Response> {
   const maxTokens = Math.min(Number(cfg.maxOutputTokens) || 2000, 8000);
   const temperature = typeof cfg.temperature === "number" ? Math.min(cfg.temperature, 1) : 0.5;
   let response: Response;
-  let text = "";
+  let text = ""; let actualModel = model; let actualProvider = model === CLAUDE_BACKUP_MODEL ? 'anthropic' : 'cloudflare';
   if (model === WORKER_BACKUP_MODEL) {
     const auth = new Headers(init.headers || {}).get("x-nb-user-auth") || "";
     if (!auth.startsWith("Bearer ")) return new Response(JSON.stringify({ error: { message: "no user token for worker backup" } }), { status: 503 });
     response = await fetch(appBase + "/api/ai-text", {
       method: "POST", headers: { Authorization: auth, "Content-Type": "application/json" }, signal: init.signal,
-      body: JSON.stringify({ system, messages, max_tokens: maxTokens, temperature }),
+      body: JSON.stringify({ system, messages, max_tokens: maxTokens, temperature, providerPolicy: Deno.env.get('NOVABUILD_AI_PROVIDER') || 'auto' }),
     });
     if (!response.ok) return new Response(await response.text(), { status: response.status === 429 ? 429 : 503, headers: { "Content-Type": "application/json" } });
-    text = String((await response.json())?.text || "").trim();
+    const workerResult=await response.json(); text = String(workerResult?.text || "").trim(); actualModel=workerResult.model||model; actualProvider=workerResult.provider||actualProvider;
   } else if (model === CF_BACKUP_MODEL) {
     response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(Deno.env.get("CF_ACCOUNT_ID") || "") + "/ai/v1/chat/completions", {
       method: "POST",
@@ -171,7 +171,7 @@ async function modelFetch(url: string, init: RequestInit): Promise<Response> {
   // An empty answer is reported as a provider error so the caller moves on instead of failing the whole request.
   if (!text) return new Response(JSON.stringify({ error: { message: "Empty answer from " + model } }), { status: 502, headers: { "Content-Type": "application/json" } });
   logAiProvider(model === CF_BACKUP_MODEL || model === WORKER_BACKUP_MODEL ? "cloudflare" : "claude");
-  return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }], novaModel:actualModel,novaProvider:actualProvider }), { status: 200, headers: { "Content-Type": "application/json" } });
 }
 
 // Admin statistics: which AI provider answered (gemini / cloudflare / claude). Counts only, no content or user.
@@ -322,8 +322,9 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   { const quotaHit = await dailyQuota(req, "site"); if (quotaHit) return quotaHit; }
   Object.assign(charge, { user: userId, kind: "site", cost: 1 });
 
-  const apiKey = Deno.env.get("gemini_api_key");
-  const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
+  const providerPolicy = Deno.env.get('NOVABUILD_AI_PROVIDER') || 'auto';
+  const apiKey = providerPolicy === 'cloudflare-only' ? '' : Deno.env.get("gemini_api_key");
+  const anthropicKey = providerPolicy === 'cloudflare-only' ? '' : Deno.env.get("ANTHROPIC_API_KEY");
   // A no-key Cloudflare Worker backup is available through /api/ai-text, so do not block it here.
 
   let input: Record<string, unknown>;
@@ -491,7 +492,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
       if (Object.keys(tokens).length) website.styleTokens = tokens; else delete website.styleTokens;
     } else { delete website.theme; delete website.styleTokens; }
     website.designProfile = { applied: designCtx.count, overridden: designCtx.overridden };
-    return { website, model: modelName };
+    return { website, model: modelName, provider:modelName.startsWith('claude')?'anthropic':modelName.startsWith('gemini')?'gemini':'cloudflare' };
   };
 
   const tryClaude = async (signal: AbortSignal) => {
@@ -562,7 +563,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     if (!raw) { lastStatus = 502; console.warn("Website model returned no content", modelName); throw new Error("empty"); }
     let website: any;
     try { website = JSON.parse(raw); } catch { lastStatus = 502; console.warn("Website model returned invalid JSON", modelName); throw new Error("json"); }
-    try { return finalize(website, modelName, requireProducts); }
+    try { const out = finalize(website, data?.novaModel || modelName, requireProducts); return {...out, provider:data?.novaProvider || (modelName.startsWith('gemini')?'gemini':modelName.startsWith('claude')?'anthropic':'cloudflare')}; }
     catch (error) { lastStatus = 502; console.warn("Website model returned an incomplete plan", modelName, String(error)); throw error; }
   };
 
@@ -593,7 +594,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     }
     claudeCtl.abort();
     // 3. Emergency backups, only while time is left: Cloudflare API, Claude Haiku, then the no-key Worker route.
-    for (const modelName of [...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []), ...(hasClaudeKey() && claudeSiteModel !== CLAUDE_BACKUP_MODEL ? [CLAUDE_BACKUP_MODEL] : []), WORKER_BACKUP_MODEL]) {
+    for (const modelName of [...(hasCloudflareAi() ? [CF_BACKUP_MODEL] : []), ...(providerPolicy !== 'cloudflare-only' && hasClaudeKey() && claudeSiteModel !== CLAUDE_BACKUP_MODEL ? [CLAUDE_BACKUP_MODEL] : []), WORKER_BACKUP_MODEL]) {
       if (remaining() < 4000) break;
       // Each backup is a different provider, so any error (including Anthropic's 529 "overloaded") moves on to the next one.
       try { return json(await tryModel(modelName, undefined, false)); } catch (_) { /* next */ }
