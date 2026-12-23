@@ -52,6 +52,36 @@ try:
             assert r["db"]["funnel"]["whatsapp_click_sessions"]==1
             assert r["db"]["funnel"]["confirmed_orders"] is None
             assert r["db"]["funnel"]["inactive_cart_no_handoff"]==0
+        # A connected Shopify or WooCommerce shop: the cart is read by itself, once per visit, across pages.
+        for shop,name,total in (("shopify","Gold ring",24000),("woo","Blue & white shirt",8990)):
+            urllib.request.urlopen("http://127.0.0.1:8791/reset",timeout=4).read()
+            shopper=browser.new_context(viewport={"width":390,"height":844}).new_page()
+            shopper.on("pageerror",lambda e:errors.append(str(e)))
+            shopper.add_init_script("""const orig=Element.prototype.attachShadow; Element.prototype.attachShadow=function(opts){const root=orig.call(this,opts);if(this.hasAttribute('data-nova-widget'))window.qaShadow=root;return root;};""")
+            before=len(results()["events"])
+            fresh=lambda:results()["events"][before:]
+            shopper.goto("http://127.0.0.1:8791/"+shop+"/page")
+            shopper.wait_for_function("""window.qaShadow && qaShadow.querySelector('[data-nova-action="analytics-accept"]')""")
+            shopper.click("#add");shopper.wait_for_timeout(1900)
+            assert not fresh(),shop+": sent before consent"
+            shopper.evaluate("""()=>qaShadow.querySelector('[data-nova-action="analytics-accept"]').click()""")
+            shopper.wait_for_timeout(900)
+            carts=[x for x in fresh() if x["p_kind"]=="cart"]
+            assert len(carts)==1 and carts[0]["p_total"]==total and carts[0]["p_items"][0]["name"]==name,(shop,carts)
+            assert "must not leave" not in json.dumps(fresh()),shop+": extra data left the shop"
+            shopper.goto("http://127.0.0.1:8791/"+shop+"/second")
+            shopper.wait_for_function("""window.qaShadow && qaShadow.querySelector('[data-nova-action="analytics-revoke"]')""")
+            shopper.click("#add");shopper.wait_for_timeout(2300);shopper.click("#pay");shopper.wait_for_timeout(500)
+            seen=fresh();carts=[x for x in seen if x["p_kind"]=="cart"]
+            assert carts[-1]["p_total"]==total*2,(shop,carts)
+            assert len({x["p_session"] for x in seen if x.get("p_session")})==1,shop+": pages counted as separate visits"
+            assert sum(x["p_kind"]=="checkout" for x in seen)==1,(shop,seen)
+            shopper.evaluate("""()=>qaShadow.querySelector('[data-nova-action="analytics-revoke"]').click()""")
+            shopper.wait_for_timeout(300);count=len(fresh())
+            shopper.click("#add");shopper.reload();shopper.wait_for_timeout(1900)
+            assert len(fresh())==count,shop+": sent after withdrawal"
+            shopper.context.close()
+        assert not errors,errors
         out=repo/"qa-external"
         out.mkdir(exist_ok=True)
         (out/"widget-result.json").write_text(json.dumps(r,indent=2))

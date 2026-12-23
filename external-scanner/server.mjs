@@ -1,7 +1,7 @@
 import http from 'node:http';
 import {timingSafeEqual} from 'node:crypto';
 import {audit} from './audit.mjs';
-import {safeFetch} from './safe-fetch.mjs';
+import {verifyInstall} from './verify.mjs';
 import {createWPClient} from './wordpress.mjs';
 const key=process.env.NOVA_SCANNER_SECRET||'';
 if(key.length<32)throw Error('Set NOVA_SCANNER_SECRET');
@@ -24,10 +24,7 @@ const server=http.createServer(async(req,res)=>{
    return send(400,{error:'Unsupported operation'});
   }
   if(req.url==='/verify'){
-   if(!/^[a-f0-9-]{36}$/.test(input.id)||!/^https:\/\/[^/]+$/.test(input.widgetOrigin))return send(400,{error:'Invalid confirmation'});
-   const root=new URL(input.url).origin;const r=await safeFetch(root);const scripts=[...r.body.replace(/<!--[^]*?-->/g,'').matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)].map(x=>x[1]);
-   const expected=input.widgetOrigin+'/api/external-widget.js?id='+input.id;
-   return send(200,{verified:r.status===200&&new URL(r.url).origin===new URL(input.url).origin&&scripts.includes(expected)});
+   return send(200,await verifyInstall(input));
   }return send(404,{error:'Unknown operation'});
  }catch{return send(400,{error:'Public scan failed or blocked by security policy'});}finally{active--;}
 });server.requestTimeout=15000;server.headersTimeout=5000;server.listen(Number(process.env.PORT||8788),'0.0.0.0');

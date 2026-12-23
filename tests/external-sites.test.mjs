@@ -80,3 +80,44 @@ test('bounded public prefix is opt-in, capped, cancelled and never follows links
  await safeFetch('https://public.com/',{resolve,requester}); // proof verification / WP rendering remain strict
  await safeFetch('https://public.com/',{resolve,allowPartial:true,limit:4*cap,requester:async(url,ip,opts)=>{assert.equal(opts.allowPartial,true);assert.equal(opts.limit,cap);return {status:200,body:out.body,partial:true};}});
 });
+
+test('connecting a store uses the address it really answers on, needs no extra server, and never leaks between owners',async()=>{
+ const rows=[],calls=[];
+ const db=async(url,opts={})=>{const u=new URL(url);
+  if(u.pathname==='/auth/v1/user')return json({id:opts.headers.Authorization==='Bearer owner'?owner:other});
+  if(u.pathname.endsWith('/consume_ai_quota'))return json({allowed:true});
+  if(u.pathname.endsWith('/external_shop_cart')||u.pathname.endsWith('/external_shop_overview')){calls.push(JSON.parse(opts.body));return json(true);}
+  if(u.pathname.endsWith('/external_sites')){
+   if(opts.method==='POST'){const row={id,verified_at:null,settings:{},...JSON.parse(opts.body)};rows.push(row);return json([row]);}
+   const mine=u.searchParams.get('user_id');const found=rows.filter(x=>(!mine||mine==='eq.'+x.user_id)&&(!u.searchParams.has('id')||u.searchParams.get('id')==='eq.'+x.id));
+   if(opts.method==='PATCH')for(const x of found)Object.assign(x,JSON.parse(opts.body));return json(found);
+  }throw Error('unexpected '+url);};
+ const scans=[];const localScan=async(path,data)=>{scans.push([path,data]);if(path==='/audit'){if(data.url.includes('closed'))throw Error('blocked');return {url:'https://www.shop.com/',platform:'Shopify'};}return {verified:true};};
+ const go=(req)=>externalRoute(req,{NOVA_EXTERNAL_SERVICE_ROLE_KEY:'k'},{supabaseURL:'https://db.example.com',publishableKey:'p',fetcher:db,localScan,widgetOrigin:'https://app.real.com'});
+ const ask=(body,token='owner')=>go(request('external-sites','POST',body,{Authorization:'Bearer '+token}));
+ const first=await (await ask({action:'connect_store',url:'shop.com'})).json();
+ assert.equal(first.site.origin,'https://www.shop.com');assert.equal(first.site.platform,'Shopify');assert.equal(first.site.verified_at,null);
+ await ask({action:'connect_store',url:'https://shop.com/products/1'});assert.equal(rows.length,1);
+ assert.equal((await ask({action:'connect_store',url:'closed.com'})).status,422);
+ assert.equal((await ask({action:'connect_store',url:'not a url'})).status,400);
+ assert.equal((await ask({action:'store_stats',id},'other')).status,404);
+ assert.equal((await (await ask({action:'verify',id})).json()).verified,true);assert.equal(scans.at(-1)[1].widgetOrigin,'https://app.real.com');
+ const cart=(extra,origin='https://www.shop.com')=>go(request('external-widget-event?id='+id,'POST',{kind:'cart',consent:true,session:id,totalMinor:5000,currency:'ILS',items:[{name:'Ring',variant:'7',qty:1,price:5000,email:'private@example.com'},{name:'',qty:1},{name:'Bad',qty:-3}],...extra},{Origin:origin}));
+ assert.equal((await cart({consent:false})).status,400);assert.equal((await cart({},'https://evil.com')).status,404);assert.equal((await cart({items:'x'})).status,400);assert.equal(calls.length,0);
+ assert.equal((await cart({})).status,200);assert.deepEqual(calls[0].p_items,[{name:'Ring',variant:'7',qty:1,price:5000}]);
+});
+test('ownership check reads the public page of the same store and ignores commented-out code',async()=>{
+ const {verifyInstall}=await import('../external-scanner/verify.mjs');const widgetOrigin='https://app.example.com',code='<script async src="'+widgetOrigin+'/api/external-widget.js?id='+id+'"></script>';
+ const check=(body,url='https://shop.com/')=>verifyInstall({url:'https://shop.com/x',id,widgetOrigin},async(u,o)=>{assert.equal(u,'https://shop.com');assert.ok(o.limit>1e6);return {status:200,url,body};});
+ assert.equal((await check('<body>'+code+'</body>')).verified,true);assert.equal((await check('<!--'+code+'-->')).verified,false);assert.equal((await check(code,'https://other.com/')).verified,false);assert.equal((await check(code.replace(id,owner))).verified,false);
+});
+test('without a local key the Worker passes connection requests to the server function, and forwards only what is needed',async()=>{
+ const worker=(await import('../worker.js')).default,real=globalThis.fetch;let seen;
+ try{
+  globalThis.fetch=async(url,opts)=>{seen={url:String(url),...opts};return new Response('{"ok":true}',{headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':'https://shop.com','Set-Cookie':'x=1'}});};
+  const r=await worker.fetch(request('external-widget-event?id='+id,'POST',{kind:'entry'},{Origin:'https://shop.com',Cookie:'secret=1'}),{});
+  assert.match(seen.url,/\/functions\/v1\/external-sites\/external-widget-event\?id=/);assert.equal(seen.headers.origin,'https://shop.com');assert.equal(seen.headers.cookie,undefined);
+  assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),'https://shop.com');assert.equal(r.headers.get('set-cookie'),null);
+  globalThis.fetch=async()=>{throw Error('down');};assert.equal((await worker.fetch(request('external-sites','POST',{action:'list'}),{})).status,502);
+ }finally{globalThis.fetch=real;}
+});

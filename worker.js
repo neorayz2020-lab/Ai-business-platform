@@ -8,6 +8,16 @@ import { SITE_MEASUREMENT_SCRIPT, SITE_MEASUREMENT_VERSION } from './site-measur
 const SUPABASE_URL = 'https://cpluijlgsuaamaycwojm.supabase.co';
 const PUBLISHABLE_KEY = 'sb_publishable_dBk-aeHuSykZdSqB8XKwSQ_gU2uJQCO'; // public by design (same as config.js)
 const SITE_CSP = "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; base-uri 'none'; form-action https://cpluijlgsuaamaycwojm.supabase.co/functions/v1/submit-site-lead 'self' https://app.getnovabuild.workers.dev https://wa.me https://api.whatsapp.com; frame-ancestors 'self'; sandbox allow-forms allow-popups allow-popups-to-escape-sandbox";
+// The connection server runs as a Supabase function, where the database key already lives. This Worker holds no such key.
+async function externalProxy(request,url){
+ const headers={apikey:PUBLISHABLE_KEY};for(const name of ['origin','authorization','content-type']){const v=request.headers.get(name);if(v)headers[name]=v;}
+ try{
+  if(Number(request.headers.get('content-length')||0)>1500000)throw Error('Large input');
+  const r=await fetch(SUPABASE_URL+'/functions/v1/external-sites/'+url.pathname.split('/').pop()+url.search,{method:request.method,headers,...(['GET','HEAD','OPTIONS'].includes(request.method)?{}:{body:await request.arrayBuffer()}),redirect:'error',signal:AbortSignal.timeout(25000)});
+  const out={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};for(const name of ['content-type','access-control-allow-origin','access-control-allow-methods','access-control-allow-headers','vary']){const v=r.headers.get(name);if(v)out[name]=v;}
+  return new Response(r.status===204?null:await r.arrayBuffer(),{status:r.status,headers:out});
+ }catch{return new Response(JSON.stringify({error:'שירות החיבור לא זמין כרגע. נסו שוב בעוד דקה.'}),{status:502,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});}
+}
 async function measurementCsp(origin) {
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(SITE_MEASUREMENT_SCRIPT));
  const hash=btoa(String.fromCharCode(...new Uint8Array(digest)));
@@ -330,7 +340,7 @@ export default {
     if (url.pathname === '/api/external-widget.js') { const asset=new URL('/external-widget.js',url);const r=await env.ASSETS.fetch(new Request(asset,{method:'GET'}));return new Response(r.body,{status:r.status,headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'public,max-age=300','X-Content-Type-Options':'nosniff'}}); }
     if(url.pathname==='/api/external-shopify-callback')return shopifyCallback(request,env,{supabaseURL:SUPABASE_URL});
     if(url.pathname==='/api/external-shopify-uninstall')return shopifyUninstall(request,env,{supabaseURL:SUPABASE_URL});
-    if (['/api/external-sites','/api/external-widget-config','/api/external-widget-event'].includes(url.pathname)) return externalRoute(request,env,{supabaseURL:SUPABASE_URL,publishableKey:PUBLISHABLE_KEY});
+    if (['/api/external-sites','/api/external-widget-config','/api/external-widget-event'].includes(url.pathname)) return !env.NOVA_EXTERNAL_SERVICE_ROLE_KEY?externalProxy(request,url):externalRoute(request,env,{supabaseURL:SUPABASE_URL,publishableKey:PUBLISHABLE_KEY});
     if (url.pathname === '/api/team-task') return businessTeam(request,env);
     // Public store pages: /shop/<store> (catalog), /shop/<store>/p/<product-id> (product page), /shop/<store>/sitemap.xml.
     const shopMap = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])\/sitemap\.xml$/);

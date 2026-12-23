@@ -2,13 +2,30 @@
  const script=document.currentScript;if(!script)return;
  const base=new URL(script.src),id=base.searchParams.get('id');
  if(!/^[a-f0-9-]{36}$/.test(id)||document.querySelector('[data-nova-widget]'))return;
+ // Remembers the visitor's answer and a random visit number for this tab only, so moving between pages is one visit and one question.
+ const memory={get(){try{return sessionStorage.getItem('nova-visit-'+id)||'';}catch{return '';}},set(v){try{sessionStorage.setItem('nova-visit-'+id,v);}catch{}},hadCart(){try{return sessionStorage.getItem('nova-cart-'+id)==='1';}catch{return false;}},markCart(v){try{sessionStorage.setItem('nova-cart-'+id,v?'1':'');}catch{}}};
+ // Reads the shopper's own cart from the shop's public cart address. Product facts only.
+ const shopCart=async()=>{
+  const read=async url=>{const r=await fetch(url,{credentials:'same-origin',headers:{Accept:'application/json'},signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error('No cart');return r.json();};
+  const whole=v=>Math.max(0,Math.round(Number(v)||0));
+  if(window.Shopify){
+   const c=await read((window.Shopify.routes?.root||'/')+'cart.js');
+   return {items:(c.items||[]).slice(0,30).map(i=>({name:String(i.product_title||i.title||''),variant:i.variant_title&&i.variant_title!=='Default Title'?String(i.variant_title):'',qty:whole(i.quantity),price:whole(i.final_price??i.price)})),totalMinor:whole(c.total_price),currency:String(c.currency||'')};
+  }
+  if(document.body.matches('[class*="woocommerce"]')||window.wc_add_to_cart_params||window.wc_cart_fragments_params||document.querySelector('[class*="wc-block"],[id^="woocommerce-"],[id^="wc-"]')){
+   const root=document.querySelector('link[rel="https://api.w.org/"]')?.href,base=root&&new URL(root).origin===location.origin?root:location.origin+'/wp-json/';
+   const c=await read(base+'wc/store/v1/cart'),unit=c.totals?.currency_minor_unit??2,cents=v=>whole((Number(v)||0)*10**(2-unit));
+   return {items:(c.items||[]).slice(0,30).map(i=>({name:new DOMParser().parseFromString(String(i.name||''),'text/html').body.textContent,variant:(i.variation||[]).map(v=>v.value).join(', '),qty:whole(i.quantity),price:cents(i.prices?.price)})),totalMinor:cents(c.totals?.total_price),currency:String(c.totals?.currency_code||'')};
+  }
+  return null;
+ };
  const api=(route)=>base.origin+'/api/external-widget-'+route+'?id='+encodeURIComponent(id);
  const post=async payload=>{const r=await fetch(api('event'),{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true,signal:AbortSignal.timeout(7000)});if(!r.ok)throw Error('לא נשלח');};
  const start=async()=>{
  try{
  const r=await fetch(api('config'),{credentials:'omit',signal:AbortSignal.timeout(5000)});if(!r.ok)return;
  const cfg=await r.json();const host=document.createElement('div');host.dataset.novaWidget='';const root=host.attachShadow({mode:'closed'});
- const style=document.createElement('style');style.textContent=':host{all:initial;position:fixed;bottom:16px;left:16px;z-index:100000;width:min(290px,calc(100vw - 32px));font:14px system-ui;color:#17232b;direction:rtl} section{background:#fff;color:#17232b;box-shadow:0 3px 20px #0003;border-radius:12px;padding:10px;max-height:75vh;overflow:auto} button,a,input,textarea{font:inherit;box-sizing:border-box} button,a{display:inline-block;margin:3px;padding:8px;border:0;border-radius:6px;background:#17232b;color:#fff;cursor:pointer;text-decoration:none} input:not([type=checkbox]),textarea{display:block;width:100%;margin:6px 0;padding:6px;border:1px solid #666;border-radius:4px} label{display:block;margin:6px 0} p{margin:6px 0;overflow-wrap:anywhere}';root.append(style);
+ const style=document.createElement('style');style.textContent=':host{all:initial;position:fixed;bottom:16px;left:16px;z-index:100000;width:min(290px,calc(100vw - 32px));font:14px system-ui;color:#17232b;direction:rtl} section{background:#fff;color:#17232b;box-shadow:0 3px 20px #0003;border-radius:12px;padding:10px;max-height:75vh;overflow:auto} button,a,input,textarea{font:inherit;box-sizing:border-box} button,a{display:inline-block;margin:3px;padding:8px;border:0;border-radius:6px;background:#17232b;color:#fff;cursor:pointer;text-decoration:none} input:not([type=checkbox]),textarea{display:block;width:100%;margin:6px 0;padding:6px;border:1px solid #666;border-radius:4px} label{display:block;margin:6px 0} p{margin:6px 0;overflow-wrap:anywhere} section:empty{display:none}';root.append(style);
  const panel=document.createElement('section');root.append(panel);const add=(tag,text,parent=panel)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;};
  const link=(text,url,parent=panel)=>{const e=add('a',text,parent);e.href=url;e.target='_blank';e.rel='noopener noreferrer';return e;};
  if(cfg.banner)add('p',cfg.banner);
@@ -23,18 +40,31 @@
   const send=add('button','שלח פנייה',form);send.type='submit';send.dataset.novaAction='lead-submit';const status=add('p','',form);status.setAttribute('role','status');
   form.addEventListener('submit',async e=>{e.preventDefault();if(!consent.checked)return;send.disabled=true;try{await post({kind:'lead',consent:true,name:name.value,contact:contact.value});status.textContent='הפנייה נשלחה';form.reset();}catch{status.textContent='לא הצלחנו לשלוח. אפשר לנסות שוב.';}finally{send.disabled=false;}});
  }
- if(cfg.analytics&&privacy){const box=add('div','');add('p','לאפשר מדידת כניסה אנונימית? אין עוגיות או מזהה מבקר.',box);link('מדיניות הפרטיות',privacy,box);const yes=add('button','אפשר',box),no=add('button','לא עכשיו',box);yes.type=no.type='button';yes.dataset.novaAction='analytics-accept';no.dataset.novaAction='analytics-decline';let sent=false,session='',heartbeat=null,enabled=false;
- yes.onclick=async()=>{if(sent)return;sent=true;session=crypto.randomUUID();try{
-  await post({kind:'entry',session,consent:true});enabled=true;box.replaceChildren();const stop=add('button','בטל הסכמת מדידה',box);stop.type='button';stop.dataset.novaAction='analytics-revoke';
+ if(cfg.analytics&&privacy&&memory.get()!=='no'){const box=add('div','');add('p',cfg.commerce?'לאפשר לחנות למדוד את הביקור ואת המוצרים שבסל? בלי שם ובלי פרטי קשר. מזהה זמני נשמר עד סגירת הלשונית.':'לאפשר מדידת כניסה אנונימית? בלי עוגיות. מזהה זמני נשמר עד סגירת הלשונית.',box);link('מדיניות הפרטיות',privacy,box);const yes=add('button','אפשר',box),no=add('button','לא עכשיו',box);yes.type=no.type='button';yes.dataset.novaAction='analytics-accept';no.dataset.novaAction='analytics-decline';let sent=false,session='',heartbeat=null,enabled=false;
+ yes.onclick=async()=>{if(sent)return;sent=true;const known=/^[a-f0-9-]{36}$/.test(memory.get());session=known?memory.get():crypto.randomUUID();try{
+  await post({kind:'entry',session,consent:true});if(known)post({kind:'heartbeat',session,consent:true}).catch(()=>{});memory.set(session);enabled=true;box.replaceChildren();const stop=add('button','בטל הסכמת מדידה',box);stop.type='button';stop.dataset.novaAction='analytics-revoke';
   const event=(kind,extra={})=>enabled?post({kind,session,consent:true,...extra}).catch(()=>{}):Promise.resolve();
   heartbeat=setInterval(()=>{if(!document.hidden)event('heartbeat');},30000);
   const visibility=()=>event(document.hidden?'exit':'heartbeat'),leave=()=>event('exit');
   document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',leave);
   const cart=e=>{const d=e.detail||{};if(cfg.commerce&&['product_view','add','remove','cart_summary','checkout','whatsapp_click'].includes(d.kind)){event(d.kind,{product:d.product,quantity:d.quantity,amountMinor:d.amountMinor,currency:d.currency});}};
   window.addEventListener('novablink:commerce',cart);
+  let last='',timer=null,tries=0;
+  const readCart=async()=>{
+   if(!enabled||!cfg.commerce||tries>2)return;
+   try{const c=await shopCart();if(!c){tries=3;return;}tries=0;const now=JSON.stringify(c);if(!enabled||now===last||(!last&&!c.items.length&&!memory.hadCart()))return;await post({kind:'cart',session,consent:true,...c});last=now;memory.markCart(c.items.length>0);}catch{tries++;}
+  };
+  // Shops update the cart in the background after a click, so look again shortly after one.
+  const clicked=e=>{
+   const link=e.target?.closest?.('a[href],button,input[type=submit]');if(!link||!cfg.commerce)return;
+   if(link.matches('[name="checkout"],.checkout-button,.wc-block-cart__submit-button')||/\/checkout(s)?(\/|$|\?)/.test(link.getAttribute('href')||''))event('checkout');
+   clearTimeout(timer);timer=setTimeout(readCart,1500);
+  };
+  if(cfg.commerce){document.addEventListener('click',clicked,true);readCart();}
+  const cartLoop=setInterval(()=>{if(!document.hidden)readCart();},20000);
   const clickedWA=()=>{if(cfg.commerce)event('whatsapp_click');};wa?.addEventListener('click',clickedWA);
-  stop.onclick=()=>{event('exit');enabled=false;clearInterval(heartbeat);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',leave);window.removeEventListener('novablink:commerce',cart);wa?.removeEventListener('click',clickedWA);box.remove();};
- }catch{sent=false;}};no.onclick=()=>box.remove();}
+  stop.onclick=()=>{event('exit');enabled=false;memory.set('no');clearInterval(heartbeat);clearInterval(cartLoop);clearTimeout(timer);document.removeEventListener('click',clicked,true);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',leave);window.removeEventListener('novablink:commerce',cart);wa?.removeEventListener('click',clickedWA);box.remove();};
+ }catch{sent=false;}};no.onclick=()=>{memory.set('no');box.remove();};if(memory.get())yes.onclick();}
  if(!panel.children.length)return;
  document.body.append(host);
  }catch{/* External website stays functional when the service fails. */}

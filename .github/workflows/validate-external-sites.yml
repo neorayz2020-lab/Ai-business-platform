@@ -30,7 +30,10 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261223110000_external_sites.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261223113000_external_wordpress.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261223114500_external_shopify.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261223132400_site_measurement.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261224120000_external_store_carts.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/sql/external-site-rls.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/sql/external-store-carts.sql
 
       - uses: actions/setup-python@v5
         with:

@@ -127,6 +127,7 @@
     event.preventDefault(); event.stopPropagation();
     const value = text.value.trim();
     if (value.length < 3) { say(en() ? 'Describe what you want to create.' : 'כתוב כמה מילים על מה שאתה צריך.', 'error'); return; }
+    if (window.NovaExternalStoreOpen && (/(?:חבר|לחבר|חיבור|connect).{0,40}(?:חנות|store|shop)/i.test(value) || /(?:יש לי|קיימת|existing).{0,20}(?:חנות|store)|(?:חנות|store).{0,20}(?:קיימת|existing)/i.test(value) && !BUILD.test(value))) { window.NovaExternalStoreOpen(); return; }
     if (window.NovaExternalOpen && /(?:חבר|לחבר|קיימת|קיים|שינוי|שנה|תחליף|ערוך|connect|existing|change|edit).{0,70}(?:אתר|חנות|website|store|כותרת|title)|(?:אתר|חנות|website|store).{0,40}(?:קיים|קיימת|existing)/i.test(value)) {
       window.NovaExternalOpen('אפשר לסרוק או לחבר אתר קיים. WordPress ו-Shopify: עריכת תוכן זמינה רק לאחר חיבור רשמי ובסביבת בדיקה, עם הצגת לפני/אחרי ואישור שלך. לא בוצע שינוי.');
       return;
