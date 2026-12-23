@@ -240,7 +240,7 @@
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    const profile=window.NovaBuildAuth?.getBusinessProfileCached?.();
+    const profile=window.NovaBuildAuth?.getGenerationProfileCached?.();
     const businessName = value('creativeBusiness') || profile?.business_name || '';
     const description = value('creativeDescription') || [profile?.description,profile?.services].filter(Boolean).join(' · ');
     if (!businessName || !description) { setStatus('מלא את שם העסק ותיאור קצר לפני היצירה.'); return; }

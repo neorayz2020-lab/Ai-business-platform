@@ -93,7 +93,7 @@
   async function generateStoreCatalog(ctx, existing = []) {
     const c=auth()?.getClient?.(), session=c?await c.auth.getSession():null, token=session?.data?.session?.access_token||'';
     if(!token)throw new Error('צריך להתחבר כדי לבנות חנות.');
-    const profile=ctx.noBusiness?null:await auth()?.getBusinessProfile?.().catch(()=>null);
+    const profile=ctx.noBusiness?null:await auth()?.getGenerationProfile?.().catch(()=>null);
     const response=await fetch('/api/store-catalog',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({ ...ctx,wanted:Math.min(10,ctx.wanted),existing,businessContext:profile&&!profile.onboarding_skipped?JSON.stringify(profile):''})});
     const body=await response.json().catch(()=>({}));
     if(!response.ok||!Array.isArray(body.store?.products))throw new Error(body.error||'מנוע החנויות לא זמין.');
@@ -111,8 +111,8 @@
 
   $('storeAiForm').addEventListener('submit', async event => {
     event.preventDefault();
-    const noBusiness=$('storeAiNoBusiness')?.checked===true;
-    const profile=noBusiness?null:await auth()?.getBusinessProfile?.().catch(()=>null);
+    const noBusiness=$('storeAiNoBusiness')?.checked===true||auth()?.isIndependentBuild?.()===true;
+    const profile=noBusiness?null:await auth()?.getGenerationProfile?.().catch(()=>null);
     const p=profile&&!profile.onboarding_skipped?profile:{};
     const brief = $('storeAiBrief').value.trim() || [p.industry,p.description,p.services].filter(Boolean).join(' · ');
     const name = $('storeAiName').value.trim() || p.business_name || '';

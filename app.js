@@ -89,12 +89,7 @@ function fillBusinessProfile(profile) {
     const field = document.getElementById(id);
     if (field && profile[key] !== undefined && document.activeElement !== field) field.value = profile[key] || '';
   });
-  if (profile.business_name) ['growthBusiness','leadBusiness','marketingBusiness'].forEach(id => {
-    const field = document.getElementById(id);
-    if (field && !field.value.trim()) field.value = profile.business_name;
-  });
-  const phone = document.getElementById('leadPhone');
-  if (phone && profile.whatsapp_phone && !phone.value.trim()) phone.value = profile.whatsapp_phone;
+
 
 }
 // Contact settings live in the owner's database/project; never inherit a different account's local browser data.
@@ -455,8 +450,8 @@ liveEditIds.forEach(id => {
 $('#makeAIWebsite').addEventListener('click', async () => {
   const status = $('#aiWebsiteStatus');
   const button = $('#makeAIWebsite');
-  const noBusiness=$('#siteNoBusiness')?.checked===true;
-  const profile=!noBusiness ? await window.NovaBuildAuth?.getBusinessProfile?.().catch(()=>null) : null;
+  const noBusiness=$('#siteNoBusiness')?.checked===true||window.NovaBuildAuth?.isIndependentBuild?.()===true;
+  const profile=!noBusiness ? await window.NovaBuildAuth?.getGenerationProfile?.().catch(()=>null) : null;
   if(profile&&!profile.onboarding_skipped){
     const fill=(id,v)=>{const e=$('#'+id);if(e&&!e.value.trim()&&v){e.value=v;autofilledProfileFields.set(id,v);}};
     fill('siteName',profile.business_name);fill('siteBrief',[profile.industry,profile.description,profile.services,profile.target_audience,profile.service_area].filter(Boolean).join(' · '));fill('siteContact',profile.whatsapp_phone||profile.public_phone);fill('siteWhatsapp',profile.whatsapp_phone);fill('siteInstagram',profile.instagram_url);
@@ -801,7 +796,7 @@ function showAgentResult(id, heading, result) {
 }
 $('#makeMarketing').addEventListener('click', async () => {
   const button = $('#makeMarketing');
-  const profile = await window.NovaBuildAuth?.getBusinessProfile?.().catch(() => null);
+  const profile = await window.NovaBuildAuth?.getGenerationProfile?.().catch(() => null);
   const business = $('#marketingBusiness').value.trim() || profile?.business_name || '';
   const audience = $('#marketingAudience').value.trim() || profile?.target_audience || '';
   const offer = $('#marketingOffer').value.trim() || profile?.services || profile?.description || '';
@@ -916,7 +911,7 @@ $('#planAds').addEventListener('click', async () => {
     renderOutput('adsOutput', 'בחר לפחות ערוץ פרסום אחד', 'סמן את הפלטפורמות שתרצה שמנהל השיווק ישקול בתוכנית.');
     return;
   }
-  const profile = await window.NovaBuildAuth?.getBusinessProfile?.().catch(() => null);
+  const profile = await window.NovaBuildAuth?.getGenerationProfile?.().catch(() => null);
   const business = profile?.business_name || 'העסק שלי';
   const offer = profile?.services || profile?.description || 'הצע תוכנית ראשונית ובקש פרטים שחסרים לפני המלצה על תקציב.';
   button.disabled = true;

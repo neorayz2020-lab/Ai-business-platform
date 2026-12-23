@@ -107,6 +107,7 @@
                   <button type="button" class="sx-chip" data-text="איפה כדאי לי לפרסם את העסק שלי?" data-text-en="Where should I advertise my business?">איפה לפרסם</button>
                 </div>
                 <button class="primary" type="submit">שלח ✦</button>
+                <label><input id="quickNoBusiness" type="checkbox"> ללא עסק · אל תשתמשו בפרופיל השמור עד שאבטל</label>
                 <p class="simple-msg" id="ssMsg" role="status" aria-live="polite"></p>
               </form>
 <div class="nb-goals" role="group" aria-label="בחירת מטרה" id="nbGoalChoices">
@@ -310,8 +311,8 @@
                 <button type="button" class="creative-mode" data-creative-mode="logo" aria-pressed="false">לוגו לעסק</button>
               </div>
               <input type="hidden" id="creativeMode" value="post">
-              <label for="creativeBusiness">שם העסק או המותג</label><input id="creativeBusiness" maxlength="90" required placeholder="לדוגמה: Nova Studio">
-              <label for="creativeDescription">מה העסק עושה?</label><textarea id="creativeDescription" rows="3" maxlength="900" required placeholder="תאר את העסק, השירות או המוצר. אל תכלול מידע סודי."></textarea>
+              <label for="creativeBusiness">שם העסק או המותג</label><input id="creativeBusiness" maxlength="90" placeholder="לדוגמה: Nova Studio">
+              <label for="creativeDescription">מה העסק עושה?</label><textarea id="creativeDescription" rows="3" maxlength="900" placeholder="תאר את העסק, השירות או המוצר. אל תכלול מידע סודי."></textarea>
               <div id="creativePostFields">
                 <label for="creativeHeadline">כותרת שיופיע על העיצוב</label><input id="creativeHeadline" maxlength="90" placeholder="הופכים את הרעיון למציאות">
                 <label for="creativeSubline">שורת הסבר (לא חובה)</label><input id="creativeSubline" maxlength="120" placeholder="שירות מקצועי בהתאמה אישית">
