@@ -33,7 +33,7 @@
   const GOALS = [['leads', 'פניות ולידים', 'Leads and inquiries'], ['messages', 'הודעות בוואטסאפ', 'WhatsApp messages'], ['sales', 'מכירות', 'Sales'], ['awareness', 'חשיפה למותג', 'Brand awareness'], ['traffic', 'כניסות לאתר', 'Website visits']];
   const STATUS = { draft: ['טיוטה', 'Draft'], approved: ['מאושר', 'Approved'], launched: ['באוויר', 'Live'], paused: ['מושהה', 'Paused'], done: ['הסתיים', 'Ended'] };
 
-  const state = { busy: false, error: '', result: null, saved: [], metrics: [], picked: new Set(['Facebook', 'Instagram', 'Google Search', 'TikTok']), images: {}, openResults: null };
+  const state = { busy: false, error: '', result: null, saved: [], metrics: [], picked: new Set(['Facebook', 'Instagram', 'Google Search', 'TikTok']), images: {}, openResults: null, businessName: '' };
   const money = n => '₪' + Math.round(Number(n) || 0).toLocaleString('he-IL');
 
   function el(tag, props, ...kids) {
@@ -103,7 +103,7 @@
       const { data, error } = await client().functions.invoke('business-agent', { body: Object.assign({ mode: 'campaign', networks: [...state.picked], businessProfile: profile ? JSON.stringify(profile) : '' }, form) });
       if (error) { let msg = error.message; try { const b = await error.context.json(); msg = b.error || msg; } catch (_) {} throw new Error(msg); }
       if (!data?.campaigns?.length) throw new Error(data?.error || t('לא התקבלו קמפיינים. נסה שוב.', 'No campaigns came back. Try again.'));
-      state.result = data;
+      state.result = data; state.businessName = form.business || profile?.business_name || '';
       await saveDrafts(data, form);
       await loadSaved();
     } catch (error) {
@@ -160,7 +160,8 @@
         cp.ages ? el('span', { text: '🎂 ' + cp.ages }) : null,
         cp.format ? el('span', { text: '🎬 ' + cp.format }) : null),
       (cp.interests?.length ? el('div', { class: 'pr-tags' }, cp.interests.map(x => el('span', { text: x }))) : null),
-      window.NovaBuildCampaignPosts?.mount(cp, lang()==='en'?cp.network:n.he),
+      window.NovaBuildCampaignPosts?.mount(cp, lang()==='en'?cp.network:n.he, {lang:lang(),businessName:state.businessName || auth()?.getGenerationProfileCached?.()?.business_name || ''}),
+      el('details', { class: 'pr-steps' }, el('summary', { text: t('טקסט ותמונה מקוריים (אפשרויות נוספות)', 'Original copy and image (more options)') }),
       copyRow(t('כותרת', 'Headline'), cp.headline),
       copyRow(t('טקסט המודעה', 'Ad text'), cp.primaryText),
       copyRow(t('תיאור', 'Description'), cp.description),
@@ -169,7 +170,7 @@
       el('div', { class: 'pr-image' },
         img ? el('img', { src: img, alt: t('תמונה למודעה', 'Ad image') }) : null,
         img ? el('a', { class: 'secondary', href: img, download: 'ad-' + cp.network.replace(/\W+/g, '-').toLowerCase() + '.jpg', text: t('הורדת התמונה', 'Download image') })
-            : el('button', { class: 'secondary', type: 'button', text: t('🎨 צור תמונה למודעה', '🎨 Create the ad image'), onclick: e => makeImage(cp, e.currentTarget) })),
+            : el('button', { class: 'secondary', type: 'button', text: t('🎨 צור תמונה למודעה', '🎨 Create the ad image'), onclick: e => makeImage(cp, e.currentTarget) }))),
       cp.setupSteps?.length ? el('details', { class: 'pr-steps' }, el('summary', { text: t('איך מקימים את זה ב-', 'How to set it up in ') + cp.network + t(' (צעד אחר צעד)', ' (step by step)') }),
         el('ol', {}, cp.setupSteps.map(s => el('li', { text: s })))) : null,
       cp.kpi ? el('p', { class: 'pr-kpi', text: '🎯 ' + cp.kpi }) : null,
@@ -249,7 +250,7 @@
           r.tips?.length ? el('ul', { class: 'pr-tips' }, r.tips.map(x => el('li', { text: x }))) : null),
         el('div', { class: 'pr-split' }, donut(r.campaigns),
           el('ul', {}, r.campaigns.map(cp => el('li', {}, el('i', { style: 'background:' + ((NET[cp.network] || {}).color || '#d4af6a') }), (lang() === 'en' ? cp.network : (NET[cp.network] || {}).he || cp.network) + ' · ' + money(cp.budgetMonthly)))))),
-      el('h3', { class: 'pr-sub', text: t('4. הקמפיינים — מוכנים להעתקה לכל רשת', '4. The campaigns — ready to copy into each network') }),
+      el('h3', { class: 'pr-sub', text: t('4. פוסטים לעריכה, להורדה ולשיתוף', '4. Posts to edit, download and share') }),
       r.campaigns.map(campaignCard)) : null;
 
     const conn = document.getElementById('promoteConnectionsBody'); // grab it before the old content is replaced

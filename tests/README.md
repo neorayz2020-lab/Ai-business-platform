@@ -15,3 +15,7 @@
 ## Product photo compatibility
 - `node --test tests/product-photo-compatibility.test.mjs` uses mocked browser decoding/storage to verify original preservation, conversion bounds, HEIC fallback, mixed batches and user isolation.
 - `python3 tests/ui/site-and-product-photos-ui.py` needs a local Chromium executable; it checks the real form and actual PNG decoding at 390px and 1440px with mocked storage. Neither test replaces an authenticated iPhone Safari upload followed by a new anonymous storefront visit.
+
+## Campaign composer
+
+- `python3 tests/ui/campaign-posts-ui.py` exercises real canvas PNG export, editable drafts, owner photograph replacement, format selection, sharing fallback and English controls at 390px/1440px, entirely offline with a local fixture. Native iOS sharing and AI image generation require separate live tests.
