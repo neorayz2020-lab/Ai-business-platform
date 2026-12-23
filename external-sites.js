@@ -17,7 +17,7 @@
   report.replaceChildren();text('h3',a.name||'אתר ציבורי',report);text('p','פלטפורמה מזוהה: '+a.platform+(a.elementor?' · זוהה בונה עמודים, אין עריכה ישירה':'')+'. זיהוי משוער לפי קוד האתר.',report);
   const list=text('ul','',report);
   for(const v of ['SEO: '+(a.hasTitle?'כותרת קיימת':'חסרה כותרת')+' · '+(a.hasDescription?'תיאור קיים':'חסר תיאור חיפוש'),'נייד: '+(a.hasViewport?'הוגדרה תגית viewport':'לא נמצאה תגית viewport')+'; תצוגה בפועל לא נבדקה','קישורים: '+a.checkedLinks+' קישורים פנימיים נבדקו ב-HEAD, '+a.brokenLinks.length+' שגיאות 404/410, '+a.unknownLinks+' לא הוכרעו','טעינת HTML ובדיקת קישורים: '+a.htmlFetchMs+' מילישניות (לא ציון מהירות או Core Web Vitals)','פניות: '+(a.hasCTA?'נמצאו טופס או קישור תקשורת':'לא זוהה טופס או קישור תקשורת')])text('li',v,list);
-  text('p','הסריקה לא שינתה את האתר. אין אפשרות לערוך WordPress / Shopify / Wix עדיין. אפשר להוסיף רכיבים אם האתר מאפשר קוד.',report);
+  text('p','הסריקה לא שינתה את האתר. חיבור WordPress זמין רק בסביבת בדיקה מאובטחת. Shopify / Wix: עריכה ישירה עדיין אינה זמינה. אפשר להוסיף רכיבים אם האתר מאפשר קוד.',report);
   const entries={business_name:a.name||'',description:a.description||'',services:a.services||'',public_phone:a.phone||'',website_url:a.url||''};
   const form=text('div','',report),fields={};for(const [key,label] of Object.entries({business_name:'שם העסק',description:'תיאור',services:'שירותים',public_phone:'טלפון',website_url:'כתובת'})){
    text('label',label,form);const input=document.createElement('input');input.value=entries[key];input.maxLength=key==='description'||key==='services'?1000:500;input.setAttribute('aria-label',label);form.append(input);fields[key]=input;
@@ -34,7 +34,7 @@
  }
  function renderSite(s){
   controls.replaceChildren();if(!s)return;
-  text('h3',s.origin,controls);text('p',s.verified_at?'קוד אימות נמצא בבדיקה האחרונה':'לא מאומת · אין שליטה',controls);
+  text('h3',s.origin,controls);if(s.platform==='WordPress')window.NovaWordPressPanel?.(s,call,controls);text('p',s.verified_at?'קוד אימות נמצא בבדיקה האחרונה':'לא מאומת · אין שליטה',controls);
   const code='<script async src="'+location.origin+'/api/external-widget.js?id='+s.id+'"><'+'/script>';
   const field=text('textarea',code,controls);field.readOnly=true;field.rows=3;field.setAttribute('aria-label','קוד התקנה');
   button('העתק קוד',async()=>{await navigator.clipboard.writeText(code);set('הקוד הועתק');},controls);

@@ -24,3 +24,11 @@ do $$ begin
  if (select count(*) from public.external_sites)<>1 or (select count(*) from public.external_shop_events)<>0 or (select count(*) from public.external_shop_sessions)<>0 or (select count(*) from public.external_site_revisions)<>0 or (select count(*) from public.leads)<>0 then raise exception 'tenant leak';end if;
 end $$;
 reset role;
+insert into public.external_wordpress_credentials(site_id,owner_id,cipher,identity) values('11111111-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','test-cipher','{}');
+set role authenticated;
+select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000001',false);
+do $$ begin
+ begin perform cipher from public.external_wordpress_credentials;raise exception 'credential read allowed';exception when insufficient_privilege then null;end;
+ begin perform review from public.external_wordpress_reviews;raise exception 'review read allowed';exception when insufficient_privilege then null;end;
+end $$;
+reset role;

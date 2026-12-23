@@ -41,20 +41,31 @@ export async function safeFetch(value,{resolve=lookup,requester,deadline=Date.no
   }
   throw Error('Too many redirects');
 }
-function requestPinned(u,ip,{deadline,limit,method}) {
+function requestPinned(u,ip,{deadline,limit,method,authorization,body,contentType,acceptJSON=false}) {
  return new Promise((resolve,reject)=>{
   // Use a literal, vetted destination socket IP, original Host and TLS SNI/certificate.
   // No default DNS lookup, proxy, cookies, auth, or pooled sockets.
   const protocol=u.protocol==='https:'?https:http;
   const req=protocol.request({hostname:ip,port:u.protocol==='https:'?443:80,path:u.pathname+u.search,method,
-   servername:u.hostname,agent:false,headers:{Host:u.host,'User-Agent':'NovaBlinkSiteAudit/1.0','Accept':'text/html,application/xhtml+xml','Accept-Encoding':'identity'}},res=>{
+   servername:u.hostname,agent:false,headers:{Host:u.host,'User-Agent':'NovaBlinkSiteAudit/1.0','Accept':acceptJSON?'application/json':'text/html,application/xhtml+xml','Accept-Encoding':'identity',...(authorization?{Authorization:authorization}:{}),...(body?{'Content-Type':contentType,'Content-Length':body.length}:{})}},res=>{
    const status=res.statusCode,headers=res.headers;
    if([301,302,303,307,308].includes(status)||method==='HEAD'){resolve({status,headers,body:''});res.destroy();return;}
-   const type=String(headers['content-type']||'');if(!/^(text\/html|application\/xhtml\+xml)(?:;|$)/i.test(type)||Number(headers['content-length'])>limit||headers['content-encoding']&&headers['content-encoding']!=='identity'){res.destroy();reject(Error('Unsupported or oversized response'));return;}
+   const type=String(headers['content-type']||'');if(!(acceptJSON?/^application\/(?:json|problem\+json)(?:;|$)/i:/^(text\/html|application\/xhtml\+xml)(?:;|$)/i).test(type)||Number(headers['content-length'])>limit||headers['content-encoding']&&headers['content-encoding']!=='identity'){res.destroy();reject(Error('Unsupported or oversized response'));return;}
    let n=0,chunks=[];res.on('data',buf=>{n+=buf.length;if(n>limit){res.destroy();reject(Error('Response too large'));}else chunks.push(buf);});
    res.on('end',()=>resolve({status,headers,body:Buffer.concat(chunks).toString('utf8')}));
    res.on('error',reject);
   });
-  const timer=setTimeout(()=>req.destroy(Error('Scan timed out')),Math.max(1,deadline-Date.now()));req.on('close',()=>clearTimeout(timer));req.on('error',reject);req.end();
+  const timer=setTimeout(()=>req.destroy(Error('Scan timed out')),Math.max(1,deadline-Date.now()));req.on('close',()=>clearTimeout(timer));req.on('error',reject);req.end(body);
  });
+}
+
+/** Authenticated transport is single-hop and HTTPS only. Caller constructs fixed provider paths.
+ * No redirect (including same-origin) may carry authorization. */
+export async function pinnedJSON(value,{resolve=lookup,requester,deadline=Date.now()+12000,limit=1024*1024,method='GET',authorization,body,contentType='application/json'}={}) {
+ const u=validatedURL(value);if(u.protocol!=='https:'||!authorization||!['GET','POST','DELETE'].includes(method))throw Error('Authenticated HTTPS required');
+ const ip=await Promise.race([resolvePinned(u,resolve),new Promise((_,reject)=>{const t=setTimeout(()=>reject(Error('DNS timed out')),Math.max(1,deadline-Date.now()));t.unref();})]);
+ const r=await (requester||requestPinned)(u,ip,{deadline,limit,method,authorization,body,contentType,acceptJSON:true});
+ if(r.status>=300&&r.status<400)throw Error('Authenticated redirects denied');
+ if(r.status<200||r.status>=300)throw Error('WordPress API request refused');
+ return JSON.parse(r.body);
 }

@@ -1,3 +1,4 @@
+import {wordpressRoute} from './external-wordpress-worker.js';
 const PUBLIC_FIELDS='id,url,origin,platform,verified_at,settings,created_at';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(v);
 const reply=(obj,status=200,extra={})=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...extra}});
@@ -10,7 +11,7 @@ export function widgetSettings(input){
 }
 function privacyURL(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href.slice(0,500):'';}catch{return '';}}
 function publicURL(value){const u=new URL(value);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!u.hostname.includes('.')||u.href.length>2000)throw Error('Invalid URL');u.hash='';return u.href;}
-async function body(request){const len=Number(request.headers.get('content-length')||0);if(len>8192)throw Error('Large input');const reader=request.body?.getReader();if(!reader)throw Error('Missing input');let n=0;const decoder=new TextDecoder();let text='';for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>8192){await reader.cancel();throw Error('Large input');}text+=decoder.decode(value,{stream:true});}return JSON.parse(text+decoder.decode());}
+async function body(request,max=8192){const len=Number(request.headers.get('content-length')||0);if(len>max)throw Error('Large input');const reader=request.body?.getReader();if(!reader)throw Error('Missing input');let n=0;const decoder=new TextDecoder();let text='';for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max){await reader.cancel();throw Error('Large input');}text+=decoder.decode(value,{stream:true});}return JSON.parse(text+decoder.decode());}
 export async function externalRoute(request,env,{supabaseURL,publishableKey,fetcher=fetch}){
  const u=new URL(request.url),action=u.pathname.split('/').pop();
  const external=action==='external-widget-config'||action==='external-widget-event';
@@ -24,7 +25,7 @@ export async function externalRoute(request,env,{supabaseURL,publishableKey,fetc
  };
  const scan=async(path,data)=>{
   if(!scanner||!scanSecret||!/^https:\/\/[^/]+(?:\/)?$/.test(scanner))throw Error('Scanner unavailable');
-  const r=await fetcher(scanner.replace(/\/$/,'')+path,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+scanSecret,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(16000)});
+  const r=await fetcher(scanner.replace(/\/$/,'')+path,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+scanSecret,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(path==='/wordpress'?45000:16000)});
   if(!r.ok)throw Error('Scan blocked or failed');return r.json();
  };
  try{
@@ -58,7 +59,7 @@ export async function externalRoute(request,env,{supabaseURL,publishableKey,fetc
  if(!auth.startsWith('Bearer '))return err('יש להתחבר לחשבון',401);
  const who=await fetcher(supabaseURL+'/auth/v1/user',{headers:{apikey:publishableKey,Authorization:auth},signal:AbortSignal.timeout(8000)});
  if(!who.ok)return err('יש להתחבר לחשבון',401);const user=await who.json();if(!uuid(user.id))return err('יש להתחבר לחשבון',401);
- const b=await body(request);
+ const b=await body(request,1500000);
  if(b.action==='scan'){
   if(!scanner||!scanSecret)return err('שרת הסריקה המאובטח עדיין לא מחובר.',503);
   const quota=await fetcher(supabaseURL+'/rest/v1/rpc/consume_ai_quota',{method:'POST',headers:{apikey:publishableKey,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify({p_kind:'text',p_cost:1}),signal:AbortSignal.timeout(5000)});if(!quota.ok||(await quota.json()).allowed!==true)return err('מכסת הבקשות אינה זמינה או נוצלה.',429);
@@ -76,6 +77,10 @@ export async function externalRoute(request,env,{supabaseURL,publishableKey,fetc
  if(!uuid(b.id))return err('אתר לא נמצא',404);
  const path='external_sites?id=eq.'+b.id+'&'+mine,site=(await db(path+'&select='+PUBLIC_FIELDS))[0];
  if(!site)return err('אתר לא נמצא',404);
+ if(typeof b.action==='string'&&b.action.startsWith('wp_')){
+  const quota=async()=>{const r=await fetcher(supabaseURL+'/rest/v1/rpc/consume_ai_quota',{method:'POST',headers:{apikey:publishableKey,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify({p_kind:'text',p_cost:1}),signal:AbortSignal.timeout(5000)});return r.ok&&(await r.json()).allowed===true;};
+  return await wordpressRoute({b,site,user,env,db,scan,reply,err,quota});
+ }
  if(b.action==='verify'){
   const quota=await fetcher(supabaseURL+'/rest/v1/rpc/consume_ai_quota',{method:'POST',headers:{apikey:publishableKey,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify({p_kind:'text',p_cost:1}),signal:AbortSignal.timeout(5000)});if(!quota.ok||(await quota.json()).allowed!==true)return err('מכסת הבקשות אינה זמינה או נוצלה.',429);
   const check=await scan('/verify',{url:site.url,id:site.id,widgetOrigin:u.origin});

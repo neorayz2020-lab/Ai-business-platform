@@ -28,4 +28,5 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -c 'create role service_role nologin bypassrls;'
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261202_leads_and_ad_metrics.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261223110000_external_sites.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261223113000_external_wordpress.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/sql/external-site-rls.sql
