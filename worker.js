@@ -1,3 +1,4 @@
+import './vector-logos.js';
 // NovaBuild AI Worker: serves published customer sites at /s/<slug>; every other path goes to the static app.
 // Customer HTML is untrusted: it is served with a CSP that forbids scripts and puts it in an opaque origin (sandbox),
 // so it can never read the app's session or call the API as the visitor. Contact forms may POST only to the dedicated lead endpoint.
@@ -163,6 +164,37 @@ async function storeCatalog(request, env) {
   }catch{return json({error:'מנוע החנויות לא החזיר קטלוג תקין. נסו שוב.',code:'CATALOG_INVALID'},502)}
 }
 
+// Team dispatch: each operation has a server-owned contract, with no publication endpoints.
+const TEAM = Object.freeze({
+ website:'website draft',store:'catalogue draft',logo:'vector brand concepts',image:'illustrative image',posts:'three post drafts',ads:'campaign draft',leads:'customer reply draft',seo:'SEO audit from supplied facts',research:'grounded market research',performance:'recommendations based on saved metrics'
+});
+async function businessTeam(request,env){
+ if(request.method!=='POST')return json({error:'Method not allowed'},405);
+ const auth=request.headers.get('authorization')||'';if(!auth.startsWith('Bearer '))return json({error:'AUTH_REQUIRED'},401);
+ let who;try{const r=await fetch(SUPABASE_URL+'/auth/v1/user',{headers:{apikey:PUBLISHABLE_KEY,Authorization:auth}});if(!r.ok)throw Error();who=await r.json()}catch{return json({error:'AUTH_REQUIRED'},401)}
+ const input=await request.json().catch(()=>null),kind=input?.agent,task=String(input?.task||'').trim().slice(0,1500);
+ if(!Object.hasOwn(TEAM,kind)||!task)return json({error:'MISSING_TASK_OR_AGENT'},400);
+ let profile={};if(!input.noBusiness)try{const r=await fetch(SUPABASE_URL+'/rest/v1/business_profiles?select=business_name,industry,description,services,target_audience,service_area,communication_style,preferred_language,logo_url,onboarding_skipped&user_id=eq.'+encodeURIComponent(who.id),{headers:{apikey:PUBLISHABLE_KEY,Authorization:auth}});const rows=await r.json();if(r.ok&&Array.isArray(rows)&&!rows[0]?.onboarding_skipped)profile=rows[0]||{};}catch{}
+ const ctx=JSON.stringify(profile).slice(0,2200), name=String(input.name||profile.business_name||'').slice(0,120), brief=[task,profile.industry,profile.description,profile.services].filter(Boolean).join('\n').slice(0,1500);
+ const wrap=async(r)=>{const data=await r.json().catch(()=>({}));return json(r.ok?{agent:kind,deliverable:TEAM[kind],result:data,externalActionPerformed:false}:data,r.status);};
+ const edge=async(fn,body)=>{try{return await wrap(await fetch(SUPABASE_URL+'/functions/v1/'+fn,{method:'POST',headers:{apikey:PUBLISHABLE_KEY,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(50000)}))}catch{return json({error:'השירות אינו זמין. נסו שוב.',agent:kind},503)}};
+ const local=(body)=>new Request(request.url,{method:'POST',headers:{authorization:auth,'content-type':'application/json'},body:JSON.stringify(body)});
+ if(kind==='website')return edge('generate-website',{businessName:name||'העסק שלי',brief,siteType:'Business website',siteStyle:'ai',businessContext:ctx});
+ if(kind==='store')return wrap(await storeCatalog(local({name,brief,category:profile.industry||'',type:'custom',wanted:input.count||3,businessContext:ctx}),env));
+ if(kind==='logo'){
+  if(!name)return json({error:'חסר שם העסק / המותג'},400);
+  const logo=globalThis.NovaBuildVectorLogos;return json({agent:kind,deliverable:TEAM[kind],result:{concepts:logo.styles.map((style,i)=>({style,svg:logo.logo(name,'black and gold',i)})),generator:'vector'},externalActionPerformed:false});
+ }
+ if(kind==='image')return wrap(await aiImage(local({prompt:'Business-specific illustration. '+brief}),env));
+ if(kind==='ads')return edge('business-agent',{mode:'campaign',business:name,offer:brief,audience:profile.target_audience||'',area:profile.service_area||'',goal:'leads',budget:0,networks:['Facebook','Instagram'],businessProfile:ctx});
+ if(kind==='leads')return edge('business-agent',{mode:'lead',business:name||'העסק',message:task,channel:'WhatsApp',businessProfile:ctx});
+ if(kind==='research')return edge('business-trends',{topic:task,businessProfile:ctx,language:profile.preferred_language==='en'?'en':'he'});
+ let facts='';
+ if(kind==='performance'){try{const r=await fetch(SUPABASE_URL+'/rest/v1/ad_metrics?select=channel,metric_date,spend,clicks,leads,impressions&user_id=eq.'+encodeURIComponent(who.id)+'&order=metric_date.desc&limit=60',{headers:{apikey:PUBLISHABLE_KEY,Authorization:auth}});if(!r.ok)throw Error();const rows=await r.json();if(!Array.isArray(rows)||!rows.length)return json({error:'אין עדיין נתוני ביצועים שמורים. הוסיפו תוצאות אמת לפני ניתוח.',agent:kind},409);facts=JSON.stringify(rows);}catch{return json({error:'לא ניתן לקרוא נתוני ביצועים כרגע',agent:kind},503)}}
+ const rules={posts:'Write 3 different ready-to-review social post drafts, each with headline, caption, CTA, hashtags and an image direction. Do not claim an image was generated.',seo:'Provide concrete SEO recommendations, metadata, headings and checklist scoped strictly to supplied facts. Say that no live crawl occurred; do not invent rankings or traffic.',performance:'Calculate and explain performance only from supplied saved metric rows, with concrete recommendations and limitations. Never invent spend or conversions.'};
+ return wrap(await aiText(local({system:rules[kind]+' Respond in user language. No external action, no invented facts.',messages:[{role:'user',content:JSON.stringify({task,profile,facts})}],max_tokens:2500,temperature:.4}),env));
+}
+
 // ---- Public store pages (SEO is written into the HTML, so search engines and link previews see it without JS) ----
 const STORE_CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; upgrade-insecure-requests";
 const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -262,6 +294,7 @@ export default {
     if (url.pathname === '/api/ai-image') return aiImage(request, env);
     if (url.pathname === '/api/ai-text') return aiText(request, env);
     if (url.pathname === '/api/store-catalog') return storeCatalog(request, env);
+    if (url.pathname === '/api/team-task') return businessTeam(request,env);
     // Public store pages: /shop/<store> (catalog), /shop/<store>/p/<product-id> (product page), /shop/<store>/sitemap.xml.
     const shopMap = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])\/sitemap\.xml$/);
     if (shopMap) return shopSitemap(url, shopMap[1]);

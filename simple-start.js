@@ -126,6 +126,8 @@
     if (value.length < 3) { say(en() ? 'Describe what you want to create.' : 'כתוב כמה מילים על מה שאתה צריך.', 'error'); return; }
     const selected = preset?.options && value.startsWith(preset.text) ? preset.options : null;
     const route = !selected && (assetRequest.test(value) ? 'creative' : campaignRequest.test(value) ? 'adstrategy' : !BUILD.test(value) && ROUTES.find(([re]) => re.test(value))?.[1]);
+    const teamKind=window.NovaBuildTeam?.classify(value);
+    if(teamKind && (route || !BUILD.test(value))) {window.NovaBuildTeam.handle(value,teamKind);return;}
     if (route) { say('', 'info'); go(route); return; }
     if (selected?.type === 'Online store' || /חנות|איקומרס|e-?commerce|\bonline store\b|\bshop\b/i.test(value)) {
       const storeBrief = document.getElementById('storeAiBrief');
