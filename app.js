@@ -131,6 +131,7 @@ function whatsappDigits(value) {
   return digits.replace(/^0(?=5\d{8}$)/, '972').replace(/^0(?=[2-9]\d{7}$)/, '972');
 }
 window.addEventListener('novabuild:business-profile', event => fillBusinessProfile(event.detail?.profile));
+window.addEventListener('novabuild:auth-state',event=>{if(!event.detail?.signedIn){for(const id of Object.values(businessProfileFields))if($('#'+id))$('#'+id).value='';if($('#profileImages'))$('#profileImages').value='';for(const id of ['siteContact','siteWhatsapp','siteInstagram','siteImage','siteImageAbout','siteImageAmbience','siteGallery'])if($('#'+id))$('#'+id).value='';}});
 $('#businessProfileForm')?.addEventListener('submit', async event => {
   event.preventDefault();
   const button = $('#saveBusinessProfile'), status = $('#businessProfileStatus');
@@ -150,6 +151,8 @@ $('#businessProfileForm')?.addEventListener('submit', async event => {
 
 let generatedSiteHtml = '';
 let generatedSiteDesign = null;
+const autofilledProfileFields=new Map();
+$('#siteNoBusiness')?.addEventListener('change', e=>{if(e.target.checked){for(const [id,v] of autofilledProfileFields){const field=$('#'+id);if(field?.value===v)field.value='';}autofilledProfileFields.clear();if(generatedSiteDesign)delete generatedSiteDesign.logoUrl;}});
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, character => ({
@@ -322,7 +325,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
       const ownerImages = { hero: heroImg, about: safe(document.getElementById('siteImageAbout')?.value), ambience: safe(document.getElementById('siteImageAmbience')?.value), gallery: ownGallery };
       const chosenImages = window.NovaBuildImagePolicy?.select(ownerImages, aiImages) || { ...aiImages, ...ownerImages };
       return window.NovaBuildLuxe.build({
-        lang, logoUrl: ai?.logoUrl || '', recipe: ai?.recipe || null, layout: choices.includes(preferredStyle) ? ({luxury:'editorial',editorial:'split',minimal:'centered',corporate:'split',architectural:'editorial'})[designStyle] : layout, designStyle, siteType: type, products: Array.isArray(ai?.products) ? ai.products.slice(0, 8) : [], name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
+        lang, logoUrl: ai?.logoUrl || '', recipe: ai?.recipe && document.getElementById('siteTheme')?.value && theme ? {...ai.recipe, customPalette:{dark:theme.v.dark,accent:theme.v.accent,paper:theme.v.paper}} : ai?.recipe || null, layout: choices.includes(preferredStyle) ? ({luxury:'editorial',editorial:'split',minimal:'centered',corporate:'split',architectural:'editorial'})[designStyle] : layout, designStyle, siteType: type, products: Array.isArray(ai?.products) ? ai.products.slice(0, 8) : [], name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
         colors: (document.getElementById('siteTheme')?.value && theme) ? theme.v : (choices.includes(preferredStyle) ? palettes[({luxury:'midnight',editorial:'atelier',minimal:'graphite',corporate:'blueprint',architectural:'forest'})[designStyle]] : theme ? theme.v : palette), serif: theme ? theme.serif : '',
         eyebrow: text(ai?.eyebrow, t('פתרונות בהתאמה אישית','Thoughtfully tailored')),
         headline: text(ai?.headline, headline || t('פתרונות מקצועיים שמקדמים את העסק שלך','Professional solutions that move your business forward')),
@@ -421,7 +424,7 @@ function generateWebsite(silent = false) {
   ].forEach(line => { const item = document.createElement('li'); item.textContent = line; list.append(item); });
   const note = document.createElement('p');
   note.className = 'fine-print';
-  note.textContent = generatedSiteDesign ? 'נוצרה טיוטת אתר עסקית מותאמת באמצעות AI. בדוק את התוכן והעיצוב לפני פרסום.' : (/[֐-׿]/.test(brief) ? 'זו טיוטה בסיסית. האתר עדיין לא פורסם באינטרנט.' : 'This is a starter draft. The website has not been published online.');
+  note.textContent = generatedSiteDesign && generatedSiteDesign.source !== 'starter' ? 'נוצרה טיוטת אתר עסקית מותאמת באמצעות AI. בדוק את התוכן והעיצוב לפני פרסום.' : (/[֐-׿]/.test(brief) ? 'זו טיוטה בסיסית. האתר עדיין לא פורסם באינטרנט.' : 'This is a starter draft. The website has not been published online.');
   output.append(title, list, note);
   output.classList.remove('hidden');
   if (!silent) output.scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -432,6 +435,7 @@ let previewEditTimer = null;
 liveEditIds.forEach(id => {
   const field = $('#' + id);
   field.addEventListener('input', () => {
+    if(id==='siteStyle' && generatedSiteDesign && window.NovaBuildDesignSystem && ['luxury','editorial','minimal','corporate','architectural'].includes(field.value)){generatedSiteDesign.designStyle=field.value;generatedSiteDesign.recipe=window.NovaBuildDesignSystem.normalize({},field.value);}
     if (!generatedSiteHtml || !($('#siteBrief').value.trim() || $('#siteName').value.trim())) return;
     if (previewEditTimer) clearTimeout(previewEditTimer);
     previewEditTimer = setTimeout(() => {
@@ -454,9 +458,9 @@ $('#makeAIWebsite').addEventListener('click', async () => {
   const noBusiness=$('#siteNoBusiness')?.checked===true;
   const profile=!noBusiness ? await window.NovaBuildAuth?.getBusinessProfile?.().catch(()=>null) : null;
   if(profile&&!profile.onboarding_skipped){
-    const fill=(id,v)=>{const e=$('#'+id);if(e&&!e.value.trim()&&v)e.value=v;};
+    const fill=(id,v)=>{const e=$('#'+id);if(e&&!e.value.trim()&&v){e.value=v;autofilledProfileFields.set(id,v);}};
     fill('siteName',profile.business_name);fill('siteBrief',[profile.industry,profile.description,profile.services,profile.target_audience,profile.service_area].filter(Boolean).join(' · '));fill('siteContact',profile.whatsapp_phone||profile.public_phone);fill('siteWhatsapp',profile.whatsapp_phone);fill('siteInstagram',profile.instagram_url);
-    const assets=Array.isArray(profile.image_urls)?profile.image_urls:[];fill('siteImage',assets[0]);fill('siteImageAbout',assets[1]);fill('siteImageAmbience',assets[2]);if ($('#siteGallery')?.value==='[]'&&assets.length>3)$('#siteGallery').value=JSON.stringify(assets.slice(3));
+    const assets=Array.isArray(profile.image_urls)?profile.image_urls:[];fill('siteImage',assets[0]);fill('siteImageAbout',assets[1]);fill('siteImageAmbience',assets[2]);if ($('#siteGallery')?.value==='[]'&&assets.length>3){$('#siteGallery').value=JSON.stringify(assets.slice(3));autofilledProfileFields.set('siteGallery',$('#siteGallery').value);}
   }
   const brief = $('#siteBrief').value.trim();
   if (!brief && !$('#siteName').value.trim()) { status.textContent = 'כתבו כמה מילים על העסק (שם או תחום) ולחצו שוב.'; $('#siteBrief').focus(); return; }
@@ -560,6 +564,9 @@ async function addSiteImages(website, status) {
     if (owner[key] && !(await policy.check(owner[key]))) { owner[key] = ''; const field = {hero:'siteImage',about:'siteImageAbout',ambience:'siteImageAmbience'}[key]; if (run === siteImagesRun) $('#' + field).value = ''; }
   }
   if (run !== siteImagesRun || generatedSiteDesign !== website) return;
+  owner.gallery=(await Promise.all(owner.gallery.map(async u=>await policy.check(u)?u:''))).filter(Boolean);
+  if(run!==siteImagesRun||generatedSiteDesign!==website)return;
+  if($('#siteGallery'))$('#siteGallery').value=JSON.stringify(owner.gallery);
   const selected = policy.select(owner, {});
   const wanted = Object.keys(roles).filter(k => !selected[k]);
   let result = { images: {}, credits: {}, stock: [] };
@@ -606,7 +613,7 @@ $('#makeBrief').addEventListener('click', () => {
   startNewProject(); resetWebsiteResult(); generateWebsite(); autoSaveProject(600);
   // The basic version gets photos too (AI image engines, then free stock photos), so a site is never left without images.
   if (window.NovaBuildAuth?.getCurrentUser?.()) {
-    if (!generatedSiteDesign) generatedSiteDesign = {};
+    if (!generatedSiteDesign) generatedSiteDesign = {source:'starter'};
     const status = $('#aiWebsiteStatus');
     if (status) status.textContent = 'האתר מוכן. עכשיו מוסיפים לו תמונות (בערך דקה)…';
     addSiteImages(generatedSiteDesign, status || { set textContent(_) {} });
@@ -681,7 +688,8 @@ window.NovaBuildSite = {
   // AI Design Learning: read the current design, preview a change without touching anything, apply an approved one.
   setRecipe(recipe) {
     if (!generatedSiteHtml) return false;
-    generatedSiteDesign = {...(generatedSiteDesign||{}), recipe: window.NovaBuildDesignSystem.normalize(recipe, generatedSiteDesign?.designStyle)};
+    if($('#siteTheme'))$('#siteTheme').value='';
+    generatedSiteDesign = {...(generatedSiteDesign||{source:'starter'}), recipe: window.NovaBuildDesignSystem.normalize(recipe, generatedSiteDesign?.designStyle)};
     generateWebsite(true); autoSaveProject(900); return true;
   },
   previewRecipe(recipe) {

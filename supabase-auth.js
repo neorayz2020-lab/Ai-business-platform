@@ -49,7 +49,9 @@
   let profileLoadedFor = null;
   async function loadBusinessProfile() {
     if (!client || !currentUser) { businessProfile = null; profileLoadedFor = null; return null; }
-    const { data, error } = await client.from('business_profiles').select('*').eq('user_id', currentUser.id).maybeSingle();
+    const ownerId=currentUser.id;
+    const { data, error } = await client.from('business_profiles').select('*').eq('user_id', ownerId).maybeSingle();
+    if(currentUser?.id!==ownerId)return null;
     if (error) throw new Error(error.message || 'Could not load the business profile.');
     businessProfile = data || null;
     profileLoadedFor = currentUser.id;

@@ -85,7 +85,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as
             page.goto(host+('/shop/' if store else '/fixture/')+key)
             if store: expect(page.locator('#storeName')).to_contain_text(row[1]);expect(page.locator('#productGrid .sf-product')).to_have_count(2)
             else:expect(page.locator('h1')).to_contain_text(row[2]);expect(page.locator('.hero')).to_be_visible()
-            page.emulate_media(reduced_motion='reduce'); page.evaluate("Promise.all([...document.images].filter(i=>i.src&&!i.hidden).map(i=>i.decode().catch(()=>null)))");page.wait_for_timeout(350)
+            page.emulate_media(reduced_motion='reduce'); page.evaluate("Promise.all([...document.images].filter(i=>i.src&&!i.hidden).map(i=>{i.loading='eager';return i.decode().catch(()=>null)}))");page.wait_for_timeout(350)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'overflow {key} {w}'
             bad=page.evaluate("[...document.images].filter(i=>i.getBoundingClientRect().width>0 && i.src.includes('qa-images.test') && (!i.complete||!i.naturalWidth)).map(i=>i.src)")
             assert not bad,(key,bad)

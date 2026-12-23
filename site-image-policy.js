@@ -2,7 +2,7 @@
 (function (root) {
   const safe = u => /^https:\/\/[^\s'"()<>\\]+$/i.test(String(u || '')) ? String(u) : '';
   function roles(website, name, brief) {
-    const context = [name, brief].filter(Boolean).join(' — ').slice(0, 1000);
+    const context = [name, brief].filter(Boolean).join(' — ').slice(0, 380);
     const base = {
       hero: 'Wide opening photograph showing the actual business offering or finished work',
       about: 'Work detail or professional tools from this exact business',
@@ -11,7 +11,7 @@
     (Array.isArray(website?.sections) ? website.sections.slice(0, 3) : []).forEach((s, i) => {
       if (s?.title) base['service' + (i + 1)] = 'Show ONLY the specific service named here: ' + s.title + ' — ' + (s.text || '');
     });
-    return Object.fromEntries(Object.entries(base).map(([key, role]) => [key, 'Business: ' + context + '. ' + role +
+    return Object.fromEntries(Object.entries(base).map(([key, role]) => [key, role.slice(0,220) + '. Business: ' + context + '. ' +
       '. Optional art direction (never override business/service): ' + (website?.imagePrompts?.[key] || '') +
       '. Realistic editorial photography, no unrelated people, animals, restaurants, objects, lettering or logos unless essential to the service. Do not imply this is authentic owner work.']));
   }

@@ -26,7 +26,7 @@
  const luminance = v => { const c=v.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4); return .2126*c[0]+.7152*c[1]+.0722*c[2]; };
  const contrast=(a,b)=>{ const x=luminance(a),y=luminance(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
  const fg=(bg)=>contrast(bg,'#ffffff')>=4.5?'#ffffff':'#000000';
- function customColors(v) { if(!v||!['dark','accent','paper'].every(k=>validHex(v[k])))return null; return [v.dark,v.accent,v.paper]; }
+ function customColors(v) { if(!v||!['dark','accent','paper'].every(k=>validHex(v[k])))return null; return [contrast(v.dark,'#ffffff')>=4.5?v.dark:'#111111',v.accent,v.paper]; }
  function normalize(raw={}, style='editorial'){
   const base=configs[style]||configs.editorial;
   const pal=Object.keys(palettes); const recipe={

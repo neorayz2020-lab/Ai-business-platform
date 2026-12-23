@@ -1,6 +1,5 @@
 /* NovaBuild AI: "בוט החנות" — builds the online store from a description, right inside the store screen.
-   Uses the existing engines only:
-   - generate-website (Supabase, Gemini with backups) in "Online store" mode → store copy + as many products as the owner asks for (up to 60)
+   Uses the dedicated store-catalog Worker agent → store copy + as many products as the owner asks for (up to 60)
    - /api/ai-image (Workers AI) → a product photo, saved to the owner's media folder (https URL)
    - NovaBuildAuth.updateEcommerceStore / saveEcommerceProduct → saved under the owner's RLS
    Products are saved INACTIVE with stock 0 and the store stays a draft: nothing is sold before the owner checks
@@ -21,7 +20,7 @@
     '<span class="tag">AI</span></div>' +
     '<form id="storeAiForm" class="ecommerce-settings-form">' +
     '<label>שם החנות<input id="storeAiName" maxlength="120" placeholder="למשל: AVERA"></label>' +
-    '<label class="ecommerce-wide" style="order:1">מה תרצו למכור?<textarea id="storeAiBrief" rows="4" maxlength="1500" required placeholder="למשל: חנות לתכשיטי כסף, בעיקר טבעות ושרשראות"></textarea></label>' +
+    '<label class="ecommerce-wide" style="order:1">מה תרצו למכור?<textarea id="storeAiBrief" rows="4" maxlength="1500" placeholder="למשל: חנות לתכשיטי כסף, בעיקר טבעות ושרשראות"></textarea></label>' +
     '<details class="store-build-options ecommerce-wide" style="order:2"><summary>אפשרויות נוספות</summary><div class="ecommerce-settings-form">' +
     '<label>קטגוריה מרכזית<input id="storeAiCategory" maxlength="120" placeholder="למשל: תכשיטים"></label>' +
     '<label>סוג החנות<select id="storeAiType"><option value="auto">זיהוי אוטומטי לפי התיאור</option><option value="jewelry">תכשיטים ואקססוריז</option><option value="fashion">אופנה וביגוד</option><option value="food">מזון ומשקאות</option><option value="home">בית וריהוט</option><option value="electronics">אלקטרוניקה וגאדג׳טים</option><option value="beauty">יופי וטיפוח</option><option value="sports">ספורט ופנאי</option><option value="pets">חיות מחמד</option><option value="kids">ילדים ותינוקות</option><option value="auto-vehicles">רכב ותחבורה</option><option value="special">מוצרים מיוחדים ומתנות</option><option value="custom">נישה אחרת</option></select></label>' +

@@ -38,6 +38,7 @@
     const heroBg = img.hero && !splitPhoto
       ? 'background-image:linear-gradient(' + (he ? '270deg' : '90deg') + ',rgba(8,8,10,.78) 0%,rgba(8,8,10,.45) 48%,rgba(8,8,10,.12) 100%),linear-gradient(0deg,rgba(8,8,10,.55),transparent 45%),url(\'' + cssUrl(img.hero) + '\')'
       : '';
+    const aboutBg = cssUrl(img.about) ? 'background-image:linear-gradient(0deg,rgba(8,8,12,.90),rgba(8,8,12,.66)),url(\'' + esc(cssUrl(img.about)) + '\')' : '';
     const ambBg = img.ambience ? 'background-image:linear-gradient(0deg,rgba(8,8,10,.62),rgba(8,8,10,.62)),url(\'' + cssUrl(img.ambience) + '\')' : '';
 
     const nav = '<header class="nav"><a class="brand" href="#top">' + (cssUrl(d.logoUrl)?'<img style="max-height:48px;width:auto" src="'+esc(d.logoUrl)+'" alt="'+esc(d.name)+'">':esc(d.name)) + '</a><nav class="links" aria-label="' + t('ניווט', 'Navigation') + '">'
@@ -61,8 +62,8 @@
     const marquee = marqueeItems.length ? '<div class="marquee" aria-hidden="true"><div class="track">' + marqueeRun + marqueeRun + marqueeRun + marqueeRun + '</div></div>' : '';
 
     const hl = highlights.length ? '<div class="hl">' + highlights.map((h, i) => '<div><b>' + two(i) + '</b><h3>' + esc(h.title) + '</h3><p>' + esc(h.text) + '</p></div>').join('') + '</div>' : '';
-    const about = '<section class="about" id="about"><div class="wrap about-grid">'
-      + (img.about ? '<figure class="about-photo"><img src="' + esc(img.about) + '" alt="' + esc(t('תמונה מעולם העסק ', 'A photo from ') + (d.name || '')) + '" loading="lazy" decoding="async"></figure>'
+    const about = '<section class="about'+(aboutBg?' has-section-photo':'')+'" id="about"'+(aboutBg?' style="'+aboutBg+'"':'')+'><div class="wrap about-grid">'
+      + (aboutBg ? ''
         : '<div class="about-photo about-art" aria-hidden="true"><span>' + esc(d.monogram) + '</span></div>')
       + '<div class="about-copy"><p class="kicker dark">' + t('הסיפור שלנו', 'Our story') + '</p><h2>' + esc(d.aboutTitle) + '</h2><p class="big">' + esc(d.aboutText) + '</p>' + hl + '</div></div></section>';
 
@@ -276,7 +277,7 @@ body.design--luxury .hero{min-height:100svh}.design--luxury .links{letter-spacin
 @media(max-width:700px){.design--architectural .cards{grid-template-columns:1fr}body.design--minimal .hero{padding-top:42px}body.design--editorial .nav{height:68px}}
 
 .card.has-img{padding:clamp(30px,5vw,52px);min-height:360px;background-position:center;background-size:cover;border:0;border-radius:0;box-shadow:none;color:#fff;isolation:isolate}
-.card.has-img h3,.card.has-img p,.card.has-img .more{color:#fff}.card.has-img .num{-webkit-text-stroke-color:#fff}
+.about.has-section-photo{background-position:center;background-size:cover;color:#fff}.about.has-section-photo .about-grid{display:block;max-width:860px}.about.has-section-photo :is(h2,h3,p,b){color:#fff!important;background:none!important}.card.has-img .num{position:static;margin:0 0 18px}.card.has-img h3,.card.has-img p,.card.has-img .more{color:#fff}.card.has-img .num{-webkit-text-stroke-color:#fff}
 .card.has-img:hover{transform:none;box-shadow:none}
 
 .hero--centered{text-align:center;align-items:center;justify-content:center}

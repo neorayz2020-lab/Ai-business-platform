@@ -309,7 +309,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   }
 
   const results = await Promise.allSettled(aiSlots.map(async (slot) => {
-    const direction = bounded(prompts[slot.key], 420) || ("An authentic scene from the world of this business: " + (brief || businessName));
+    const direction = bounded(prompts[slot.key], 1000) || ("An authentic scene from the world of this business: " + (brief || businessName));
     const { bytes, mime } = await generateOne(apiKey, slot, direction, context);
     return [slot.key, await upload(req, userId, slot.key, bytes, mime)] as const;
   }));

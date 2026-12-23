@@ -268,7 +268,7 @@ body[data-category="fashion"] .sf-grid .sf-product-placeholder{aspect-ratio:3/4}
 
 /* Composable storefront presentation (only for selected new recipes; old stores unchanged). */
 body[data-recipe]{font-family:var(--sf-recipe-body)}body[data-recipe] :is(h1,h2,h3,.sf-logo){font-family:var(--sf-recipe-display)}
-body[data-recipe-nav="1"] .sf-header{position:sticky;top:0}body[data-recipe-nav="2"] .sf-header{position:relative}
+body[data-recipe-nav="1"] .sf-top{position:sticky;top:0}body[data-recipe-nav="2"] .sf-top{position:relative}
 body[data-recipe-cards="0"] .sf-product{border-radius:0}body[data-recipe-cards="1"] .sf-product{border-radius:22px}body[data-recipe-cards="2"] .sf-product{border:0;box-shadow:none}
 body:is([data-recipe="2"],[data-recipe="6"],[data-recipe="10"]) .sf-hero{text-align:center;display:flex;flex-direction:column;align-items:center;min-height:340px}
 body:is([data-recipe="3"],[data-recipe="9"]) .sf-hero{min-height:min(78svh,690px)}

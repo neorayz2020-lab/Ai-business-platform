@@ -12,6 +12,7 @@
    const result=data.result||{};progress.textContent=names[kind]+' סיים להכין תוצאה לבדיקה · לא בוצעה פעולה חיצונית.';
    if(result.imageBase64){const img=document.createElement('img');img.alt='תמונת המחשה';img.style='width:100%;max-width:480px';img.src='data:'+result.mimeType+';base64,'+result.imageBase64;box.append(img);}
    else if(Array.isArray(result.concepts)){for(const item of result.concepts){const img=document.createElement('img');img.alt=item.style;img.style='background:white;width:min(44%,220px);margin:5px';img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.svg);box.append(img);}const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent='פתח סטודיו לוגואים לייצוא';b.onclick=()=>{document.querySelector('.nav-item[data-view="creative"]')?.click();document.querySelector('[data-creative-mode="logo"]')?.click()};box.append(b);}
+   else if(Array.isArray(result.campaigns)&&window.NovaBuildCampaignPosts){for(const cp of result.campaigns)box.append(window.NovaBuildCampaignPosts.mount(cp,cp.network||'Social'));}
    else{const pre=document.createElement('div');pre.style='white-space:pre-wrap;overflow-wrap:anywhere';pre.textContent=result.text||result.result||result.summary||JSON.stringify(result,null,2);box.append(pre);}
   }catch(e){progress.textContent=e.message||'הבוט אינו זמין כרגע.';}finally{if(btn)btn.disabled=false;}return true;
  }
