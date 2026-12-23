@@ -52,8 +52,8 @@ try:
             assert r["db"]["funnel"]["whatsapp_click_sessions"]==1
             assert r["db"]["funnel"]["confirmed_orders"] is None
             assert r["db"]["funnel"]["inactive_cart_no_handoff"]==0
-        # A connected Shopify or WooCommerce shop: the cart is read by itself, once per visit, across pages.
-        for shop,name,total in (("shopify","Gold ring",24000),("woo","Blue & white shirt",8990)):
+        # A connected Shopify, WooCommerce or own-code shop: the cart is read by itself, once per visit, across pages.
+        for shop,name,total in (("shopify","Gold ring",24000),("woo","Blue & white shirt",8990),("avera","Couronne",29900)):
             urllib.request.urlopen("http://127.0.0.1:8791/reset",timeout=4).read()
             shopper=browser.new_context(viewport={"width":390,"height":844}).new_page()
             shopper.on("pageerror",lambda e:errors.append(str(e)))

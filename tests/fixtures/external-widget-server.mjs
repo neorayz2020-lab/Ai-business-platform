@@ -25,6 +25,8 @@ const fetcher=async(url,opts)=>{const u=new URL(url);if(u.pathname.endsWith('/ex
  }
  throw Error('Unexpected fixture DB request');
 };
+// A store with its own code that keeps the cart in the browser.
+const AVERA='<script>window.AveraPrices={couronne:{now:299}};window.AveraBasketOffer={quote:r=>({total:r.reduce((s,x)=>s+x.count*x.unit,0)})};window.averaAdd=()=>{const k="avera.owner-items.v1",v=JSON.parse(localStorage.getItem(k)||"[]");v.push(["couronne","rose",1,"7"]);localStorage.setItem(k,JSON.stringify(v))}<\/script>';
 const tag='<script async src="'+app+'/external-widget.js?id='+site+'"><\/script>',shop={shopify:[],woo:[]};
 const page=http.createServer((req,res)=>{
  const send=(type,body)=>{res.writeHead(200,{'Content-Type':type});res.end(body);},json=x=>send('application/json',JSON.stringify(x));
@@ -33,8 +35,8 @@ const page=http.createServer((req,res)=>{
  if(req.url==='/shopify/cart.js')return json({token:'must not leave',currency:'ILS',total_price:shop.shopify.length*24000,items:shop.shopify});
  if(req.url==='/woo/add'){shop.woo.push({name:'Blue &amp; white shirt',quantity:1,variation:[{attribute:'Size',value:'M'}],prices:{price:'8990'}});return json({});}
  if(req.url==='/wp-json/wc/store/v1/cart')return json({items:shop.woo,billing_address:{email:'must not leave'},totals:{total_price:String(shop.woo.length*8990),currency_code:'ILS',currency_minor_unit:2}});
- const kind=/^\/(shopify|woo)\/(page|second)$/.exec(req.url);
- if(kind)return send('text/html; charset=utf-8','<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body class="'+(kind[1]==='woo'?'woocommerce-page':'')+'">'+(kind[1]==='shopify'?'<script>window.Shopify={routes:{root:"/shopify/"}}<\/script>':'')+'<h1>'+kind[1]+'</h1><button id="add" onclick="fetch(\'/'+kind[1]+'/add\')">Add</button><a id="pay" href="/checkout" onclick="event.preventDefault()">Pay</a>'+tag);res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fixture</title><h1>Test storefront</h1><button id="add" onclick="window.dispatchEvent(new CustomEvent(\'novablink:commerce\',{detail:{kind:\'add\',product:\'QA-1\',quantity:2,amountMinor:1500,currency:\'ILS\'}}))">Add fixture cart</button><script async src="'+app+'/external-widget.js?id='+site+'"><\/script>');});page.listen(8791,'127.0.0.1');
+ const kind=/^\/(shopify|woo|avera)\/(page|second)$/.exec(req.url);
+ if(kind)return send('text/html; charset=utf-8','<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body class="'+(kind[1]==='woo'?'woocommerce-page':'')+'">'+(kind[1]==='shopify'?'<script>window.Shopify={routes:{root:"/shopify/"}}<\/script>':'')+(kind[1]==='avera'?AVERA:'')+'<h1>'+kind[1]+'</h1><button id="add" onclick="'+(kind[1]==='avera'?'averaAdd()':'fetch(\'/'+kind[1]+'/add\')')+'">Add</button><a id="pay" href="/checkout" onclick="event.preventDefault()">Pay</a>'+tag);res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fixture</title><h1>Test storefront</h1><button id="add" onclick="window.dispatchEvent(new CustomEvent(\'novablink:commerce\',{detail:{kind:\'add\',product:\'QA-1\',quantity:2,amountMinor:1500,currency:\'ILS\'}}))">Add fixture cart</button><script async src="'+app+'/external-widget.js?id='+site+'"><\/script>');});page.listen(8791,'127.0.0.1');
 const server=http.createServer(async(req,res)=>{
  try{
  const url=new URL(req.url,app);

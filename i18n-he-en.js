@@ -1,6 +1,14 @@
 /* NovaBuild AI: exact Hebrew → English translations of interface text (used when the app is switched to English).
    Keys are the original Hebrew strings as they appear in the page (whitespace collapsed). Generated from a full scan of every screen. */
 window.NOVABUILD_HE_EN = {
+"בחנות עכשיו": "In the store now",
+"כניסות היום": "Visits today",
+"כניסות השבוע": "Visits this week",
+"כניסות ב-30 יום": "Visits in 30 days",
+"עברו לסיכום הזמנה": "Went to order summary",
+"לחצו לשליחה בוואטסאפ": "Tapped send on WhatsApp",
+"ביקורים אחרונים": "Recent visits",
+"עדיין אין ביקורים. נספרים רק לקוחות שאישרו מדידה, מרגע הפעלת המעקב.": "No visits yet. Only shoppers who agreed are counted, from the moment tracking was turned on.",
 "שלב 2 מתוך 3: מדביקים שורה אחת בחנות. זה גם מוכיח שהחנות שלך.": "Step 2 of 3: paste one line in the store. This also proves the store is yours.",
 "העתק את השורה": "Copy the line",
 "הדבקתי – בדוק חיבור": "I pasted it \u2013 check connection",

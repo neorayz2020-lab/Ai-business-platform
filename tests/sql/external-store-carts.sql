@@ -17,6 +17,9 @@ begin
  perform public.external_shop_event(a,o,s2,'checkout','',0,0,'ILS');
  v:=public.external_shop_overview(a,owner_a);
  if v->>'abandoned'<>'1' or v->>'abandoned_minor'<>'12000' or v#>>'{top_abandoned,0,name}'<>'Ring' or v->>'checkouts'<>'1' then raise exception 'abandoned carts wrong: %',v;end if;
+ perform public.external_shop_event(a,o,s2,'whatsapp_click','',0,0,'ILS');
+ v:=public.external_shop_overview(a,owner_a);
+ if (v->>'orders')::integer<1 or (v->>'now')::integer<>0 or (v->>'week')::integer<base+2 or jsonb_array_length(v->'visits')<2 or v#>>'{visits,0,seconds}' is null or not (v->'recent') @> '[{"state":"ordered"}]' or v::text like '%'||s1||'%' then raise exception 'insights wrong: %',v;end if;
  if not public.external_shop_cart(a,o,s1,'[]',0,'ILS') then raise exception 'emptying refused';end if;
  v:=public.external_shop_overview(a,owner_a);
  if v->>'abandoned'<>'0' or v->>'carts'<>'2' then raise exception 'emptied cart wrong: %',v;end if;

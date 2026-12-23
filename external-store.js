@@ -30,11 +30,11 @@
     const fill = () => { steps.replaceChildren(); for (const line of GUIDE[pick.value]) { const en = window.NovaBuildI18n?.getLanguage?.() === 'en' && window.NOVABUILD_HE_EN?.[line]; add('li', en || line, steps).translate = false; } };
     pick.onchange = fill; fill(); window.addEventListener('novabuild:language', () => { if (steps.isConnected) fill(); });
   }
-  const autoCart = s => ['Shopify', 'WordPress'].includes(s.platform);
+  const autoCart = s => ['Shopify', 'WordPress'].includes(s.platform) || /^(www\.)?liamavera\.com$/.test(host(s));
 
   async function refresh(openId) {
     const { sites } = await call({ action: 'list' });
-    listBox.replaceChildren();
+    listBox.replaceChildren(); const intro = box.querySelector('.external-store-steps'); if (intro) intro.hidden = sites.some(measuring);
     if (sites.length > 1 || (sites.length && !openId)) for (const s of sites) action(host(s) + (measuring(s) ? ' · מחוברת' : ' · לא הושלם'), listBox, async () => show(s));
     const chosen = sites.find(s => s.id === openId) || (sites.length === 1 ? sites[0] : null);
     if (chosen) await show(chosen);
@@ -74,7 +74,7 @@
     }, 'primary');
   }
   const money = (minor, currency) => { try { return new Intl.NumberFormat('he-IL', { style: 'currency', currency }).format((Number(minor) || 0) / 100); } catch { return ((Number(minor) || 0) / 100).toFixed(2) + ' ' + currency; } };
-  const STATE = { active: 'עדיין בחנות', abandoned: 'ננטש', checkout: 'עבר לתשלום', emptied: 'רוקן את הסל' };
+  const STATE = { active: 'עדיין בחנות', abandoned: 'ננטש', checkout: 'עבר לסיכום הזמנה', ordered: 'לחץ לשליחה בוואטסאפ', emptied: 'רוקן את הסל' };
   async function showStats(s) {
     const holder = add('div', '', detail); add('p', 'טוען נתונים…', holder, 'muted');
     const { stats: v } = await call({ action: 'store_stats', id: s.id });
@@ -84,15 +84,23 @@
     const grid = add('div', '', holder, 'metric-grid');
     const metric = (label, value, note) => { const m = add('div', '', grid, 'metric'); add('span', label, m); add('strong', String(value), m); if (note) add('small', note, m); };
     const sec = Number(v.avg_seconds) || 0;
-    metric('כניסות', v.entries); metric('יציאות', v.exits, 'זמן ממוצע בחנות ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'));
-    metric('סלים', v.carts); metric('סלים שננטשו', v.abandoned, 'שווי ' + money(v.abandoned_minor, v.currency)); metric('עברו לתשלום', v.checkouts, 'לא מעיד שהתשלום הושלם');
+    const clock = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+    const when = at => new Date(at).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    metric('בחנות עכשיו', v.now ?? 0); metric('כניסות היום', v.today ?? 0);
+    metric('כניסות השבוע', v.week ?? 0); metric('כניסות ב-30 יום', v.entries);
+    metric('יציאות', v.exits, 'זמן ממוצע בחנות ' + clock(sec)); metric('סלים', v.carts);
+    metric('סלים שננטשו', v.abandoned, 'שווי ' + money(v.abandoned_minor, v.currency)); metric('עברו לסיכום הזמנה', v.checkouts, 'לא מעיד שהתשלום הושלם');
+    if (v.orders) metric('לחצו לשליחה בוואטסאפ', v.orders, 'לא מעיד שההודעה נשלחה');
+    add('h4', 'ביקורים אחרונים', holder);
+    if (!v.visits?.length) add('p', 'עדיין אין ביקורים. נספרים רק לקוחות שאישרו מדידה, מרגע הפעלת המעקב.', holder, 'muted');
+    else { const list = add('ul', '', holder); for (const x of v.visits) add('li', [when(x.at), x.here ? 'בחנות עכשיו' : 'שהות ' + clock(x.seconds), x.cart_minor ? 'סל ' + money(x.cart_minor, x.currency) : '', x.ordered ? STATE.ordered : x.checkout ? STATE.checkout : ''].filter(Boolean).join(' · '), list); }
     if (v.top_abandoned.length) { add('h4', 'מוצרים שנשארו בסל', holder); const ul = add('ul', '', holder); for (const x of v.top_abandoned) add('li', x.name + ' × ' + x.qty, ul); }
     add('h4', 'סלים אחרונים', holder);
     if (!v.recent.length) add('p', autoCart(s) ? 'עדיין אין סלים. הם יופיעו כשלקוח שאישר מדידה יוסיף מוצר.' : 'הסל נקרא אוטומטית ב-Shopify וב-WooCommerce. בפלטפורמה הזו מוצגות כניסות ויציאות בלבד.', holder, 'muted');
     const carts = add('ul', '', holder);
     for (const c of v.recent) {
       const li = add('li', '', carts); add('strong', money(c.total_minor, c.currency), li); li.append(' '); add('span', STATE[c.state] || '', li, 'tag');
-      li.append(' ' + new Date(c.at).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }));
+      li.append(' ' + when(c.at));
       add('div', c.items.map(i => i.name + (i.variant ? ' (' + i.variant + ')' : '') + ' × ' + i.qty).join(' · '), li);
     }
     action('רענן נתונים', holder, () => show(s));
