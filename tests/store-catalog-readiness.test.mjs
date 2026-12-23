@@ -9,7 +9,7 @@ for (const mode of ['missing', 'orders-fail', 'coupons-fail', 'ready', 'publishe
     if (!fields.has(id)) fields.set(id, { dataset: {}, setAttribute() {}, append(...nodes) { this.children = [...(this.children || []), ...nodes]; }, replaceChildren(...nodes) { this.children = nodes; }, contains(node) { return this.children?.includes(node); }, addEventListener: (type, cb) => callbacks.set(id + ':' + type, cb) });
     return fields.get(id);
   };
-  const store = { name:'Jewelry', slug:'demo', status:mode === 'published' ? 'published' : 'draft' };
+  const store = { name:'Jewelry', slug:'demo', return_policy:'Fixture only',content:{pages:Object.fromEntries(['privacy','terms','accessibility','contact','shipping','warranty'].map(k=>[k,'Fixture only']))}, status:mode === 'published' ? 'published' : 'draft' };
   const product = { id:'item', name:'צמיד', description:'צמיד לדוגמה', price:mode === 'missing' ? 0 : 159, stock:mode === 'missing' ? 0 : 2, is_active:mode !== 'missing', images:[] };
   const auth = {
     isConfigured:()=>true, getCurrentUser:()=>({id:'owner'}),
@@ -20,7 +20,7 @@ for (const mode of ['missing', 'orders-fail', 'coupons-fail', 'ready', 'publishe
   };
   vm.runInNewContext(js, {
     document:{getElementById:el, createElement:()=>el(Symbol().toString()), addEventListener(){}},
-    AbortSignal, fetch:async()=>({ok:true,headers:{get:()=> 'ready'}}), window:{NovaBuildAuth:auth,addEventListener(){}}, location:{origin:'https://example.test'}, setTimeout(){}
+    AbortSignal, confirm:()=>true, fetch:async()=>({ok:true,headers:{get:()=> 'ready'}}), window:{NovaBuildAuth:auth,addEventListener(){}}, location:{origin:'https://example.test'}, setTimeout(){}
   });
   await new Promise(setImmediate);
   assert.match(el('productRows').innerHTML, /צמיד/);

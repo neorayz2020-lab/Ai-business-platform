@@ -16,3 +16,18 @@ test('independent task does not read saved profile or performance data, malforme
  assert.equal((await worker.fetch(request('performance'),env)).status,409);
  assert.ok(calls.every(x=>!x.includes('/business_profiles')&&!x.includes('/ad_metrics')));
 });
+
+test('main assistant routes intent rather than the mentioned platform and has bilingual export controls',async()=>{
+ const {readFileSync}=await import('node:fs'),vm=await import('node:vm');
+ const window={addEventListener(){}};
+ vm.runInNewContext(readFileSync(new URL('../team-dispatch.js',import.meta.url),'utf8'),{window});
+ const classify=window.NovaBuildTeam.classify;
+ assert.equal(classify('תכין לי פוסט לוואטסאפ'),'posts');
+ assert.equal(classify('קמפיין ממומן עם פוסט לאינסטגרם'),'ads');
+ assert.equal(classify('תגובה ללקוח בוואטסאפ'),'leads');
+ assert.equal(classify('מחקר מתחרים על פרסום'),'research');
+ assert.equal(classify('Create a logo for Instagram'),'logo');
+ assert.equal(classify('generate an image for Instagram'),'image');
+ assert.equal(classify('I need to reply to a customer'),'leads');
+ assert.equal(classify('דוח ביצועים'),'performance');
+});

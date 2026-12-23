@@ -1,6 +1,8 @@
 /* Business-first image assignment. No guessed images, no cross-slot reuse. */
 (function (root) {
   const safe = u => /^https:\/\/[^\s'"()<>\\]+$/i.test(String(u || '')) ? String(u) : '';
+  const serviceLabel = s => String(s || '').trim().replace(/\s+/g,' ').toLowerCase();
+  function serviceMatch(assigned, current) { const a=serviceLabel(assigned), c=serviceLabel(current); return Boolean(a && c && a===c); }
   function roles(website, name, brief) {
     const context = [name, brief].filter(Boolean).join(' — ').slice(0, 380);
     const base = {
@@ -21,10 +23,14 @@
     const out = {}, used = new Set();
     const assign = (key, url) => { url = safe(url); if (!url || used.has(identity(url))) return false; out[key] = url; used.add(identity(url)); return true; };
     for (const key of ['hero','about','ambience','service1','service2','service3']) assign(key, owner[key]);
+    // Owner gallery photos are reserved before generated roles, too. AI must
+    // never repurpose an uploaded photo for a service the owner didn't assign.
+    const addGallery = (items, gallery) => {
+      for(const raw of Array.isArray(items)?items:[]){const url=safe(raw);if(!url||gallery.length>=8||used.has(identity(url)))continue;used.add(identity(url));gallery.push(url);}
+    };
+    const gallery=[];addGallery(owner.gallery,gallery);
     for (const key of ['hero','about','ambience','service1','service2','service3']) if (!out[key]) assign(key, generated[key]);
-    out.gallery = [...(Array.isArray(owner.gallery) ? owner.gallery : []), ...(Array.isArray(generated.gallery) ? generated.gallery : [])].map(safe).filter(url => {
-      if (!url || used.has(identity(url))) return false; used.add(identity(url)); return true;
-    }).slice(0, 8);
+    addGallery(generated.gallery,gallery);out.gallery=gallery;
     return out;
   }
   async function check(url, timeout = 8000) {
@@ -38,5 +44,5 @@
       i.src = url;
     });
   }
-  root.NovaBuildImagePolicy = { roles, select, check, safe };
+  root.NovaBuildImagePolicy = { roles, select, check, safe, serviceMatch };
 })(typeof window === 'object' ? window : globalThis);

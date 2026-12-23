@@ -1,12 +1,32 @@
 import './vector-logos.js';
 import { shopifyCallback,shopifyUninstall } from './external-shopify-worker.js';
 import { externalRoute } from './external-sites-worker.js';
+import { SITE_MEASUREMENT_SCRIPT, SITE_MEASUREMENT_VERSION } from './site-measurement-runtime.js';
 // NovaBuild AI Worker: serves published customer sites at /s/<slug>; every other path goes to the static app.
 // Customer HTML is untrusted: it is served with a CSP that forbids scripts and puts it in an opaque origin (sandbox),
 // so it can never read the app's session or call the API as the visitor. Contact forms may POST only to the dedicated lead endpoint.
 const SUPABASE_URL = 'https://cpluijlgsuaamaycwojm.supabase.co';
 const PUBLISHABLE_KEY = 'sb_publishable_dBk-aeHuSykZdSqB8XKwSQ_gU2uJQCO'; // public by design (same as config.js)
 const SITE_CSP = "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; base-uri 'none'; form-action https://cpluijlgsuaamaycwojm.supabase.co/functions/v1/submit-site-lead 'self' https://app.getnovabuild.workers.dev https://wa.me https://api.whatsapp.com; frame-ancestors 'self'; sandbox allow-forms allow-popups allow-popups-to-escape-sandbox";
+async function measurementCsp(origin) {
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(SITE_MEASUREMENT_SCRIPT));
+ const hash=btoa(String.fromCharCode(...new Uint8Array(digest)));
+ return SITE_CSP.replace('sandbox allow-forms','sandbox allow-scripts allow-forms')+"; script-src 'sha256-"+hash+"'; connect-src "+origin+"/api/site-measurement";
+}
+async function siteMeasurementEvent(request){
+ const headers={'Access-Control-Allow-Origin':'*','Cache-Control':'no-store','Content-Type':'application/json','X-Content-Type-Options':'nosniff'};
+ const reply=(status,ok=false)=>new Response(JSON.stringify({ok}),{status,headers});
+ if(request.method!=='POST')return reply(405);
+ // Only a tiny text/plain payload; no credentials, addresses, browser info or subscriber data forwarded.
+ if(!request.headers.get('content-type')?.startsWith('text/plain')||!request.body)return reply(400);
+ let count=0,body='';try{const reader=request.body.getReader(),decoder=new TextDecoder();for(;;){const next=await reader.read();if(next.done)break;count+=next.value.byteLength;if(count>512){await reader.cancel();return reply(413);}body+=decoder.decode(next.value,{stream:true});}body+=decoder.decode();}catch(_){return reply(400);}
+ let p;try{p=JSON.parse(body);}catch(_){return reply(400);}
+ if(!p||!(/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(p.slug||''))||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(p.id||''))||!['start','exit'].includes(p.event)||p.version!==SITE_MEASUREMENT_VERSION||!Number.isInteger(p.seconds)||p.seconds<0||p.seconds>7200)return reply(400);
+ try{
+  const res=await fetch(SUPABASE_URL+'/rest/v1/rpc/record_site_measurement',{method:'POST',headers:{apikey:PUBLISHABLE_KEY,Authorization:'Bearer '+PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:p.slug,p_visit:p.id,p_event:p.event,p_seconds:p.seconds,p_version:p.version}),signal:AbortSignal.timeout(5000)});
+  return res.ok&&(await res.json())===true?reply(200,true):reply(409);
+ }catch(_){return reply(503);}
+}
 const page = (status, body) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;display:grid;place-items:center;min-height:100vh;margin:0;background:#f5f2ec;color:#14264a;text-align:center" dir="rtl"><div><h1>' + body + '</h1></div>', { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 
 // ---- AI images on Cloudflare Workers AI (binding "AI" in wrangler.toml; no API key needed) -------------------
@@ -266,7 +286,7 @@ async function shopPage(request, env, url, slug, productId, pageKey = '') {
             availability: Number(p.stock) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', seller: { '@type': 'Organization', name: store.name } } };
       }
     } else if (pageKey) {
-      const names = { about: 'אודות', shipping: 'משלוחים', returns: 'החלפות והחזרות', warranty: 'אחריות', care: 'טיפול בתכשיט', faq: 'שאלות ותשובות', privacy: 'מדיניות פרטיות', terms: 'תנאי שימוש', contact: 'צור קשר' };
+      const names = { about: 'אודות', shipping: 'משלוחים', returns: 'החלפות והחזרות', warranty: 'אחריות', care: 'טיפול בתכשיט', faq: 'שאלות ותשובות', privacy: 'מדיניות פרטיות', terms: 'תנאי שימוש', accessibility: 'מידע נגישות', contact: 'צור קשר' };
       title = names[pageKey] + ' | ' + store.name; canonical = base + '/page/' + pageKey;
     } else {
       ld = { '@context': 'https://schema.org', '@type': 'Store', name: store.name, description: clip(store.description, 500) || undefined, url: base };
@@ -315,11 +335,12 @@ export default {
     // Public store pages: /shop/<store> (catalog), /shop/<store>/p/<product-id> (product page), /shop/<store>/sitemap.xml.
     const shopMap = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])\/sitemap\.xml$/);
     if (shopMap) return shopSitemap(url, shopMap[1]);
-    const shop = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])(?:\/p\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|\/page\/(about|shipping|returns|warranty|care|faq|privacy|terms|contact))?\/?$/);
+    const shop = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])(?:\/p\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})|\/page\/(about|shipping|returns|warranty|care|faq|privacy|terms|accessibility|contact))?\/?$/);
     if (shop) {
       if (request.method !== 'GET' && request.method !== 'HEAD') return page(405, 'Method not allowed');
       return shopPage(request, env, url, shop[1], shop[2] || '', shop[3] || '');
     }
+    if (url.pathname === '/api/site-measurement') return siteMeasurementEvent(request);
     const m = url.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])\/?$/);
     if (!m) return env.ASSETS.fetch(request);
     if (request.method !== 'GET' && request.method !== 'HEAD') return page(405, 'Method not allowed');
@@ -333,13 +354,17 @@ export default {
     }
     let rows;
     try {
-      const r = await fetch(SUPABASE_URL + '/rest/v1/published_sites?select=html&published=eq.true&limit=1&slug=eq.' + m[1], { headers: { apikey: PUBLISHABLE_KEY, Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+      let r = await fetch(SUPABASE_URL + '/rest/v1/published_sites?select=html,analytics_enabled&published=eq.true&limit=1&slug=eq.' + m[1], { headers: { apikey: PUBLISHABLE_KEY, Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+      if(r.status===400||r.status===403)r=await fetch(SUPABASE_URL+'/rest/v1/published_sites?select=html&published=eq.true&limit=1&slug=eq.'+m[1],{headers:{apikey:PUBLISHABLE_KEY,Accept:'application/json'},signal:AbortSignal.timeout(10000)});
       if (!r.ok) return page(502, 'האתר לא זמין כרגע');
       rows = await r.json();
     } catch (_) { return page(502, 'האתר לא זמין כרגע'); }
     if (!Array.isArray(rows) || !rows.length || typeof rows[0].html !== 'string' || !rows[0].html.trim()) return page(404, 'האתר לא נמצא');
-    return new Response(request.method === 'HEAD' ? null : rows[0].html, { status: 200, headers: {
-      'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': SITE_CSP, 'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer', 'X-Nova-Public-Site': 'ready', 'Cache-Control': request.method === 'HEAD' ? 'no-store' : 'public, max-age=60' } });
+    const measured=rows[0].analytics_enabled===true;
+    const body=measured?rows[0].html.replace(/<\/body>/i,()=>'<script>'+SITE_MEASUREMENT_SCRIPT+'</script></body>'):rows[0].html;
+    const siteCsp=measured?await measurementCsp(url.origin):SITE_CSP;
+    return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers: {
+      'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': siteCsp, 'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer', 'X-Nova-Public-Site': 'ready', 'Cache-Control': request.method === 'HEAD' || measured ? 'no-store' : 'public, max-age=60' } });
   }
 };

@@ -265,7 +265,7 @@
               <label for="siteType">איזה סוג אתר העסק צריך?</label><select id="siteType"><option value="Business website">Business website</option><option value="Online store">Online store</option><option value="Portfolio">Portfolio</option><option value="Landing page">Landing page</option><option value="Web application">Web application</option></select>
               <label for="siteStyle">שפה עיצובית מועדפת</label><select id="siteStyle"><option value="ai">תן ל־AI לבחור לפי העסק</option><option value="luxury">יוקרתי ומדויק</option><option value="editorial">מגזיני ואלגנטי</option><option value="minimal">מינימליסטי ונקי</option><option value="corporate">עסקי וטכנולוגי</option><option value="architectural">אדריכלי ופרימיום</option></select>
               <label for="siteTheme">סגנון עיצוב לפי תחום העיסוק</label><select id="siteTheme"><option value="" selected>התאמה אוטומטית לתחום העסק (מומלץ)</option><option value="nova-lavender">Nova Lavender · סגול מודרני ונקי</option><option value="aurora">אורורה · מודרני כהה (טכנולוגיה ושירותים)</option><option value="sunrise">זריחה · מודרני חם (עסקים מקומיים)</option><option value="mint">מנטה · מודרני רענן (חנויות ומוצרים)</option><option value="bronze">ברונזה · יופי וטיפוח</option><option value="noir">נואר וזהב · משפט ופיננסים</option><option value="sage">מרווה · בריאות ושלווה</option><option value="blush">בלאש · אופנה וחתונות</option><option value="ink">דיו · טכנולוגיה וייעוץ</option><option value="terracotta">טרקוטה · אוכל ועיצוב</option><option value="emerald">אמרלד · נדל״ן ואדריכלות</option><option value="copper">נחושת · כושר וספורט</option></select>
-              <label for="siteImage">תמונה ראשית משלך (אופציונלי, קישור https)</label><input id="siteImage" type="url" placeholder="https://…/photo.jpg" maxlength="600"><label for="siteImageAbout">תמונה לאזור "אודות" (אופציונלי, קישור https)</label><input id="siteImageAbout" type="url" placeholder="https://…/about.jpg" maxlength="600"><label for="siteImageAmbience">תמונת רקע לקריאה לפעולה (אופציונלי, קישור https)</label><input id="siteImageAmbience" type="url" placeholder="https://…/background.jpg" maxlength="600"><input id="siteGallery" type="hidden" value="[]"><p class="fine-print">טיפ: אפשר להעלות תמונות מהטלפון דרך אזור התמונות שמתחת לבונה האתר. אחרי שינוי, לחצו "פרסם עכשיו" באותה כתובת כדי לעדכן את האתר החי.</p>
+              <label for="siteImage">תמונה ראשית משלך (אופציונלי, קישור https)</label><input id="siteImage" type="url" placeholder="https://…/photo.jpg" maxlength="600"><label for="siteImageAbout">תמונה לאזור "אודות" (אופציונלי, קישור https)</label><input id="siteImageAbout" type="url" placeholder="https://…/about.jpg" maxlength="600"><label for="siteImageAmbience">תמונת רקע לקריאה לפעולה (אופציונלי, קישור https)</label><input id="siteImageAmbience" type="url" placeholder="https://…/background.jpg" maxlength="600"><input id="siteImageService1" type="hidden"><input id="siteImageService1For" type="hidden"><input id="siteImageService2" type="hidden"><input id="siteImageService2For" type="hidden"><input id="siteImageService3" type="hidden"><input id="siteImageService3For" type="hidden"><input id="siteGallery" type="hidden" value="[]"><p class="fine-print">טיפ: אפשר להעלות תמונות מהטלפון דרך אזור התמונות שמתחת לבונה האתר. אחרי שינוי, לחצו "פרסם עכשיו" באותה כתובת כדי לעדכן את האתר החי.</p>
               <label for="siteGoal">מה האתר צריך להשיג?</label><select id="siteGoal"><option value="leads">לקבל פניות ולידים</option><option value="bookings">לקבוע שיחות או פגישות</option><option value="sales">למכור מוצרים או שירותים</option><option value="trust">לבנות אמון ולהציג מומחיות</option><option value="portfolio">להציג עבודות ופרויקטים</option></select>
               <fieldset class="wa-setup" id="waSetup">
                 <legend>📲 וואטסאפ ואינסטגרם של העסק</legend>
@@ -564,8 +564,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="splash.js?v=20261209-1"></script>
   <script src="config.js?v=20261209-1"></script><script src="error-monitor.js?v=20261209-1"></script>
-  <script src="design-system.js?v=1"></script><script src="site-image-policy.js?v=1"></script><script src="site-luxe.js?v=20261223-releaseqa"></script><script src="site-themes.js?v=20261211-1"></script>
-  <script src="app.js?v=20261223-releaseqa"></script>
+  <script src="design-system.js?v=1"></script><script src="site-image-policy.js?v=2"></script><script src="site-luxe.js?v=20261223-releaseqa"></script><script src="site-themes.js?v=20261211-1"></script>
+  <script src="app.js?v=20261223-servicephotos"></script>
   <script src="supabase-auth.js?v=20261223-releaseqa"></script><script src="business-onboarding.js?v=1"></script><script src="external-wordpress-ui.js?v=1"></script><script src="external-shopify-ui.js?v=1"></script><script src="external-sites.js?v=2"></script>
   <script src="ecommerce.js?v=20261223-product-photos"></script>
   <script src="store-ai.js?v=20261223-releaseqa"></script>
@@ -582,16 +582,16 @@
   <script src="i18n.js?v=20261209-1"></script>
   <script src="help-bot.js?v=20261210-1"></script>
   <script src="friendly-mode.js?v=20261209-1"></script>
-  <script src="vector-logos.js?v=1"></script><script src="creative-studio.js?v=20261223-vector"></script>
+  <script src="vector-logos.js?v=20261223-bilingual"></script><script src="creative-studio.js?v=20261223-vector"></script>
   <script src="growth-hub.js?v=20261209-1"></script>
   <script src="welcome-gate.js?v=20261213-orbit2"></script>
-  <script src="team-dispatch.js?v=1"></script><script src="simple-start.js?v=20261223-releaseqa"></script>
+  <script src="team-dispatch.js?v=3"></script><script src="simple-start.js?v=20261223-agent-routing"></script>
   <script src="ad-strategist.js?v=20261209-1"></script>
   <script src="home-dashboard.js?v=20261209-1"></script>
-  <script src="publish-site.js?v=20261223-releaseqa"></script>
+  <script src="site-legal.js?v=1"></script><script src="publish-site.js?v=20261223-releaseqa"></script>
   <script src="social-connect.js?v=20261211-2"></script>
-  <script src="design-gallery.js?v=1"></script><script src="builder-simple.js?v=20261223-recipe"></script><script src="site-photos.js?v=20261209-1"></script>
-  <script src="campaign-posts.js?v=1"></script><script src="promote.js?v=20261223-posts"></script>
+  <script src="design-gallery.js?v=1"></script><script src="builder-simple.js?v=20261223-servicephotos"></script><script src="site-photos.js?v=20261223-services"></script>
+  <script src="campaign-posts.js?v=3"></script><script src="promote.js?v=20261223-postlogos"></script>
   <script src="my-projects.js?v=20261209-1"></script>
   <script src="system-check.js?v=20261209-1"></script><script src="account-delete.js?v=20261209-1"></script><script src="admin.js?v=20261209-1"></script>
   <script src="social-benchmarks.js?v=20261209-1"></script>

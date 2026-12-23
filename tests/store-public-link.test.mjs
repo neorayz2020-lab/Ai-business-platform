@@ -78,7 +78,7 @@ test('draft → activate a product → publish → retry after failed public cat
     return Response.json(store.status === 'published' ? [store] : []);
   };
   const window={NovaBuildAuth:auth,addEventListener(){}};
-  vm.runInNewContext(dashboard,{window,document:doc,location:new URL(origin),AbortSignal,setTimeout,
+  vm.runInNewContext(dashboard,{window,document:doc,location:new URL(origin),AbortSignal,setTimeout,confirm:()=>true,
     fetch:(address,options)=>{assert.equal(options.credentials,'omit');return worker.fetch(new Request(address,{method:options.method}),env);}});
   const flush=()=>new Promise(setImmediate);
   await flush();
@@ -89,6 +89,9 @@ test('draft → activate a product → publish → retry after failed public cat
   assert.match(get('storePublishStatus').textContent,/לפני פרסום/);
   assert.deepEqual(writes,[]);
   products[0].is_active=true;
+  await get('toggleStorePublish').handlers.click();
+  assert.deepEqual(writes,[]);assert.match(get('storePublishStatus').textContent,/מסמכי הפרטיות/);
+  store.return_policy='Fixture only';store.content={pages:Object.fromEntries(['privacy','terms','accessibility','contact','shipping','warranty'].map(k=>[k,'Fixture only']))};
   await get('toggleStorePublish').handlers.click();
   await flush();
   assert.deepEqual(writes,['published']);

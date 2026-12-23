@@ -11,7 +11,7 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const field = (id, label, type = 'text', extra = '') => '<label>' + label + (type === 'textarea' ? '<textarea id="' + id + '" rows="3" ' + extra + '></textarea>' : '<input id="' + id + '" type="' + type + '" ' + extra + '>') + '</label>';
   const wide = (id, label, rows = 4, extra = '') => '<label class="ecommerce-wide">' + label + '<textarea id="' + id + '" rows="' + rows + '" ' + extra + '></textarea></label>';
-  const PAGES = [['about', 'אודות'], ['shipping', 'משלוחים (מחיר, זמני אספקה, איסוף)'], ['warranty', 'אחריות'], ['care', 'טיפול במוצר'], ['faq', 'שאלות ותשובות (שורה „ש: …” ושורה „ת: …”)'], ['privacy', 'מדיניות פרטיות'], ['terms', 'תנאי שימוש'], ['contact', 'יצירת קשר']];
+  const PAGES = [['about', 'אודות'], ['shipping', 'משלוחים (מחיר, זמני אספקה, איסוף)'], ['warranty', 'אחריות'], ['care', 'טיפול במוצר'], ['faq', 'שאלות ותשובות (שורה „ש: …” ושורה „ת: …”)'], ['privacy', 'מדיניות פרטיות: מטרות, נמענים, בחירת מסירה, שמירה וזכויות'], ['terms', 'תנאי שימוש ומכר מרחוק (תשלום, ביטול ואספקה)'], ['accessibility','מידע נגישות בפועל ומגבלות, איש קשר/רכז אם נדרש'], ['contact', 'שם משפטי, מספר עסק אם נדרש, כתובת ופרטי קשר']];
 
   const panel = document.createElement('details');
   panel.className = 'panel store-design'; panel.id = 'storeDesign';
@@ -38,7 +38,7 @@
     field('sdInstagram', 'קישור לאינסטגרם', 'url', 'maxlength="200" placeholder="https://instagram.com/..."') +
     '<h4 class="ecommerce-wide sd-h">עמודי מידע</h4>' +
     PAGES.map(([k, l]) => wide('sdPage_' + k, l, k === 'faq' ? 6 : 4, 'maxlength="8000"')).join('') +
-    '<p class="fine-print ecommerce-wide">מדיניות החזרות נערכת בפרטי החנות למעלה. עמוד שנשאר ריק לא מופיע בחנות.</p>' +
+    '<p class="fine-print ecommerce-wide">הזינו מידע אמיתי בלבד ואשרו אותו לפני פרסום. אין בתבניות אישור משפטי או נגישות. במדיניות פרטיות יש לפרט גם מדידת כניסות אופציונלית, ספקים, תקופת שמירה וזכויות. מדיניות החזרות נערכת בפרטי החנות למעלה. עמוד ריק לא יופיע.</p>' +
     '<div class="ecommerce-settings-actions"><button class="primary" type="submit" id="sdSave">שמור עיצוב ותוכן</button><span id="sdStatus" class="auth-message" role="status"></span></div>' +
     '</form>' +
     '<div class="sd-subs"><h4 class="sd-h">נרשמים לעדכונים</h4><p id="sdSubs" class="muted">—</p><button type="button" class="secondary" id="sdSubsCsv" hidden>הורדת רשימה (CSV)</button></div>';

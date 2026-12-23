@@ -43,6 +43,12 @@ window.finishUpload=()=>resolver();
 HTML = ('<!doctype html><html dir="rtl"><meta name="viewport" content="width=device-width,initial-scale=1">'
         '<link rel="stylesheet" href="/ecommerce.css"><main id="view-store"><button id="addProduct">הוסף</button>'
         + form + '<div id="productRows"></div><div id="orderRows"></div><script>' + MOCK + '</script><script src="/ecommerce.js"></script></main>')
+OWNER_SITE_HTML = ('<!doctype html><html dir="rtl"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    '<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/app-plus.css"><main id="view-builder">'
+    '<input id="siteImage" type="url"><input id="siteImageAbout" type="url"><input id="siteImageAmbience" type="url"><input id="siteGallery" value="[]" type="hidden">'
+    + ''.join(f'<input id="service{i}Title" value="{["מקלחונים","דלתות","מראות"][i-1]}"><input id="siteImageService{i}" type="hidden"><input id="siteImageService{i}For" type="hidden">' for i in (1,2,3))
+    + '<div class="builder-actions"></div><script>window.NovaBuildAuth={getCurrentUser:()=>({id:"test-owner"}),getClient:()=>({storage:{from:()=>({upload:async()=>({}),getPublicUrl:path=>({data:{publicUrl:"https://example.test/"+path}})})}})};</script>'
+    '<script src="/site-image-policy.js"></script><script src="/site-photos.js"></script></main>')
 SITE = """
 require('./site-luxe.js');
 console.log(window.NovaBuildLuxe.build({
@@ -56,9 +62,9 @@ console.log(window.NovaBuildLuxe.build({
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *_): pass
     def do_GET(self):
-        if self.path in ('/photos', '/service', '/shop-demo'):
+        if self.path in ('/photos', '/service', '/shop-demo','/owner-site-photos'):
             is_shop = self.path == '/shop-demo'
-            content = HTML if self.path=='/photos' else subprocess.check_output(
+            content = OWNER_SITE_HTML if self.path=='/owner-site-photos' else HTML if self.path=='/photos' else subprocess.check_output(
                 ['node','-e','global.window={};'+SITE,'חנות אונליין' if is_shop else 'אתר תדמית','centered' if is_shop else 'split'],
                 cwd=ROOT,text=True)
             self.send_response(200)
@@ -85,6 +91,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=ROOT)) as ser
             expect(page.locator('.hero a[href="#products"]')).to_be_visible()
             page.locator('.hero a[href="#products"]').click()
             expect(page.get_by_role('heading',name='טבעת')).to_be_visible()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            page.goto(base+'/owner-site-photos')
+            page.locator('.photo-panel summary').click()
+            owner_slot=page.locator('.photo-slot').filter(has_text='תמונה לשירות 1')
+            expect(owner_slot).to_contain_text('מקלחונים')
+            page.locator('input[type=file]').nth(4).set_input_files({'name':'service.png','mimeType':'image/png','buffer':PNG})
+            expect(owner_slot.locator('img')).to_be_visible()
+            expect(page.locator('#siteImageService1For')).to_have_value('מקלחונים')
+            page.locator('#service1Title').fill('מעקות')
+            expect(owner_slot.locator('img')).to_have_count(0)
+            expect(owner_slot).to_contain_text('התמונה הקודמת לא תוצג')
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             page.goto(base+'/photos')
             page.locator('#addProduct').click()
