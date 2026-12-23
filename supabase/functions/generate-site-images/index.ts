@@ -14,7 +14,8 @@ const corsHeaders = {
 };
 
 // The app lives at https://app.getnovabuild.workers.dev (December 2026: moved from ai-business-platform.neorayz2020.workers.dev).
-const APP_ORIGINS = ["https://app.getnovabuild.workers.dev"];
+// A staging deployment sets globalThis.NOVA_APP_ORIGIN before this module loads (see STAGING.md); production uses the default.
+const APP_ORIGINS = [String((globalThis as any).NOVA_APP_ORIGIN || "https://app.getnovabuild.workers.dev")];
 let appBase = APP_ORIGINS[0];
 function useCallerOrigin(req: Request) {
   const o = req.headers.get("origin") || "";
