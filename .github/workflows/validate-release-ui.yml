@@ -59,3 +59,15 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f supabase/migrations/20261202_published_sites.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f supabase/migrations/20261223132400_site_measurement.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f tests/sql/site-measurement.sql
+      - name: Fresh complete schema installation in separate disposable PostgreSQL database
+        env:
+          PGPASSWORD: fixture-only
+        run: |
+          createdb -h localhost -U postgres nova_fresh
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d nova_fresh -f tests/sql/full-schema-stubs.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d nova_fresh -f supabase/schema.sql
+          for migration in supabase/migrations/*.sql; do
+            echo "Applying $migration"
+            psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d nova_fresh -f "$migration"
+          done
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d nova_fresh -f tests/sql/full-schema-check.sql
