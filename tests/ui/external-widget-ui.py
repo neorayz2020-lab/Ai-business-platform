@@ -19,18 +19,19 @@ try:
         # Keep production closed Shadow DOM unchanged. Capture test reference only in this disposable page.
         page.add_init_script("""const orig=Element.prototype.attachShadow; Element.prototype.attachShadow=function(opts){const root=orig.call(this,opts);if(this.hasAttribute('data-nova-widget'))window.qaShadow=root;return root;};""")
         page.goto("http://127.0.0.1:8791/")
-        page.wait_for_function("window.qaShadow && window.qaShadow.querySelector('form')")
+        page.wait_for_function("""window.qaShadow && qaShadow.host.isConnected && qaShadow.querySelector('form') && qaShadow.querySelector('[data-nova-action="analytics-accept"]')""")
+        assert page.evaluate("""qaShadow.querySelector('[data-nova-action="analytics-accept"]').textContent==='אפשר'""")
         page.click("#add")
         page.evaluate("""()=>{const form=qaShadow.querySelector('form');form.querySelectorAll('input')[0].value='Widget QA';form.querySelectorAll('input')[1].value='qa-widget@example.test';form.dispatchEvent(new Event('submit',{cancelable:true}));}""")
         page.wait_for_timeout(300)
         assert not results()["events"],"pre-consent lead/cart leaked"
-        page.evaluate("""()=>[...qaShadow.querySelectorAll('button')].find(x=>x.textContent==='אפשר').click()""")
-        page.wait_for_function("""[...qaShadow.querySelectorAll('button')].some(x=>x.textContent==='בטל הסכמת מדידה')""")
+        page.evaluate("""()=>qaShadow.querySelector('[data-nova-action="analytics-accept"]').click()""")
+        page.wait_for_function("""qaShadow.querySelector('[data-nova-action="analytics-revoke"]')""")
         page.click("#add")
         page.evaluate("""()=>{const f=qaShadow.querySelector('form');f.querySelector('input[type=checkbox]').checked=true;f.dispatchEvent(new Event('submit',{cancelable:true}));}""")
         page.wait_for_function("""qaShadow.querySelector('[role=status]').textContent==='הפנייה נשלחה'""")
         # Don't actually navigate to WhatsApp. The widget click listener is exercised with navigation prevented.
-        page.evaluate("""()=>{const a=[...qaShadow.querySelectorAll('a')].find(x=>x.textContent==='וואטסאפ');a.addEventListener('click',e=>e.preventDefault(),{once:true});a.click();}""")
+        page.evaluate("""()=>{const a=qaShadow.querySelector('[data-nova-action="whatsapp"]');a.addEventListener('click',e=>e.preventDefault(),{once:true});a.click();}""")
         for _ in range(20):
             events=results()["events"]
             if any(x.get("p_kind")=="whatsapp_click" for x in events):break
@@ -40,7 +41,7 @@ try:
         assert sum(x.get("p_kind")=="lead" for x in events)==1
         assert sum(x.get("p_kind")=="whatsapp_click" for x in events)==1
         assert not any(x.get("p_kind") in ("order","purchase") for x in events)
-        page.evaluate("""()=>[...qaShadow.querySelectorAll('button')].find(x=>x.textContent==='בטל הסכמת מדידה').click()""")
+        page.evaluate("""()=>qaShadow.querySelector('[data-nova-action="analytics-revoke"]').click()""")
         page.click("#add")
         page.wait_for_timeout(350)
         r=results();assert sum(x.get("p_kind")=="add" for x in r["events"])==1,"cart transmitted after withdrawal"

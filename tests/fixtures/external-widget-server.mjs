@@ -24,11 +24,11 @@ const fetcher=async(url,opts)=>{const u=new URL(url);if(u.pathname.endsWith('/ex
  }
  throw Error('Unexpected fixture DB request');
 };
-const page=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>Fixture</title><h1>Test storefront</h1><button id="add" onclick="window.dispatchEvent(new CustomEvent(\'novablink:commerce\',{detail:{kind:\'add\',product:\'QA-1\',quantity:2,amountMinor:1500,currency:\'ILS\'}}))">Add fixture cart</button><script async src="'+app+'/external-widget.js?id='+site+'"><\/script>');});page.listen(8791,'127.0.0.1');
+const page=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fixture</title><h1>Test storefront</h1><button id="add" onclick="window.dispatchEvent(new CustomEvent(\'novablink:commerce\',{detail:{kind:\'add\',product:\'QA-1\',quantity:2,amountMinor:1500,currency:\'ILS\'}}))">Add fixture cart</button><script async src="'+app+'/external-widget.js?id='+site+'"><\/script>');});page.listen(8791,'127.0.0.1');
 const server=http.createServer(async(req,res)=>{
  try{
  const url=new URL(req.url,app);
- if(url.pathname==='/external-widget.js'){res.writeHead(200,{'Content-Type':'application/javascript'});res.end(await readFile(new URL('../../external-widget.js',import.meta.url)));return;}
+ if(url.pathname==='/external-widget.js'){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8'});res.end(await readFile(new URL('../../external-widget.js',import.meta.url)));return;}
  if(url.pathname==='/fixture-results'){let db=null;if(live)db=JSON.parse(sql('select jsonb_build_object(\'leads\',(select count(*) from public.leads where user_id='+q(owner)+' and name=\'Widget QA\'),\'funnel\',public.external_shop_funnel('+q(site)+','+q(owner)+'))'));res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({events,db,mode:live?'actual worker handler + real disposable PostgreSQL RPC':'actual worker handler + mocked DB'}));return;}
  const list=[];for await(const chunk of req)list.push(chunk);
  const request=new Request(url,{method:req.method,headers:req.headers,...(['GET','HEAD'].includes(req.method)?{}:{body:Buffer.concat(list)})});

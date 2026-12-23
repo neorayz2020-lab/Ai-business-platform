@@ -40,6 +40,7 @@ jobs:
       - name: Browser widget, Worker handler and real disposable DB RPC
         run: NOVA_QA_POSTGRES=1 python tests/ui/external-widget-ui.py
       - name: Bounded public scanner smoke (reports individual outcomes, no retries)
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p qa-external
           node tests/public-external-smoke.mjs qa-external/public-scan-results.json

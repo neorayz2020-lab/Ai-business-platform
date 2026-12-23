@@ -13,18 +13,19 @@
  const link=(text,url,parent=panel)=>{const e=add('a',text,parent);e.href=url;e.target='_blank';e.rel='noopener noreferrer';return e;};
  if(cfg.banner)add('p',cfg.banner);
  const wa=cfg.whatsapp&&/^[1-9]\d{7,14}$/.test(cfg.whatsapp)?link('וואטסאפ','https://wa.me/'+cfg.whatsapp):null;
+ if(wa)wa.dataset.novaAction='whatsapp';
  if(cfg.instagram&&/^[\w.]{1,30}$/.test(cfg.instagram))link('אינסטגרם','https://www.instagram.com/'+cfg.instagram+'/');
  let privacy='';try{const p=new URL(cfg.privacyURL);if(p.protocol==='https:')privacy=p.href;}catch{}
  if(cfg.leads&&privacy){
   const details=add('details','');add('summary','השאירו פרטים',details);const form=add('form','',details);
   const field=(label,max)=>{const l=add('label',label,form),f=add('input','',l);f.required=true;f.maxLength=max;return f;};const name=field('שם',160),contact=field('טלפון או אימייל',200);
   const l=add('label','',form),consent=add('input','',l);consent.type='checkbox';consent.required=true;l.append(' אני מסכים להעברת פרטי הפנייה לעסק באמצעות NovaBlink. ');link('מדיניות הפרטיות',privacy,l);
-  const send=add('button','שלח פנייה',form);send.type='submit';const status=add('p','',form);status.setAttribute('role','status');
+  const send=add('button','שלח פנייה',form);send.type='submit';send.dataset.novaAction='lead-submit';const status=add('p','',form);status.setAttribute('role','status');
   form.addEventListener('submit',async e=>{e.preventDefault();if(!consent.checked)return;send.disabled=true;try{await post({kind:'lead',consent:true,name:name.value,contact:contact.value});status.textContent='הפנייה נשלחה';form.reset();}catch{status.textContent='לא הצלחנו לשלוח. אפשר לנסות שוב.';}finally{send.disabled=false;}});
  }
- if(cfg.analytics&&privacy){const box=add('div','');add('p','לאפשר מדידת כניסה אנונימית? אין עוגיות או מזהה מבקר.',box);link('מדיניות הפרטיות',privacy,box);const yes=add('button','אפשר',box),no=add('button','לא עכשיו',box);let sent=false,session='',heartbeat=null,enabled=false;
+ if(cfg.analytics&&privacy){const box=add('div','');add('p','לאפשר מדידת כניסה אנונימית? אין עוגיות או מזהה מבקר.',box);link('מדיניות הפרטיות',privacy,box);const yes=add('button','אפשר',box),no=add('button','לא עכשיו',box);yes.type=no.type='button';yes.dataset.novaAction='analytics-accept';no.dataset.novaAction='analytics-decline';let sent=false,session='',heartbeat=null,enabled=false;
  yes.onclick=async()=>{if(sent)return;sent=true;session=crypto.randomUUID();try{
-  await post({kind:'entry',session,consent:true});enabled=true;box.replaceChildren();const stop=add('button','בטל הסכמת מדידה',box);
+  await post({kind:'entry',session,consent:true});enabled=true;box.replaceChildren();const stop=add('button','בטל הסכמת מדידה',box);stop.type='button';stop.dataset.novaAction='analytics-revoke';
   const event=(kind,extra={})=>enabled?post({kind,session,consent:true,...extra}).catch(()=>{}):Promise.resolve();
   heartbeat=setInterval(()=>{if(!document.hidden)event('heartbeat');},30000);
   const visibility=()=>event(document.hidden?'exit':'heartbeat'),leave=()=>event('exit');
