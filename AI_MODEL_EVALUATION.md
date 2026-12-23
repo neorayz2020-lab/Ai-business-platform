@@ -12,3 +12,8 @@ Use the same factual business descriptions for a barber, law office and restaura
 - Legal: contract review and small business law, consultations by appointment; do not invent qualifications or results.
 - Restaurant: Mediterranean dishes; menu with supplied items only, no made-up prices or opening hours.
 Use staging or a dedicated test account, run provider variants only after budget approval, remove test projects. Recommendation until measured: retain validated multi-provider fallback; test Cloudflare-only for cost-sensitive draft workflow and premium Claude only if superior quality/outcomes justify measured price.
+
+## Verified production signals from read-only logs on 23 December
+- `generate-website` version 40: one HTTP 200 POST in the last 24 hours; success-provider identity not captured. Gemini 3.8 Flash logged HTTP 503 high-demand. A 200 alone does not establish which fallback returned.
+- Three site-image failures: Gemini HTTP 429 quota exceeded, Cloudflare image backup missing `CF_ACCOUNT_ID / CF_AI_TOKEN`. No claim that live image generation is fixed until branch deployment and provider test.
+- Public official prices checked by project owner assistant 23 December: [Gemini 3.8 Flash](https://aistudio.google.com/docs/pricing#gemini-3.8-flash) $0.75/$3.75 per million input/output through December 31 then $1.50/$7.50; [Claude Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/overview) $2/$10; [GPT-6.1 Terra](https://developers.openai.com/api/docs/pricing) $1/$5; GPT-6.2 Sol $2/$10 (short-context standard). Illustrative 10k input + 5k output would cost Gemini Jan $0.0525, Terra $0.035, Sonnet/Sol $0.07, excluding images/retries; not a usage forecast.
