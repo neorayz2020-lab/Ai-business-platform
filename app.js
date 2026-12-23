@@ -80,10 +80,11 @@ const businessProfileFields = {
   business_name: 'profileBusinessName', industry: 'profileIndustry', description: 'profileDescription',
   services: 'profileServices', target_audience: 'profileAudience', service_area: 'profileArea',
   communication_style: 'profileTone', preferred_language: 'profileLanguage', website_url: 'profileWebsite',
-  public_phone: 'profilePublicPhone', whatsapp_phone: 'profileWhatsapp'
+  public_phone: 'profilePublicPhone', whatsapp_phone: 'profileWhatsapp', instagram_url:'profileInstagram', logo_url:'profileLogo'
 };
 function fillBusinessProfile(profile) {
   if (!profile) return;
+  if ($('#profileImages')) $('#profileImages').value=(Array.isArray(profile.image_urls)?profile.image_urls:[]).join('\n');
   Object.entries(businessProfileFields).forEach(([key,id]) => {
     const field = document.getElementById(id);
     if (field && profile[key] !== undefined && document.activeElement !== field) field.value = profile[key] || '';
@@ -94,19 +95,9 @@ function fillBusinessProfile(profile) {
   });
   const phone = document.getElementById('leadPhone');
   if (phone && profile.whatsapp_phone && !phone.value.trim()) phone.value = profile.whatsapp_phone;
-  // The customer's site gets working contact buttons from the business profile (WhatsApp first, then phone).
-  const siteContact = document.getElementById('siteContact');
-  const reach = profile.whatsapp_phone || profile.public_phone || '';
-  if (siteContact && reach && !siteContact.value.trim()) siteContact.value = reach;
-  const siteWa = document.getElementById('siteWhatsapp');
-  if (siteWa && profile.whatsapp_phone && !siteWa.value.trim()) { siteWa.value = profile.whatsapp_phone; updateWaPreview(); }
+
 }
-// WhatsApp number, Instagram and the WhatsApp opening message are remembered on this device.
-['siteWhatsapp','siteInstagram','siteWaMessage','siteAddress','siteHours','siteTestimonials'].forEach(id => {
-  const field = document.getElementById(id); if (!field) return;
-  try { const saved = localStorage.getItem('nb-' + id); if (saved && !field.value) field.value = saved; } catch (_) {}
-  field.addEventListener('change', () => { try { localStorage.setItem('nb-' + id, field.value.trim()); } catch (_) {} });
-});
+// Contact settings live in the owner's database/project; never inherit a different account's local browser data.
 // Live check under the WhatsApp fields: shows where inquiries will go and lets the owner test the button.
 function updateWaPreview() {
   const box = document.getElementById('waPreview'); if (!box) return;
@@ -145,6 +136,7 @@ $('#businessProfileForm')?.addEventListener('submit', async event => {
   const button = $('#saveBusinessProfile'), status = $('#businessProfileStatus');
   const payload = {};
   Object.entries(businessProfileFields).forEach(([key,id]) => { payload[key] = $('#' + id)?.value.trim() || ''; });
+  payload.image_urls=($('#profileImages')?.value||'').split('\n').map(s=>s.trim()).filter(Boolean);payload.onboarding_skipped=false;
   if (!window.NovaBuildAuth?.saveBusinessProfile) { status.textContent = 'שירות החשבון עדיין נטען. רענן את העמוד ונסה שוב.'; return; }
   button.disabled = true; status.textContent = 'שומר את פרופיל העסק…';
   try {
@@ -330,7 +322,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
       const ownerImages = { hero: heroImg, about: safe(document.getElementById('siteImageAbout')?.value), ambience: safe(document.getElementById('siteImageAmbience')?.value), gallery: ownGallery };
       const chosenImages = window.NovaBuildImagePolicy?.select(ownerImages, aiImages) || { ...aiImages, ...ownerImages };
       return window.NovaBuildLuxe.build({
-        lang, recipe: ai?.recipe || null, layout: choices.includes(preferredStyle) ? ({luxury:'editorial',editorial:'split',minimal:'centered',corporate:'split',architectural:'editorial'})[designStyle] : layout, designStyle, siteType: type, products: Array.isArray(ai?.products) ? ai.products.slice(0, 8) : [], name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
+        lang, logoUrl: ai?.logoUrl || '', recipe: ai?.recipe || null, layout: choices.includes(preferredStyle) ? ({luxury:'editorial',editorial:'split',minimal:'centered',corporate:'split',architectural:'editorial'})[designStyle] : layout, designStyle, siteType: type, products: Array.isArray(ai?.products) ? ai.products.slice(0, 8) : [], name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
         colors: (document.getElementById('siteTheme')?.value && theme) ? theme.v : (choices.includes(preferredStyle) ? palettes[({luxury:'midnight',editorial:'atelier',minimal:'graphite',corporate:'blueprint',architectural:'forest'})[designStyle]] : theme ? theme.v : palette), serif: theme ? theme.serif : '',
         eyebrow: text(ai?.eyebrow, t('פתרונות בהתאמה אישית','Thoughtfully tailored')),
         headline: text(ai?.headline, headline || t('פתרונות מקצועיים שמקדמים את העסק שלך','Professional solutions that move your business forward')),
@@ -459,6 +451,13 @@ liveEditIds.forEach(id => {
 $('#makeAIWebsite').addEventListener('click', async () => {
   const status = $('#aiWebsiteStatus');
   const button = $('#makeAIWebsite');
+  const noBusiness=$('#siteNoBusiness')?.checked===true;
+  const profile=!noBusiness ? await window.NovaBuildAuth?.getBusinessProfile?.().catch(()=>null) : null;
+  if(profile&&!profile.onboarding_skipped){
+    const fill=(id,v)=>{const e=$('#'+id);if(e&&!e.value.trim()&&v)e.value=v;};
+    fill('siteName',profile.business_name);fill('siteBrief',[profile.industry,profile.description,profile.services,profile.target_audience,profile.service_area].filter(Boolean).join(' · '));fill('siteContact',profile.whatsapp_phone||profile.public_phone);fill('siteWhatsapp',profile.whatsapp_phone);fill('siteInstagram',profile.instagram_url);
+    const assets=Array.isArray(profile.image_urls)?profile.image_urls:[];fill('siteImage',assets[0]);fill('siteImageAbout',assets[1]);fill('siteImageAmbience',assets[2]);if ($('#siteGallery')?.value==='[]'&&assets.length>3)$('#siteGallery').value=JSON.stringify(assets.slice(3));
+  }
   const brief = $('#siteBrief').value.trim();
   if (!brief && !$('#siteName').value.trim()) { status.textContent = 'כתבו כמה מילים על העסק (שם או תחום) ולחצו שוב.'; $('#siteBrief').focus(); return; }
   button.disabled = true;
@@ -469,7 +468,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
     const website = await generateWebsiteCopyWithAI({
       businessName: $('#siteName').value.trim() || 'Your Business',
       siteType: $('#siteType').value,
-      siteStyle: $('#siteStyle')?.value || 'ai',
+      siteStyle: $('#siteStyle')?.value || 'ai', noBusiness,
       recentRecipes: JSON.stringify(window.NovaBuildDesignSystem?.history(window.NovaBuildAuth?.getCurrentUser?.()?.id||'').slice(0,6)||[]),
       conversionGoal: $('#siteGoal')?.value || 'leads',
       brief,
@@ -489,6 +488,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
       }
     }
     generatedSiteDesign = website;
+    if(profile?.logo_url&&!profile.onboarding_skipped) website.logoUrl=profile.logo_url;
     if (window.NovaBuildDesignSystem) { website.recipe = window.NovaBuildDesignSystem.normalize(website.recipe || {palette:website.palette}, website.designStyle); window.NovaBuildDesignSystem.remember(window.NovaBuildAuth?.getCurrentUser?.()?.id, website.recipe); }
     $('#siteHeadline').value = website.headline || '';
     $('#siteButton').value = website.buttonText || 'Contact us';

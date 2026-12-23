@@ -291,7 +291,7 @@
                 <label for="contactText">Contact section text</label><textarea id="contactText" rows="2" maxlength="220" placeholder="Have a question or an idea? We’d love to hear from you."></textarea>
               </details>
               </details>
-              <div class="builder-actions"><button class="primary" id="makeAIWebsite" type="button">Generate with AI ✦</button><button class="secondary" id="makeBrief" type="button">Use starter template</button><button class="secondary" id="clearSite" type="button">Clear</button></div><p class="fine-print" id="aiWebsiteStatus" aria-live="polite">טיוטה בסיסית זמינה מיד. יצירה באמצעות AI דורשת התחברות והגדרה.</p>
+              <div class="builder-actions"><label class="ecommerce-check"><input type="checkbox" id="siteNoBusiness"> ללא עסק – לא להשתמש בפרופיל השמור בבנייה הזו</label><button class="primary" id="makeAIWebsite" type="button">Generate with AI ✦</button><button class="secondary" id="makeBrief" type="button">Use starter template</button><button class="secondary" id="clearSite" type="button">Clear</button></div><p class="fine-print" id="aiWebsiteStatus" aria-live="polite">טיוטה בסיסית זמינה מיד. יצירה באמצעות AI דורשת התחברות והגדרה.</p>
               <div class="output hidden" id="siteOutput" aria-live="polite"></div>
             </div>
             <div class="panel builder-preview-panel">
@@ -483,8 +483,8 @@
             <label for="profileWebsite">אתר העסק (אם קיים)</label><input id="profileWebsite" type="url" maxlength="500" placeholder="https://example.com">
             <label for="profilePublicPhone">טלפון עסקי</label><input id="profilePublicPhone" type="tel" maxlength="40" placeholder="מספר טלפון לפניות">
             <label for="profileWhatsapp">WhatsApp Business</label><input id="profileWhatsapp" type="tel" maxlength="40" placeholder="מספר עם קידומת מדינה, אם יש">
-            <button class="primary" id="saveBusinessProfile" type="submit">שמור את פרטי העסק</button>
-            <p id="businessProfileStatus" class="auth-message" role="status" aria-live="polite">התחבר לחשבון כדי לשמור את פרופיל העסק.</p>
+            <label for="profileInstagram">Instagram</label><input id="profileInstagram" type="url" maxlength="500" placeholder="https://instagram.com/..."><label for="profileLogo">לוגו (קישור ציבורי)</label><input id="profileLogo" type="url" maxlength="2000"><label for="profileImages">תמונות העסק (קישור ציבורי בכל שורה, עד 8)</label><textarea id="profileImages" rows="3"></textarea><label for="profileAsset">העלאת תמונה או לוגו מהמכשיר (יוצג ללקוחות)</label><input id="profileAsset" type="file" accept="image/jpeg,image/png,image/webp"><button class="secondary" type="button" id="profileUploadLogo">העלה כלוגו</button><button class="secondary" type="button" id="profileUploadPhoto">העלה כתמונת עסק</button><button class="primary" id="saveBusinessProfile" type="submit">שמור את פרטי העסק</button>
+            <button class="secondary" type="button" id="skipBusinessProfile">ללא עסק</button><p id="businessProfileStatus" class="auth-message" role="status" aria-live="polite">התחבר לחשבון כדי לשמור את פרופיל העסק.</p>
           </form>
         </section>
         <section class="view" id="view-settings">
@@ -565,7 +565,7 @@
   <script src="config.js?v=20261209-1"></script><script src="error-monitor.js?v=20261209-1"></script>
   <script src="design-system.js?v=1"></script><script src="site-image-policy.js?v=1"></script><script src="site-luxe.js?v=20261223-image-policy"></script><script src="site-themes.js?v=20261211-1"></script>
   <script src="app.js?v=20261221-art-direction"></script>
-  <script src="supabase-auth.js?v=20261219-studio1"></script>
+  <script src="supabase-auth.js?v=20261223-profile"></script><script src="business-onboarding.js?v=1"></script>
   <script src="ecommerce.js?v=20261223-product-photos"></script>
   <script src="store-ai.js?v=20261221-store-workflow2"></script>
   <script src="store-ai-editor.js?v=20261210-2"></script>

@@ -138,7 +138,10 @@
     }
     if (typeof window.NovaBuildEasyBuild !== 'function') { say(en() ? 'Builder is loading. Try again in a moment.' : 'הבונה עדיין נטען. נסה שוב בעוד רגע.', 'error'); return; }
     say('', 'info');
-    if (window.NovaBuildEasyBuild('', value, selected)) { text.value = ''; preset = null; }
+    const profile=window.NovaBuildAuth?.getBusinessProfileCached?.();
+    const generic=/^(?:תבנה|בנה|תכין|צור|תעשה|build|create|make)\s+(?:לי\s+|me\s+)?(?:אתר|website|site)(?:\s+(?:לעסק|for my business))?[.!?]?$/i.test(value);
+    const context=generic&&profile?.business_name&&!profile.onboarding_skipped?[profile.industry,profile.description,profile.services,profile.target_audience].filter(Boolean).join(' · '):'';
+    if (window.NovaBuildEasyBuild(context?profile.business_name:'', context||value, selected)) { text.value = ''; preset = null; }
   }, true);
 
   form.querySelectorAll('.sx-chip').forEach(b => b.addEventListener('click', () => {

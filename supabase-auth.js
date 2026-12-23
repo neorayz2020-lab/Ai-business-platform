@@ -193,9 +193,14 @@
       const fields = ['business_name','industry','description','services','target_audience','service_area','communication_style','preferred_language','website_url','public_phone','whatsapp_phone'];
       const record = { user_id: currentUser.id };
       fields.forEach(key => {
-        const value = payload && payload[key] !== undefined ? payload[key] : '';
+        const value = payload && payload[key] !== undefined ? payload[key] : businessProfile?.[key] || '';
         record[key] = String(value).trim().slice(0, key === 'description' || key === 'services' ? 1800 : key === 'target_audience' ? 500 : key === 'service_area' ? 240 : 500);
       });
+      const safeURL=v=>/^https:\/\/[^\s'"()<>\\]+$/i.test(String(v||''))?String(v).slice(0,2000):'';
+      if(payload?.instagram_url!==undefined)record.instagram_url=/^https:\/\/(www\.)?instagram\.com\//.test(String(payload.instagram_url))?String(payload.instagram_url).slice(0,500):'';
+      if(payload?.logo_url!==undefined)record.logo_url=safeURL(payload.logo_url);
+      if(payload?.image_urls!==undefined)record.image_urls=[...new Set((Array.isArray(payload.image_urls)?payload.image_urls:[]).map(safeURL).filter(Boolean))].slice(0,8);
+      if(payload?.onboarding_skipped!==undefined)record.onboarding_skipped=Boolean(payload.onboarding_skipped);
       const { data, error } = await client.from('business_profiles').upsert(record, {onConflict:'user_id'}).select('*').single();
       if (error) throw new Error(error.message || 'לא הצלחתי לשמור את פרטי העסק.');
       businessProfile = data;
@@ -454,7 +459,7 @@
       if (!client) throw new Error('שירות החשבון אינו מוגדר.');
       if (!currentUser) throw new Error('כדי להשתמש בסוכני AI צריך ליצור חשבון חינמי או להתחבר. לחץ על „חשבון / התחברות” למעלה.');
       const profile = businessProfile || await loadBusinessProfile();
-      const { data, error } = await client.functions.invoke('business-agent', { body: { mode, businessProfile: profile ? JSON.stringify(profile) : '', ...payload } });
+      const { data, error } = await client.functions.invoke('business-agent', { body: { mode, businessProfile: !payload?.noBusiness && profile && !profile.onboarding_skipped ? JSON.stringify(profile) : '', ...payload } });
       if (error) {
         let message = error.message || 'בקשת הסוכן נכשלה.';
         try {
@@ -475,7 +480,7 @@
       const profile = businessProfile || await loadBusinessProfile();
       // AI Design Learning: which project's/client's saved preferences to use (none unless the owner picked one).
       const target = payload.designProjectId ? {} : (window.NovaBuildDesignLearning?.generationTarget?.() || {});
-      const body = { ...payload, ...target, businessContext: profile ? JSON.stringify(profile) : '' };
+      const body = { ...payload, ...target, businessContext: !payload.noBusiness && profile && !profile.onboarding_skipped ? JSON.stringify(profile) : '' };
       // A long AI request on a phone can lose its connection (Safari: "Load failed"). That is not an AI error:
       // try once more before giving up, so the owner gets the AI site instead of the basic one.
       let { data, error } = await client.functions.invoke('generate-website', { body });

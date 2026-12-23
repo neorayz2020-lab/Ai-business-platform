@@ -40,7 +40,7 @@
       : '';
     const ambBg = img.ambience ? 'background-image:linear-gradient(0deg,rgba(8,8,10,.62),rgba(8,8,10,.62)),url(\'' + cssUrl(img.ambience) + '\')' : '';
 
-    const nav = '<header class="nav"><a class="brand" href="#top">' + esc(d.name) + '</a><nav class="links" aria-label="' + t('ניווט', 'Navigation') + '">'
+    const nav = '<header class="nav"><a class="brand" href="#top">' + (cssUrl(d.logoUrl)?'<img style="max-height:48px;width:auto" src="'+esc(d.logoUrl)+'" alt="'+esc(d.name)+'">':esc(d.name)) + '</a><nav class="links" aria-label="' + t('ניווט', 'Navigation') + '">'
       + (storeMode ? (products.length ? '<a href="#products">' + t('הקולקציה', 'Collection') + '</a>' : '') : (services.length ? '<a href="#services">' + t('שירותים', 'Services') + '</a>' : ''))
       + '<a href="#about">' + t('אודות', 'About') + '</a>'
       + (galleryImages.length ? '<a href="#gallery">' + t('גלריה', 'Gallery') + '</a>' : '')

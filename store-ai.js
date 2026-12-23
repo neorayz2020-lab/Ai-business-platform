@@ -26,7 +26,7 @@
     '<label>קטגוריה מרכזית<input id="storeAiCategory" maxlength="120" placeholder="למשל: תכשיטים"></label>' +
     '<label>סוג החנות<select id="storeAiType"><option value="auto">זיהוי אוטומטי לפי התיאור</option><option value="jewelry">תכשיטים ואקססוריז</option><option value="fashion">אופנה וביגוד</option><option value="food">מזון ומשקאות</option><option value="home">בית וריהוט</option><option value="electronics">אלקטרוניקה וגאדג׳טים</option><option value="beauty">יופי וטיפוח</option><option value="sports">ספורט ופנאי</option><option value="pets">חיות מחמד</option><option value="kids">ילדים ותינוקות</option><option value="auto-vehicles">רכב ותחבורה</option><option value="special">מוצרים מיוחדים ומתנות</option><option value="custom">נישה אחרת</option></select></label>' +
     '<label>כמה מוצרים ליצור?<input id="storeAiCount" type="number" min="1" max="' + MAX_PRODUCTS + '" step="1" value="3" inputmode="numeric"></label>' +
-    '<label class="ecommerce-check"><input id="storeAiImages" type="checkbox"> להוסיף תמונות AI להמחשה</label></div></details>' +
+    '<label class="ecommerce-check"><input id="storeAiNoBusiness" type="checkbox"> ללא עסק – בנייה ללא הפרופיל השמור</label><label class="ecommerce-check"><input id="storeAiImages" type="checkbox"> להוסיף תמונות AI להמחשה</label></div></details>' +
     '<div class="ecommerce-settings-actions ecommerce-wide" style="order:3"><button class="primary" type="submit" id="storeAiGo">הכנת טיוטת חנות</button></div>' +
     '</form>' +
     '<button class="secondary" type="button" id="storeAiReview" hidden>בדקו את המוצרים בקטלוג</button>' +
@@ -94,8 +94,8 @@
   async function generateStoreCatalog(ctx, existing = []) {
     const c=auth()?.getClient?.(), session=c?await c.auth.getSession():null, token=session?.data?.session?.access_token||'';
     if(!token)throw new Error('צריך להתחבר כדי לבנות חנות.');
-    const profile=await auth()?.getBusinessProfile?.().catch(()=>null);
-    const response=await fetch('/api/store-catalog',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({ ...ctx,wanted:Math.min(10,ctx.wanted),existing,businessContext:profile?JSON.stringify(profile):''})});
+    const profile=ctx.noBusiness?null:await auth()?.getBusinessProfile?.().catch(()=>null);
+    const response=await fetch('/api/store-catalog',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({ ...ctx,wanted:Math.min(10,ctx.wanted),existing,businessContext:profile&&!profile.onboarding_skipped?JSON.stringify(profile):''})});
     const body=await response.json().catch(()=>({}));
     if(!response.ok||!Array.isArray(body.store?.products))throw new Error(body.error||'מנוע החנויות לא זמין.');
     return {...body.store, model:body.model,provider:body.provider};
@@ -112,9 +112,12 @@
 
   $('storeAiForm').addEventListener('submit', async event => {
     event.preventDefault();
-    const brief = $('storeAiBrief').value.trim();
-    const name = $('storeAiName').value.trim();
-    const category = $('storeAiCategory').value.trim();
+    const noBusiness=$('storeAiNoBusiness')?.checked===true;
+    const profile=noBusiness?null:await auth()?.getBusinessProfile?.().catch(()=>null);
+    const p=profile&&!profile.onboarding_skipped?profile:{};
+    const brief = $('storeAiBrief').value.trim() || [p.industry,p.description,p.services].filter(Boolean).join(' · ');
+    const name = $('storeAiName').value.trim() || p.business_name || '';
+    const category = $('storeAiCategory').value.trim() || p.industry || '';
     const wantImages = $('storeAiImages').checked;
     const wanted = Math.min(MAX_PRODUCTS, Math.max(1, Math.round(Number($('storeAiCount').value) || 3)));
     const chosen = $('storeAiType').value; const storeType = chosen === 'auto' ? detectType(name + ' ' + category + ' ' + brief) : chosen === 'auto-vehicles' ? 'auto' : chosen;
@@ -127,13 +130,13 @@
       // 1. Dedicated server-side commerce bot with explicit product count, no website engine.
       let s = step('בוט החנויות מכין קטלוג…');
       let site;
-      try { site=await generateStoreCatalog({name,category,brief,type:storeType,wanted}); }
+      try { site=await generateStoreCatalog({name,category,brief,type:storeType,wanted,noBusiness}); }
       catch(e) {s.fail('יצירת הקטלוג נכשלה, ניתן לנסות שוב.');throw e;}
       let products = (Array.isArray(site?.products) ? site.products : []).filter(p => clean(p?.name, 180));
       if (products.length < wanted) {
         s.done(products.length ? 'נכתבו ' + products.length + ' מוצרים ראשונים' : 'החנות נכתבה; המוצרים נכתבים בשלב נפרד');
         s = step('כותב עוד ' + (wanted - products.length) + ' מוצרים…');
-        products = await moreProducts(products, wanted, { name: name || site.name || '', category, brief, type: storeType });
+        products = await moreProducts(products, wanted, { name: name || site.name || '', category, brief, type: storeType, noBusiness });
       }
       products = products.slice(0, wanted);
       if (!products.length) { s.fail('ה-AI לא החזיר מוצרים. נסה לתאר בפירוט מה מוכרים.'); throw new Error('no-products'); }
@@ -152,6 +155,7 @@
         storeContent = existingStore?.content && typeof existingStore.content === 'object' ? { ...existingStore.content } : {};
       } catch (_) { throw new Error('store-load'); }
       if (!existingStore) throw new Error('store-load');
+      if(p.logo_url&&!storeTheme.logo_url)storeTheme.logo_url=p.logo_url;
       if (site.recipe && window.NovaBuildDesignSystem && !['style','mode','bg','surface','text','accent','font','recipe'].some(k=>storeTheme[k])) storeTheme.recipe=window.NovaBuildDesignSystem.normalize(site.recipe);
       if (storeType === 'jewelry' && existingStore) {
         const visualDefaults = ['style', 'mode', 'bg', 'surface', 'text', 'accent', 'font'].some(key => storeTheme[key]) ? {} : {
