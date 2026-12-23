@@ -16,7 +16,7 @@ HTML = '''<!doctype html><html lang=he dir=rtl><meta name=viewport content="widt
 <script>const campaign={headline:"תכשיטים בעיצוב נקי",primaryText:"הכירו את הקולקציה שלנו.",cta:"לפרטים",hashtags:["תכשיטים","סטייל"]};
 window.draw=(lang)=>document.querySelector('#fixture').replaceChildren(
   NovaBuildCampaignPosts.mount(lang==='en'?{headline:'Fine jewelry',primaryText:'Discover the collection.',cta:'Explore',hashtags:['jewelry']}:campaign,
-  'Instagram',{lang,businessName:lang==='en'?'AVÉRA':'ליאם אוורה'})
+  'Instagram',{lang,businessName:lang==='en'?'AVÉRA':'ליאם אוורה',logoUrl:'https://brand-fixture.test/logo.png'})
 );
 draw('he');Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});</script>'''
 class Handler(SimpleHTTPRequestHandler):
@@ -35,10 +35,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=ROOT)) as ser
         for width in (390,1440):
             page=browser.new_page(viewport={'width':width,'height':850},accept_downloads=True)
             errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
+            page.route('https://brand-fixture.test/logo.png',lambda route:route.fulfill(body=PNG,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'}))
             page.goto(f'http://127.0.0.1:{server.server_port}/fixture')
             cards=page.locator('.pr-post-variant');expect(cards).to_have_count(3)
             card=cards.first;canvas=card.locator('canvas')
             assert canvas.evaluate('c=>[c.width,c.height]')==[1080,1080]
+            expect(card.get_by_alt_text('ליאם אוורה',exact=True)).to_be_visible()
             orig=canvas.evaluate('c=>c.toDataURL()')
             card.get_by_label('כותרת',exact=True).fill('תכשיטי כסף בעיצוב חדש')
             assert canvas.evaluate('c=>c.toDataURL()')!=orig

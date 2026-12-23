@@ -15,3 +15,10 @@ test('all formats keep long unbroken text printable inside image and never overl
   for(let i=0;i<printed.length;i++){let p=printed[i];assert.ok(p.y>=0&&p.y+p.size<=canvas.height*.96);assert.ok(p.width<=canvas.width*.86);if(i)assert.ok(p.y>=printed[i-1].y+printed[i-1].size);}
  }
 });
+
+test('saved logo is included in actual composited image on an accessible light backing',()=>{
+ const drawn=[];const ctx={font:'16px Arial',createLinearGradient:()=>({addColorStop(){}}),fillRect(){},beginPath(){},arc(){},stroke(){},measureText(s){return {width:s.length*16};},fillText(){},drawImage(...args){drawn.push(args);}};
+ const canvas={getContext:()=>ctx},logo={naturalWidth:800,naturalHeight:580};
+ window.NovaBuildCampaignPosts.compose(canvas,{format:2,theme:0,headline:'ליאם אוורה',caption:'תיאור',cta:'לפרטים'},null,logo);
+ assert.equal(drawn.length,1);assert.equal(drawn[0][0],logo);const [,x,y,w,h]=drawn[0];assert.ok(x>=0&&x+w<=canvas.width&&y>=canvas.height*.075&&y+h<canvas.height*.18);
+});

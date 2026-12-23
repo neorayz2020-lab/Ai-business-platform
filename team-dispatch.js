@@ -49,7 +49,7 @@
      card.append(img,button('SVG',()=>download(new Blob([item.svg],{type:'image/svg+xml'}),'logo-'+(i+1)+'.svg')),button(t('PNG שקוף','Transparent PNG'),async()=>{try{download(await svgPNG(item.svg),'logo-'+(i+1)+'.png');}catch(e){progress.textContent=e.message;}}));gallery.append(card);
     }
     box.append(button(t('פתח סטודיו לוגואים לעריכה ושמירה','Open logo studio to edit and save'),()=>{document.querySelector('.nav-item[data-view="creative"]')?.click();document.querySelector('[data-creative-mode="logo"]')?.click();const field=document.getElementById('creativeBusiness');if(field&&!field.value.trim())field.value=profile?.business_name||inferred;}));
-   }else if(Array.isArray(result.campaigns)&&window.NovaBuildCampaignPosts){for(const cp of result.campaigns)box.append(window.NovaBuildCampaignPosts.mount(cp,cp.network||'Social',{lang:en()?'en':'he',businessName:profile?.business_name||inferred}));}
+   }else if(Array.isArray(result.campaigns)&&window.NovaBuildCampaignPosts){for(const cp of result.campaigns)box.append(window.NovaBuildCampaignPosts.mount(cp,cp.network||'Social',{lang:en()?'en':'he',businessName:profile?.business_name||inferred,logoUrl:profile?.logo_url||''}));}
    else{const pre=document.createElement('div');pre.style='white-space:pre-wrap;overflow-wrap:anywhere';pre.textContent=result.text||result.result||result.summary||JSON.stringify(result,null,2);box.append(pre,button(t('הורד את הטיוטה','Download draft'),()=>download(new Blob([pre.textContent],{type:'text/plain;charset=utf-8'}),'novablink-draft.txt')));}
   }catch(e){if(current())progress.textContent=e.message||t('הבוט אינו זמין כרגע.','The agent is unavailable.');}
   finally{if(run===active&&btn)btn.disabled=false;}return true;

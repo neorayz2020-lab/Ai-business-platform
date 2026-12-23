@@ -52,12 +52,17 @@
   for(;size>=8;size-=2){ctx.font=weight+' '+size+'px Arial';const rows=lines(ctx,text,width),step=Math.ceil(size*1.23);if(rows.length*step<=height)return {rows,step,size};}
   return {rows:[],step:0,size:8};
  }
- function compose(canvas,v,image) {
+ function compose(canvas,v,image,logo) {
   const [w,h]=formats[v.format]||formats[0], c=canvas.getContext('2d');canvas.width=w;canvas.height=h;
   const theme=Number(v.theme)||0,[bg,accent]=palettes[theme%3],g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,bg);g.addColorStop(1,'#101116');c.fillStyle=g;c.fillRect(0,0,w,h);
   if(image&&image.naturalWidth){const scale=Math.max(w/image.naturalWidth,h/image.naturalHeight),iw=image.naturalWidth*scale,ih=image.naturalHeight*scale;c.drawImage(image,(w-iw)/2,(h-ih)/2,iw,ih);const shade=c.createLinearGradient(0,0,0,h);shade.addColorStop(0,theme===2?'#000b':'#0003');shade.addColorStop(1,theme===2?'#0004':'#000e');c.fillStyle=shade;c.fillRect(0,0,w,h);}
   else{c.strokeStyle=accent;c.lineWidth=2;for(let i=0;i<4;i++){c.beginPath();c.arc(w*.84,h*.20,w*(.09+i*.07),0,Math.PI*2);c.stroke();}}
   const rtl=/[\u0590-\u05ff]/.test(v.headline+v.caption), x=theme===1?w*.5:(rtl?w*.93:w*.07);
+  if(logo?.naturalWidth&&logo?.naturalHeight){
+   // Keep the wordmark readable on any photo, not over the headline.
+   const boxW=w*.20,boxH=w*.105,boxX=rtl?w*.93-boxW:w*.07,boxY=v.format===2?h*.075:h*.05,scale=Math.min((boxW-w*.024)/logo.naturalWidth,(boxH-w*.016)/logo.naturalHeight),lw=logo.naturalWidth*scale,lh=logo.naturalHeight*scale;
+   c.fillStyle='#f8f7f4';c.fillRect(boxX,boxY,boxW,boxH);c.drawImage(logo,boxX+(boxW-lw)/2,boxY+(boxH-lh)/2,lw,lh);
+  }
   c.direction=rtl?'rtl':'ltr';c.textAlign=theme===1?'center':rtl?'right':'left';c.textBaseline='top';
   const top=h*(theme===2?.16:.49), bottom=h*.91, content=bottom-top;
   // Story margins intentionally leave space for platform overlays at top and bottom.
@@ -80,6 +85,11 @@
   const host=document.createElement('section');host.className='pr-post-variants';host.lang=en?'en':'he';host.dir=en?'ltr':'rtl';const label=document.createElement('h4');label.textContent=t('3 גרסאות לפוסט · טיוטה לעריכה','3 post drafts · edit before sharing');host.append(label);
   if(!drafts.has(cp))drafts.set(cp,variants(cp).map(v=>({...v,photo:null,imageRun:0})));
   const designs=drafts.get(cp);if(designs.length!==3)label.textContent=t('לא התקבלו שלוש טיוטות עם טקסט מלא. נסו שוב.','Three complete drafts were not returned. Please try again.');
+  let businessLogo=null;const refreshLogo=[];
+  const logoStatus=document.createElement('p');logoStatus.setAttribute('role','status');logoStatus.className='fine-print';logoStatus.hidden=true;host.append(logoStatus);
+  if(/^https:\/\/[^\s'"<>]+$/i.test(options.logoUrl||'')){
+   const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{businessLogo=img;refreshLogo.forEach(fn=>fn());};img.onerror=()=>{logoStatus.hidden=false;logoStatus.textContent=t('הלוגו השמור לא ניתן לטעינה לייצוא; הפוסט ללא לוגו.','The saved logo could not load for export; the post has no logo.');};img.src=options.logoUrl;
+  }
   designs.forEach((v,i)=>{
    const article=document.createElement('article'),canvas=document.createElement('canvas'),preview=document.createElement('div'),status=document.createElement('p');
    article.className='pr-post-variant';article.style='min-width:0;padding:12px;border:1px solid #666;border-radius:14px;display:grid;gap:10px';
@@ -89,7 +99,8 @@
    preview.append(top,canvas,socialCaption);
    const hashtags=()=>v.hashtags.split(/\s+/).filter(Boolean).map(x=>'#'+x.replace(/^#+/,'')).join(' ');
    const caption=()=>[v.headline,v.caption,v.cta,hashtags()].filter(Boolean).join('\n');
-   const redraw=()=>{compose(canvas,v,v.photo);canvas.setAttribute('aria-label',[v.headline,v.cta].filter(Boolean).join('. '));socialCaption.textContent=[v.caption,v.cta,hashtags()].filter(Boolean).join('\n');};
+   const redraw=()=>{compose(canvas,v,v.photo,businessLogo);canvas.setAttribute('aria-label',[v.headline,v.cta].filter(Boolean).join('. '));socialCaption.textContent=[v.caption,v.cta,hashtags()].filter(Boolean).join('\n');};
+   refreshLogo.push(()=>{if(businessLogo){const img=document.createElement('img');img.src=businessLogo.src;img.alt=options.businessName||n;img.style='width:32px;height:32px;object-fit:contain;background:#f8f7f4;border-radius:6px';avatar.replaceChildren(img);}redraw();});
    const heading=document.createElement('strong');heading.textContent=t('גרסה ','Version ')+(i+1)+' · '+n;article.append(heading,preview);
    const formatLabel=document.createElement('label'),format=document.createElement('select');formatLabel.textContent=t('פורמט תמונה','Image format');labels.forEach((label,j)=>{const o=document.createElement('option');o.value=String(j);o.textContent=label;format.append(o)});format.value=String(v.format);format.onchange=()=>{v.format=Number(format.value);redraw();};formatLabel.append(format);article.append(formatLabel);
    const field=(name,key,multi=false)=>{const l=document.createElement('label'),input=document.createElement(multi?'textarea':'input');l.textContent=name;input.value=v[key];input.style='width:100%;min-width:0;box-sizing:border-box';input.maxLength=key==='caption'?800:key==='headline'?100:key==='cta'?80:528;input.addEventListener('input',()=>{v[key]=input.value;redraw()});l.append(input);article.append(l);};

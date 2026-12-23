@@ -33,7 +33,8 @@
   const GOALS = [['leads', 'פניות ולידים', 'Leads and inquiries'], ['messages', 'הודעות בוואטסאפ', 'WhatsApp messages'], ['sales', 'מכירות', 'Sales'], ['awareness', 'חשיפה למותג', 'Brand awareness'], ['traffic', 'כניסות לאתר', 'Website visits']];
   const STATUS = { draft: ['טיוטה', 'Draft'], approved: ['מאושר', 'Approved'], launched: ['באוויר', 'Live'], paused: ['מושהה', 'Paused'], done: ['הסתיים', 'Ended'] };
 
-  const state = { busy: false, error: '', result: null, saved: [], metrics: [], picked: new Set(['Facebook', 'Instagram', 'Google Search', 'TikTok']), images: {}, openResults: null, businessName: '' };
+  const state = { busy: false, error: '', result: null, saved: [], metrics: [], picked: new Set(['Facebook', 'Instagram', 'Google Search', 'TikTok']), images: {}, openResults: null, businessName: '', logoUrl: '' };
+  let buildEpoch=0,activeOwner=null;
   const money = n => '₪' + Math.round(Number(n) || 0).toLocaleString('he-IL');
 
   function el(tag, props, ...kids) {
@@ -92,24 +93,28 @@
 
   async function build(event) {
     event.preventDefault();
+    const owner=user()?.id,run=++buildEpoch;const stillCurrent=()=>owner===user()?.id&&run===buildEpoch;
     const f = event.target.elements;
     const form = { business: f.business.value.trim(), offer: f.offer.value.trim(), audience: f.audience.value.trim(), area: f.area.value.trim(), goal: f.goal.value, budget: Number(f.budget.value) || 0 };
     if (!user()) { state.error = t('צריך להתחבר לחשבון כדי לבנות קמפיינים.', 'Sign in to build campaigns.'); render(); return; }
     if (!form.business && !form.offer) { state.error = t('כתוב מה העסק ומה רוצים לקדם.', 'Describe the business and what to promote.'); render(); return; }
     if (!state.picked.size) { state.error = t('בחר לפחות רשת אחת.', 'Pick at least one network.'); render(); return; }
-    state.busy = true; state.error = ''; state.result = null; state.images = {}; render();
+    state.busy = true; state.error = ''; state.result = null; state.images = {};state.logoUrl=''; render();
     try {
       let profile = null; try { profile = await auth()?.getGenerationProfile?.(); } catch (_) {}
+      if(!stillCurrent())return;
       const { data, error } = await client().functions.invoke('business-agent', { body: Object.assign({ mode: 'campaign', networks: [...state.picked], businessProfile: profile ? JSON.stringify(profile) : '' }, form) });
+      if(!stillCurrent())return;
       if (error) { let msg = error.message; try { const b = await error.context.json(); msg = b.error || msg; } catch (_) {} throw new Error(msg); }
       if (!data?.campaigns?.length) throw new Error(data?.error || t('לא התקבלו קמפיינים. נסה שוב.', 'No campaigns came back. Try again.'));
       state.result = data; state.businessName = form.business || profile?.business_name || '';
+      state.logoUrl = profile?.business_name && profile.business_name.trim()===state.businessName.trim() ? profile.logo_url||'' : '';
       await saveDrafts(data, form);
-      await loadSaved();
+      if(!stillCurrent())return;await loadSaved();
     } catch (error) {
-      state.error = t('לא הצלחנו לבנות קמפיינים כרגע: ', 'Could not build campaigns right now: ') + (error.message || '');
+      if(!stillCurrent())return;state.error = t('לא הצלחנו לבנות קמפיינים כרגע: ', 'Could not build campaigns right now: ') + (error.message || '');
     }
-    state.busy = false; render();
+    if(!stillCurrent())return;state.busy = false; render();
     root.querySelector('.pr-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -160,7 +165,7 @@
         cp.ages ? el('span', { text: '🎂 ' + cp.ages }) : null,
         cp.format ? el('span', { text: '🎬 ' + cp.format }) : null),
       (cp.interests?.length ? el('div', { class: 'pr-tags' }, cp.interests.map(x => el('span', { text: x }))) : null),
-      window.NovaBuildCampaignPosts?.mount(cp, lang()==='en'?cp.network:n.he, {lang:lang(),businessName:state.businessName || auth()?.getGenerationProfileCached?.()?.business_name || ''}),
+      window.NovaBuildCampaignPosts?.mount(cp, lang()==='en'?cp.network:n.he, {lang:lang(),businessName:state.businessName || auth()?.getGenerationProfileCached?.()?.business_name || '',logoUrl:state.logoUrl}),
       el('details', { class: 'pr-steps' }, el('summary', { text: t('טקסט ותמונה מקוריים (אפשרויות נוספות)', 'Original copy and image (more options)') }),
       copyRow(t('כותרת', 'Headline'), cp.headline),
       copyRow(t('טקסט המודעה', 'Ad text'), cp.primaryText),
@@ -215,6 +220,7 @@
   let lastProfileDefaults={};
   document.getElementById('quickNoBusiness')?.addEventListener('change',()=>{
     if(auth()?.isIndependentBuild?.()){
+      state.logoUrl='';state.result=null;state.images={};buildEpoch++;state.busy=false;
       for(const field of root.querySelectorAll('form.pr-form [name]'))if(lastProfileDefaults[field.name]===field.value)field.value='';
     }
     render();
@@ -267,6 +273,10 @@
     if (conn) { conn.hidden = false; root.querySelector('#promoteConnections').append(conn); }
   }
 
+  window.addEventListener('novabuild:auth-state',event=>{
+    const owner=user()?.id||null;if(owner===activeOwner&&event.detail?.signedIn!==false)return;activeOwner=owner;buildEpoch++;state.busy=false;state.result=null;state.logoUrl='';state.businessName='';state.images={};state.saved=[];state.metrics=[];state.error='';state.openResults=null;
+    root.querySelectorAll('form.pr-form [name]').forEach(field=>{if(['business','offer','audience','area'].includes(field.name))field.value='';});render();
+  });
   window.addEventListener('novabuild:language', render);
   window.addEventListener('novabuild:subscription', async () => { await loadSaved().catch(() => {}); render(); });
   document.querySelectorAll('.nav-item[data-view="promote"]').forEach(b => b.addEventListener('click', async () => { await loadSaved().catch(() => {}); render(); }));
