@@ -249,13 +249,13 @@ export default {
     }
     let rows;
     try {
-      const r = await fetch(SUPABASE_URL + '/rest/v1/published_sites?select=html&published=eq.true&limit=1&slug=eq.' + m[1], { headers: { apikey: PUBLISHABLE_KEY, Accept: 'application/json' } });
+      const r = await fetch(SUPABASE_URL + '/rest/v1/published_sites?select=html&published=eq.true&limit=1&slug=eq.' + m[1], { headers: { apikey: PUBLISHABLE_KEY, Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
       if (!r.ok) return page(502, 'האתר לא זמין כרגע');
       rows = await r.json();
     } catch (_) { return page(502, 'האתר לא זמין כרגע'); }
-    if (!Array.isArray(rows) || !rows.length || typeof rows[0].html !== 'string') return page(404, 'האתר לא נמצא');
+    if (!Array.isArray(rows) || !rows.length || typeof rows[0].html !== 'string' || !rows[0].html.trim()) return page(404, 'האתר לא נמצא');
     return new Response(request.method === 'HEAD' ? null : rows[0].html, { status: 200, headers: {
       'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': SITE_CSP, 'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer', 'Cache-Control': 'public, max-age=60' } });
+      'Referrer-Policy': 'no-referrer', 'X-Nova-Public-Site': 'ready', 'Cache-Control': request.method === 'HEAD' ? 'no-store' : 'public, max-age=60' } });
   }
 };
