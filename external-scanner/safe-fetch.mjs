@@ -30,7 +30,7 @@ export async function safeFetch(value,{resolve=lookup,requester,deadline=Date.no
   let u=validatedURL(value);
   for(let i=0;i<=maxRedirects;i++){
     if(Date.now()>=deadline)throw Error('Scan timed out');
-    const ip=await Promise.race([resolvePinned(u,resolve),new Promise((_,reject)=>{const t=setTimeout(()=>reject(Error('DNS timed out')),Math.max(1,deadline-Date.now()));t.unref();})]);
+    const ip=await Promise.race([resolvePinned(u,resolve),new Promise((_,reject)=>{const t=setTimeout(()=>reject(Error('DNS timed out')),Math.max(1,deadline-Date.now()));t.unref?.();})]);
     const partial=allowPartial===true&&method==='GET';
     const response=await (requester||requestPinned)(u,ip,{deadline,limit:partial?Math.min(limit,512*1024):limit,method,allowPartial:partial});
     if([301,302,303,307,308].includes(response.status)){
@@ -89,7 +89,7 @@ export function readBoundedBody(stream,{limit,declared,allowPartial=false}){
  * No redirect (including same-origin) may carry authorization. */
 export async function pinnedJSON(value,{resolve=lookup,requester,deadline=Date.now()+12000,limit=1024*1024,method='GET',authorization,body,contentType='application/json'}={}) {
  const u=validatedURL(value);if(u.protocol!=='https:'||!authorization||!['GET','POST','DELETE'].includes(method))throw Error('Authenticated HTTPS required');
- const ip=await Promise.race([resolvePinned(u,resolve),new Promise((_,reject)=>{const t=setTimeout(()=>reject(Error('DNS timed out')),Math.max(1,deadline-Date.now()));t.unref();})]);
+ const ip=await Promise.race([resolvePinned(u,resolve),new Promise((_,reject)=>{const t=setTimeout(()=>reject(Error('DNS timed out')),Math.max(1,deadline-Date.now()));t.unref?.();})]);
  const r=await (requester||requestPinned)(u,ip,{deadline,limit,method,authorization,body,contentType,acceptJSON:true});
  if(r.status>=300&&r.status<400)throw Error('Authenticated redirects denied');
  if(r.status<200||r.status>=300||r.partial)throw Error('WordPress API request refused');

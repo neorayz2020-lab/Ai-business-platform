@@ -11,9 +11,15 @@ const APP_ORIGIN = (globalThis as any).NOVA_APP_ORIGIN || "https://app.getnovabu
 const env = { NOVA_EXTERNAL_SERVICE_ROLE_KEY: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "" };
 
 async function localScan(path: string, data: any) {
-  if (path === "/audit") return await audit(data.url, webFetch);
-  if (path === "/verify") return await verifyInstall(data, webFetch);
-  throw new Error("Unsupported scan");
+  try {
+    if (path === "/audit") return await audit(data.url, webFetch);
+    if (path === "/verify") return await verifyInstall(data, webFetch);
+    throw new Error("Unsupported scan");
+  } catch (error) {
+    // The reason only; no address, account or page content is logged.
+    console.warn("Store scan failed", path, String((error as Error)?.message || error).replace(/https?:\/\/\S+/g, "[url]").slice(0, 160));
+    throw error;
+  }
 }
 
 Deno.serve((request: Request) => externalRoute(request, env, {
