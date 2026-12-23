@@ -361,7 +361,9 @@ export default {
     } catch (_) { return page(502, 'האתר לא זמין כרגע'); }
     if (!Array.isArray(rows) || !rows.length || typeof rows[0].html !== 'string' || !rows[0].html.trim()) return page(404, 'האתר לא נמצא');
     const measured=rows[0].analytics_enabled===true;
-    const body=measured?rows[0].html.replace(/<\/body>/i,()=>'<script>'+SITE_MEASUREMENT_SCRIPT+'</script></body>'):rows[0].html;
+    // Sites published before the hidden anti-spam field was fixed scroll sideways on phones: in a right-to-left page, "left:-10000px" widens the page.
+    const saved=rows[0].html.replace('<div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden" aria-hidden="true">','<div style="position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none" aria-hidden="true">');
+    const body=measured?saved.replace(/<\/body>/i,()=>'<script>'+SITE_MEASUREMENT_SCRIPT+'</script></body>'):saved;
     const siteCsp=measured?await measurementCsp(url.origin):SITE_CSP;
     return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers: {
       'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': siteCsp, 'X-Content-Type-Options': 'nosniff',

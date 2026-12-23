@@ -32,3 +32,9 @@ test('migration explicitly gates public events and owner scoped aggregate',()=>{
  const sql=fs.readFileSync(new URL('../supabase/migrations/20261223132400_site_measurement.sql',import.meta.url),'utf8');
  assert.match(sql,/where slug=p_slug and published and analytics_enabled/);assert.match(sql,/s.user_id=auth.uid\(\)/);assert.match(sql,/revoke all on public.site_measurement_visits from public,anon,authenticated/);
 });
+test('the off-screen anti-spam field of older sites no longer widens the page, and stays in the form',async()=>{
+ const old='<html><body><form><div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label>x<input name="company_website"></label></div></form></body></html>';
+ globalThis.fetch=async()=>Response.json([{html:old,analytics_enabled:false}]);
+ const out=await (await worker.fetch(new Request(origin+'/s/demo-site'),env)).text();
+ assert.doesNotMatch(out,/-10000px/);assert.match(out,/clip-path:inset\(50%\)/);assert.match(out,/name="company_website"/);
+});
