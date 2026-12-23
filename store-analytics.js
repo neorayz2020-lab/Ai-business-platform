@@ -38,13 +38,14 @@
     const dev = s.devices || {}, devTotal = Object.values(dev).reduce((a, b) => a + Number(b || 0), 0);
     const pct = k => devTotal ? Math.round(Number(dev[k] || 0) / devTotal * 100) + '%' : '—';
     const refs = (s.referrers || []).map(r => '<li><span>' + esc(refName(r.host)) + '</span><strong>' + num(r.views) + '</strong></li>').join('');
-    const conv = Number(s.visitors) > 0 ? (Math.round(Number(s.orders || 0) / Number(s.visitors) * 1000) / 10) + '%' : '—';
+    // Both numbers come from measured visits only. Customers who declined measurement still order, so all orders / visits could pass 100%.
+    const conv = Number(s.views) > 0 ? (Math.round(Number(s.ordered_visits || 0) / Number(s.views) * 1000) / 10) + '%' : '—';
     const draft = s.status !== 'published' ? '<p class="auth-message" data-kind="error">' + t('החנות בטיוטה, ולכן לקוחות לא יכולים להיכנס אליה ושום כניסה לא נספרת. לחץ "סמן כמפורסמת" למעלה.', 'The store is a draft, so customers cannot open it and no visits are counted. Publish it above.') + '</p>' : '';
     return '<article class="ss-site">' + draft +
       '<div class="ss-kpis">' +
       '<div><span>' + t('היום', 'Today') + '</span><strong>' + num(s.views_today) + '</strong><small>' + num(s.visitors_today) + ' ' + t('מבקרים', 'visitors') + '</small></div>' +
       '<div><span>' + days + ' ' + t('ימים', 'days') + '</span><strong>' + num(s.views) + '</strong><small>' + num(s.visitors) + ' ' + t('מבקרים*', 'visitors*') + '</small></div>' +
-      '<div><span>' + t('הזמנות', 'Orders') + '</span><strong>' + num(s.orders) + '</strong><small>' + t('המרה', 'Conversion') + ' ' + conv + '</small></div>' +
+      '<div><span>' + t('הזמנות', 'Orders') + '</span><strong>' + num(s.orders) + '</strong><small>' + t('המרה בביקורים שנמדדו', 'Conversion in measured visits') + ' ' + conv + '</small></div>' +
       '</div>' +
       '<div class="ss-kpis ss-kpis-2">' +
       '<div><span>' + t('בחנות עכשיו', 'In store now') + '</span><strong>' + (Number(s.live_now) > 0 ? '<i class="ss-live"></i>' : '') + num(s.live_now) + '</strong><small>' + t('ב-90 השניות האחרונות', 'last 90 seconds') + '</small></div>' +
