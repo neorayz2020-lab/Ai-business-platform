@@ -27,7 +27,7 @@
     const layout = ['split','centered','editorial'].includes(d.layout) ? d.layout : 'editorial';
     const style = ['luxury','editorial','minimal','corporate','architectural'].includes(d.designStyle) ? d.designStyle : 'editorial';
     const effectiveLayout=recipe ? (DS.heroes[recipe.hero]==='split'?'split':(['centered','minimal','stacked'].includes(DS.heroes[recipe.hero])?'centered':'editorial')) : layout;
-    const splitPhoto = effectiveLayout === 'split' && /^https:\/\//i.test(String(img.hero || ''));
+    const splitPhoto = !recipe && effectiveLayout === 'split' && /^https:\/\//i.test(String(img.hero || ''));
     const browseAnchor = storeMode ? (products.length ? '#products' : '#contact') : (services.length ? '#services' : '#about');
     const browseText = storeMode && products.length ? t('לקולקציה','Shop the collection') : t('לגלות עוד','Discover more');
     const highlights = list(d.highlights, 4), steps = list(d.steps, 3), faqs = list(d.faqs, 4);
@@ -35,7 +35,7 @@
     const galleryImages = (Array.isArray(img.gallery) ? img.gallery : []).filter(u => /^https:\/\//i.test(String(u || ''))).slice(0, 8);
     const why = reasons.length ? reasons : benefits;
 
-    const heroBg = img.hero && !splitPhoto
+    const heroBg = recipe && cssUrl(img.hero) ? '--recipe-photo:url(\'' + esc(cssUrl(img.hero)) + '\')' : img.hero && !splitPhoto
       ? 'background-image:linear-gradient(' + (he ? '270deg' : '90deg') + ',rgba(8,8,10,.78) 0%,rgba(8,8,10,.45) 48%,rgba(8,8,10,.12) 100%),linear-gradient(0deg,rgba(8,8,10,.55),transparent 45%),url(\'' + cssUrl(img.hero) + '\')'
       : '';
     const aboutBg = cssUrl(img.about) ? 'background-image:linear-gradient(0deg,rgba(8,8,12,.90),rgba(8,8,12,.66)),url(\'' + esc(cssUrl(img.about)) + '\')' : '';
@@ -53,6 +53,7 @@
       + '<div class="hero-inner"><p class="kicker">' + esc(d.eyebrow) + '</p><h1>' + esc(d.headline) + '</h1>'
       + '<p class="lede">' + esc(d.subheadline) + '</p><div class="actions"><a class="btn" href="' + href + '"' + ext + '>' + button + '</a>'
       + (browseAnchor === (d.contactHref || '#contact') ? '' : '<a class="btn btn-ghost" href="' + browseAnchor + '">' + browseText + '</a>') + '</div></div>'
+      + (recipe && cssUrl(img.hero) ? '<div class="recipe-visual" aria-hidden="true"></div>' : '')
       + (splitPhoto ? '<figure class="hero-split-photo"><img src="' + esc(img.hero) + '" alt="" fetchpriority="high" decoding="async"></figure>' : '')
       + (badges.length ? '<ul class="hero-badges">' + badges.map(b => '<li>' + esc(b) + '</li>').join('') + '</ul>' : '')
       + '</section>';
