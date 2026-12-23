@@ -64,3 +64,19 @@ test('public navigation audit avoids actions and query strings; smoke redirects 
  const result=inspectHTML(html,'https://public.com/');assert.deepEqual(result.links,['https://public.com/about','https://public.com/shipping']);
  let calls=0;await assert.rejects(safeFetch('https://public.com/',{maxRedirects:0,resolve:async()=>[{family:4,address:'93.184.216.34'}],requester:async()=>{calls++;return {status:301,headers:{location:'https://public.com/next'}};}}));assert.equal(calls,1);
 });
+test('bounded public prefix is opt-in, capped, cancelled and never follows links on partial report',async()=>{
+ const {Readable}=await import('node:stream');
+ const {readBoundedBody}=await import('../external-scanner/safe-fetch.mjs');
+ const cap=512*1024,first=Buffer.from('<html><title>Wix demo</title><script src="https://static.wixstatic.com/a"></script><a href="/about">About</a>');
+ let source=Readable.from([first,Buffer.alloc(cap,65),Buffer.alloc(cap,66)]);
+ const out=await readBoundedBody(source,{limit:cap,declared:cap*3,allowPartial:true});
+ assert.equal(out.partial,true);assert.equal(out.bytesRead,cap);assert.equal(Buffer.byteLength(out.body),cap);assert.equal(source.destroyed,true);
+ const strict=Readable.from([Buffer.alloc(cap+1)]);await assert.rejects(readBoundedBody(strict,{limit:cap,declared:cap+1}),/too large/i);assert.equal(strict.destroyed,true);
+ await assert.rejects(readBoundedBody(Readable.from([Buffer.alloc(cap+1)]),{limit:cap}),/too large/i);
+ const complete=await readBoundedBody(Readable.from([first]),{limit:cap,allowPartial:true});assert.equal(complete.partial,false);
+ let calls=0;const report=await audit('https://public.com/',async(url,opts)=>{calls++;assert.equal(opts.allowPartial,true);return {url,status:200,...out};});
+ assert.equal(report.platform,'Wix');assert.equal(report.partial,true);assert.equal(report.checkedLinks,0);assert.deepEqual(report.links,[]);assert.equal(calls,1);
+ const resolve=async()=>[{family:4,address:'93.184.216.34'}],requester=async(url,ip,opts)=>{assert.equal(opts.allowPartial,false);return {status:200,body:'<html />'};};
+ await safeFetch('https://public.com/',{resolve,requester}); // proof verification / WP rendering remain strict
+ await safeFetch('https://public.com/',{resolve,allowPartial:true,limit:4*cap,requester:async(url,ip,opts)=>{assert.equal(opts.allowPartial,true);assert.equal(opts.limit,cap);return {status:200,body:out.body,partial:true};}});
+});

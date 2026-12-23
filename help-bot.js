@@ -247,7 +247,7 @@
       const controller = new AbortController();
       requestTimeout = setTimeout(() => controller.abort(), 25000);
       let businessProfile = null;
-      try { businessProfile = await window.NovaBuildAuth?.getBusinessProfile?.(); } catch (_) {}
+      try { businessProfile = await window.NovaBuildAuth?.getGenerationProfile?.(); } catch (_) {}
       const response = await fetch(config.supabaseUrl.replace(/\/$/, '') + '/functions/v1/ai-assistant', {
         method: 'POST',
         headers: Object.assign({

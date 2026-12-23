@@ -99,7 +99,7 @@
     if (!state.picked.size) { state.error = t('בחר לפחות רשת אחת.', 'Pick at least one network.'); render(); return; }
     state.busy = true; state.error = ''; state.result = null; state.images = {}; render();
     try {
-      let profile = null; try { profile = await auth()?.getBusinessProfile?.(); } catch (_) {}
+      let profile = null; try { profile = await auth()?.getGenerationProfile?.(); } catch (_) {}
       const { data, error } = await client().functions.invoke('business-agent', { body: Object.assign({ mode: 'campaign', networks: [...state.picked], businessProfile: profile ? JSON.stringify(profile) : '' }, form) });
       if (error) { let msg = error.message; try { const b = await error.context.json(); msg = b.error || msg; } catch (_) {} throw new Error(msg); }
       if (!data?.campaigns?.length) throw new Error(data?.error || t('לא התקבלו קמפיינים. נסה שוב.', 'No campaigns came back. Try again.'));
@@ -211,10 +211,18 @@
       })));
   }
 
+  let lastProfileDefaults={};
+  document.getElementById('quickNoBusiness')?.addEventListener('change',()=>{
+    if(auth()?.isIndependentBuild?.()){
+      for(const field of root.querySelectorAll('form.pr-form [name]'))if(lastProfileDefaults[field.name]===field.value)field.value='';
+    }
+    render();
+  });
   function render() {
     const keep = {};
     root.querySelectorAll('form.pr-form [name]').forEach(i => { keep[i.name] = i.value; });
-    const profile = auth()?.getBusinessProfileCached?.() || null;
+    const profile = auth()?.getGenerationProfileCached?.() || null;
+    lastProfileDefaults={business:profile?.business_name,offer:profile?.services||profile?.description,audience:profile?.target_audience,area:profile?.service_area};
     const v = (name, fallback) => keep[name] ?? fallback ?? '';
     const form = el('form', { class: 'panel pr-form', onsubmit: build },
       el('h3', { text: t('1. מה מקדמים, ובכמה?', '1. What are we promoting, and with what budget?') }),

@@ -3,7 +3,7 @@ const clean=(x='')=>String(x).replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|amp|quot
 const attrs=tag=>Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)].map(m=>[m[1].toLowerCase(),m[2]??m[3]??m[4]]));
 const absolute=(raw,base)=>{try{return validatedURL(new URL(raw,base)).href;}catch{return '';}};
 export function inspectHTML(html,url) {
- const source=String(html).slice(0,524288), visible=source.replace(/<!--[^]*?-->|<(script|style|template|noscript)\b[^>]*>[^]*?<\/\1\s*>/gi,' ');
+ const source=String(html).slice(0,524288), visible=source.replace(/<!--[^]*?(?:-->|$)|<(script|style|template|noscript)\b[^>]*>[^]*?(?:<\/\1\s*>|$)/gi,' ');
  const meta={};for(const m of visible.matchAll(/<meta\b[^>]*>/gi)){const a=attrs(m[0]);if(a.name||a.property)meta[(a.name||a.property).toLowerCase()]=a.content||'';}
  const title=clean(source.match(/<title\b[^>]*>([^]*?)<\/title>/i)?.[1]);const headings=[...visible.matchAll(/<h[1-3]\b[^>]*>([^]*?)<\/h[1-3]>/gi)].map(m=>clean(m[1])).filter(Boolean).slice(0,12);
  const images=[...visible.matchAll(/<img\b[^>]*>/gi)].map(m=>{const a=attrs(m[0]);return {url:absolute(a.src||'',url),alt:clean(a.alt)}}).filter(x=>x.url&&x.url!==url).slice(0,8);
@@ -15,8 +15,9 @@ export function inspectHTML(html,url) {
 }
 export async function audit(url,fetcher=safeFetch){
  const started=Date.now(),deadline=started+12000;
- const page=await fetcher(url,{deadline});if(page.status!==200)throw Error('Public page did not return HTTP 200');
+ const page=await fetcher(url,{deadline,allowPartial:true});if(page.status!==200)throw Error('Public page did not return HTTP 200');
  const result=inspectHTML(page.body,page.url);
- const linkResults=await Promise.all(result.links.map(async url=>{try{const r=await fetcher(url,{method:'HEAD',deadline,limit:1024});return {url,status:r.status};}catch{return {url,status:null};}}));
- return {...result,url:page.url,htmlFetchMs:Date.now()-started,brokenLinks:linkResults.filter(x=>[404,410].includes(x.status)),checkedLinks:linkResults.length,unknownLinks:linkResults.filter(x=>x.status===null||[403,405,429].includes(x.status)).length,measurement:'HTML-only; actual rendering/mobile speed not tested'};
+ const partial=page.partial===true;
+ const linkResults=partial?[]:await Promise.all(result.links.map(async url=>{try{const r=await fetcher(url,{method:'HEAD',deadline,limit:1024});return {url,status:r.status};}catch{return {url,status:null};}}));
+ return {...result,links:partial?[]:result.links,partial,bytesRead:page.bytesRead??null,url:page.url,htmlFetchMs:Date.now()-started,brokenLinks:linkResults.filter(x=>[404,410].includes(x.status)),checkedLinks:linkResults.length,unknownLinks:linkResults.filter(x=>x.status===null||[403,405,429].includes(x.status)).length,measurement:partial?'Bounded HTML prefix only; report incomplete; no links checked':'HTML-only; actual rendering/mobile speed not tested'};
 }

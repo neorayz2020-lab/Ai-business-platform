@@ -39,7 +39,21 @@
  }
  const key=r=>JSON.stringify(r);
  function history(account){try{return JSON.parse(localStorage.getItem('nb-design-history:'+account)||'[]')}catch{return []}}
- function remember(account,r){if(!account)return;try{const h=history(account).filter(x=>x!==key(r)); localStorage.setItem('nb-design-history:'+account,JSON.stringify([key(r),...h].slice(0,30)))}catch{}}
+ function remember(account,r){
+  if(!account)return;try{const h=history(account).filter(x=>x!==key(r));localStorage.setItem('nb-design-history:'+account,JSON.stringify([key(r),...h].slice(0,30)))}catch{}
+  const client=root.NovaBuildAuth?.getClient?.(); if(client&&root.NovaBuildAuth?.getCurrentUser?.()?.id===account){
+   // Individual records avoid replacing history on another device.
+   Promise.resolve(client.from('visual_recipe_history').upsert({user_id:account,recipe:key(r),used_at:new Date().toISOString()},{onConflict:'user_id,recipe'})).catch(()=>{});
+  }
+ }
+ async function hydrate(account){
+  const client=root.NovaBuildAuth?.getClient?.();if(!account||!client||root.NovaBuildAuth?.getCurrentUser?.()?.id!==account)return;
+  try{const {data,error}=await client.from('visual_recipe_history').select('recipe').eq('user_id',account).order('used_at',{ascending:false}).limit(30);
+   if(error||root.NovaBuildAuth?.getCurrentUser?.()?.id!==account)return;
+   const merged=[...new Set([...history(account),...(data||[]).map(x=>x.recipe)])].slice(0,30);localStorage.setItem('nb-design-history:'+account,JSON.stringify(merged));
+  }catch{}
+ }
+ root.addEventListener?.('novabuild:auth-state',()=>hydrate(root.NovaBuildAuth?.getCurrentUser?.()?.id));
  function pick({style,account='',exclude=[]}={}) {const used=new Set([...history(account),...exclude.map(key)]);let r;for(let i=0;i<80;i++){const rnd=n=>Math.floor(Math.random()*n);r=normalize({hero:rnd(12),palette:Object.keys(palettes)[rnd(20)],font:rnd(12),order:rnd(5),nav:rnd(3),cards:rnd(3),motion:rnd(3), sections:Object.fromEntries(sectionNames.map(k=>[k,rnd(3)]))},style);if(!used.has(key(r)))return r;} return r;}
  function colors(r){const [dark,accent,paper]=customColors(r.customPalette)||palettes[r.palette];return {dark,accent,paper,surface:paper,ink:fg(paper),muted:fg(paper),soft:paper};}
  function fontSet(r,he){const f=fonts[r.font];return {display:f[he?0:2],body:f[he?1:3],link:'https://fonts.googleapis.com/css2?family='+encodeURIComponent(f[he?0:2]).replaceAll('%20','+')+'&family='+encodeURIComponent(f[he?1:3]).replaceAll('%20','+')+'&display=swap'};}
@@ -47,6 +61,34 @@
   const h=[
   'justify-content:flex-end;min-height:92svh','display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:86svh','justify-content:center;text-align:center;align-items:center;min-height:78svh','justify-content:flex-end;min-height:100svh','justify-content:center;min-height:55svh;padding-block:110px 55px','justify-content:center;min-height:90svh;padding-inline:9vw','justify-content:center;align-items:center;text-align:center;min-height:68svh','justify-content:center;min-height:84svh;padding-inline-start:14vw','justify-content:flex-end;min-height:82svh','justify-content:center;min-height:95svh;padding-inline-start:9vw','justify-content:center;min-height:55svh;align-items:center;text-align:center','justify-content:flex-end;min-height:71svh'
   ][r.hero];
+  // All recipes share semantic markup; their composition is intentionally distinct.
+  const compositions=[
+   '.hero{align-items:flex-start;justify-content:flex-end}.hero-inner{max-width:64%;padding:4vw 0}.recipe-visual{position:absolute;inset:0;z-index:-1;background-image:linear-gradient(90deg,#0009,#0002),var(--recipe-photo);background-size:cover;background-position:center}',
+   '.hero{grid-template-areas:"copy photo";gap:4vw}.hero-inner{grid-area:copy}.recipe-visual{grid-area:photo;min-height:60vh;background:var(--recipe-photo) center/cover}.hero-badges{grid-column:1/-1}',
+   '.hero{align-items:center;text-align:center}.hero-inner{max-width:720px}.recipe-visual{position:absolute;inset:0;z-index:-1;background:linear-gradient(#0008,#000a),var(--recipe-photo) center/cover}.actions{justify-content:center}',
+   '.hero{justify-content:flex-end;padding-bottom:7vw}.hero-inner{max-width:70%;background:#0009;padding:3vw}.recipe-visual{position:absolute;inset:0;z-index:-1;background:var(--recipe-photo) center/cover}',
+   '.hero{min-height:52svh;display:grid;grid-template-columns:2fr 1fr;gap:4vw}.recipe-visual{min-height:240px;background:var(--recipe-photo) center/cover}.hero h1{font-size:clamp(32px,4.7vw,68px)}',
+   '.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:1vw}.recipe-visual{min-height:65vh;clip-path:polygon(24% 0,100% 0,100% 100%,0 100%);background:var(--recipe-photo) center/cover}',
+   '.hero{display:flex;flex-direction:column;align-items:center}.hero-inner{max-width:760px}.recipe-visual{width:100%;min-height:36vh;order:2;background:var(--recipe-photo) center/cover}.hero-badges{order:3}.actions{justify-content:center}',
+   '.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center}.recipe-visual{min-height:55vh;background:var(--recipe-photo) center/cover;grid-column:2;grid-row:1}.hero-inner{background:var(--dark);grid-column:1;grid-row:1;margin-inline-end:-10%;z-index:1;padding:4vw;border:1px solid #fff4}',
+   '.hero{justify-content:space-between}.hero-inner{max-width:100%}.recipe-visual{height:30vh;width:100%;background:var(--recipe-photo) center/cover}.hero h1{font-size:clamp(46px,9vw,130px)}',
+   '.hero{display:grid;grid-template-columns:1fr 40%;gap:7vw;align-items:center}.recipe-visual{min-height:70vh;background:var(--recipe-photo) center/cover;border-radius:50% 50% 0 0}',
+   '.hero{align-items:center;text-align:center;min-height:55svh}.hero-inner{max-width:680px}.actions{justify-content:center}.recipe-visual{width:42%;min-height:140px;aspect-ratio:3/1;background:var(--recipe-photo) center/cover;margin-top:2rem}',
+   '.hero{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:18px}.recipe-visual{grid-column:1/-1;grid-row:1;min-height:38vh;background:var(--recipe-photo) center/cover}.hero-inner{max-width:100%;grid-column:1/-1}'
+  ][r.hero].replace(/(^|[}])([^{}]+)\{/g,(_,a,b)=>a+b.split(',').map(x=>'body.design-modular '+x.trim()).join(',')+'{');
+  const sectionVariants={
+   hero:['.hero-inner{max-width:880px}','.hero-inner{border-inline-start:3px solid var(--accent);padding-inline-start:24px}','.hero .kicker:before{display:none}'],
+   services:['.cards{grid-template-columns:repeat(3,minmax(0,1fr))}','.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card:first-child{grid-column:1/-1}','.cards{grid-template-columns:minmax(0,1fr)}.card{min-height:220px}'],
+   about:['.about-grid{grid-template-columns:1fr 1fr}','.about-grid{grid-template-columns:1fr}.about-copy{max-width:750px;margin:auto;text-align:center}','.about-grid{grid-template-columns:2fr 1fr}.about-copy{grid-column:1;grid-row:1}'],
+   gallery:['.gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}','.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gallery-grid figure:first-child{grid-column:1/-1}','.gallery-grid{grid-template-columns:repeat(4,minmax(0,1fr))}'],
+   why:['.why-grid{grid-template-columns:1fr 1fr}','.why-grid{grid-template-columns:1fr}.why-head{text-align:center}','.why-grid{grid-template-columns:1fr 2fr}'],
+   reviews:['.reviews .head{text-align:center}','.reviews .head{text-align:start;margin-inline:0}','.reviews .head{text-align:end;margin-inline-start:auto}'],
+   process:['.steps{grid-template-columns:repeat(3,minmax(0,1fr))}','.steps{grid-template-columns:1fr}.steps li{border-bottom:1px solid var(--accent)}','.steps{grid-template-columns:repeat(2,minmax(0,1fr))}'],
+   cta:['.cta-photo{text-align:center}','.cta-photo{text-align:start}.cta-photo .wrap{max-width:840px}','.cta-photo{text-align:end}'],
+   faq:['.faq-grid{grid-template-columns:1fr 1fr}','.faq-grid{grid-template-columns:1fr}','.faq-grid{grid-template-columns:1fr 2fr}'],
+   contact:['.contact-grid{grid-template-columns:1fr 1fr}','.contact-grid{grid-template-columns:1fr;text-align:center}','.contact-grid{grid-template-columns:1fr 2fr}']
+  };
+  const structure=Object.keys(sectionVariants).map(k=>sectionVariants[k][r.sections[k]].replace(/(^|[}])([^{}]+)\{/g,(_,a,b)=>a+b.split(',').map(x=>'body.design-modular '+x.trim()).join(',')+'{')).join('');
   const card=['border-radius:0;gap:18px;','border-radius:26px;gap:14px;','border:0;border-bottom:1px solid currentColor;box-shadow:none;gap:8px;'][r.cards];
   const variants=sectionNames.map((k)=>{const s=r.sections[k], sel=k==='hero'?'.hero':k==='cta'?'.cta-photo':'.'+k;return s===0?sel+'{--recipe-space:clamp(42px,7vw,96px)}':s===1?sel+'{--recipe-space:clamp(74px,11vw,150px)}':sel+'{--recipe-space:clamp(28px,5vw,70px)}';}).join('');
   return ':root{--paper:'+c.paper+';--dark:'+c.dark+';--surface:'+c.surface+';--ink:'+c.ink+';--accent:'+c.accent+';--display:"'+f.display+'",system-ui,sans-serif;--body:"'+f.body+'",system-ui,sans-serif}'+
@@ -58,8 +100,9 @@
     (r.sections.services===1?'@media(min-width:900px){body.design-modular .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}':r.sections.services===2?'body.design-modular .cards{grid-template-columns:minmax(0,1fr)}':'')+
     (r.sections.gallery===2?'body.design-modular .gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}':'')+
     (r.motion===0?'body.design-modular *,body.design-modular *:before,body.design-modular *:after{animation:none!important;transition:none!important}':r.motion===2?'body.design-modular .track{animation-duration:24s}':'')+
-    '@media(max-width:700px){body.design-modular .hero{display:flex;padding-inline:22px;min-height:66svh}body.design-modular .nav{gap:12px}.design-modular .card{min-width:0}}';
+    compositions+structure+'body.design-modular .hero:not(.has-photo) .recipe-visual{display:none}'+
+    '@media(max-width:700px){body.design-modular .hero{display:flex;padding-inline:22px;min-height:66svh}body.design-modular .hero-inner{max-width:100%;margin:0;padding:12px}.design-modular .recipe-visual{min-height:180px;width:100%;clip-path:none}.design-modular .hero .recipe-visual:not(:first-child){grid-column:auto}.design-modular :is(.about-grid,.why-grid,.contact-grid,.faq-grid,.steps,.cards){grid-template-columns:1fr}.design-modular .about-copy{grid-column:auto;grid-row:auto}body.design-modular .nav{gap:12px}.design-modular .card{min-width:0}}';
  }
  const descriptors=Object.keys(palettes).map((p,i)=>normalize({hero:i%12,palette:p,font:i%12,order:i%5,nav:i%3,cards:(i+1)%3,motion:i%3},'editorial'));
- root.NovaBuildDesignSystem={palettes,fonts,heroes,orders,sectionNames,normalize,pick,remember,history,key,colors,fontSet,css,contrast,fg,descriptors};
+ root.NovaBuildDesignSystem={palettes,fonts,heroes,orders,sectionNames,normalize,pick,remember,hydrate,history,key,colors,fontSet,css,contrast,fg,descriptors};
 })(typeof window==='object'?window:globalThis);

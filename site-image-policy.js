@@ -15,13 +15,15 @@
       '. Optional art direction (never override business/service): ' + (website?.imagePrompts?.[key] || '') +
       '. Realistic editorial photography, no unrelated people, animals, restaurants, objects, lettering or logos unless essential to the service. Do not imply this is authentic owner work.']));
   }
-  function select(owner, generated) {
+  // Strip presentation transforms and tracking params only for duplicate detection.
+  function identity(url) { return url.replace(/#.*$/, '').replace(/\?.*$/, ''); }
+  function select(owner = {}, generated = {}) {
     const out = {}, used = new Set();
-    const assign = (key, url) => { url = safe(url); if (!url || used.has(url)) return false; out[key] = url; used.add(url); return true; };
+    const assign = (key, url) => { url = safe(url); if (!url || used.has(identity(url))) return false; out[key] = url; used.add(identity(url)); return true; };
     for (const key of ['hero','about','ambience','service1','service2','service3']) assign(key, owner[key]);
     for (const key of ['hero','about','ambience','service1','service2','service3']) if (!out[key]) assign(key, generated[key]);
     out.gallery = [...(Array.isArray(owner.gallery) ? owner.gallery : []), ...(Array.isArray(generated.gallery) ? generated.gallery : [])].map(safe).filter(url => {
-      if (!url || used.has(url)) return false; used.add(url); return true;
+      if (!url || used.has(identity(url))) return false; used.add(identity(url)); return true;
     }).slice(0, 8);
     return out;
   }

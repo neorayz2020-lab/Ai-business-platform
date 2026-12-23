@@ -184,10 +184,20 @@
     getPlan: () => activeSubscription?.plan_key || 'free',
     isPro: () => Boolean(activeSubscription && activeSubscription.status === 'active' && (!activeSubscription.current_period_end || new Date(activeSubscription.current_period_end).getTime() > Date.now())),
     async refreshSubscription() { return loadSubscription(); },
-    getBusinessProfileCached: () => businessProfile,
+    getBusinessProfileCached: () => businessProfile?.user_id === currentUser?.id ? businessProfile : null,
+    isIndependentBuild: () => document.getElementById('quickNoBusiness')?.checked === true,
+    getGenerationProfileCached(noBusiness = false) {
+      const p = this.getBusinessProfileCached();
+      return !noBusiness && !this.isIndependentBuild() && p && !p.onboarding_skipped ? p : null;
+    },
+    async getGenerationProfile(noBusiness = false) {
+      if (noBusiness || this.isIndependentBuild()) return null;
+      const p = await this.getBusinessProfile();
+      return p && !p.onboarding_skipped ? p : null;
+    },
     async getBusinessProfile() {
       if (!currentUser) return null;
-      if (businessProfile || profileLoadedFor === currentUser.id) return businessProfile;
+      if (profileLoadedFor === currentUser.id) return this.getBusinessProfileCached();
       return await loadBusinessProfile();
     },
     async saveBusinessProfile(payload) {
@@ -205,7 +215,8 @@
       if(payload?.onboarding_skipped!==undefined)record.onboarding_skipped=Boolean(payload.onboarding_skipped);
       const { data, error } = await client.from('business_profiles').upsert(record, {onConflict:'user_id'}).select('*').single();
       if (error) throw new Error(error.message || 'לא הצלחתי לשמור את פרטי העסק.');
-      businessProfile = data;
+      if (currentUser?.id !== record.user_id) throw Error('החשבון השתנה במהלך השמירה.');
+      businessProfile = data; profileLoadedFor = record.user_id;
       window.dispatchEvent(new CustomEvent('novabuild:business-profile', {detail:{profile:businessProfile}}));
       return businessProfile;
     },
@@ -460,8 +471,8 @@
     async runBusinessAgent(mode, payload) {
       if (!client) throw new Error('שירות החשבון אינו מוגדר.');
       if (!currentUser) throw new Error('כדי להשתמש בסוכני AI צריך ליצור חשבון חינמי או להתחבר. לחץ על „חשבון / התחברות” למעלה.');
-      const profile = businessProfile || await loadBusinessProfile();
-      const { data, error } = await client.functions.invoke('business-agent', { body: { mode, businessProfile: !payload?.noBusiness && profile && !profile.onboarding_skipped ? JSON.stringify(profile) : '', ...payload } });
+      const profile = await this.getGenerationProfile(payload?.noBusiness);
+      const { data, error } = await client.functions.invoke('business-agent', { body: { ...payload, mode, businessProfile: profile ? JSON.stringify(profile) : '' } });
       if (error) {
         let message = error.message || 'בקשת הסוכן נכשלה.';
         try {
@@ -479,7 +490,7 @@
     async generateWebsiteWithAI(payload) {
       if (!client) throw new Error('Account service is not configured.');
       if (!currentUser) throw new Error('כדי ליצור אתר באמצעות AI צריך ליצור חשבון חינמי או להתחבר. לחץ על „חשבון / התחברות” למעלה.');
-      const profile = businessProfile || await loadBusinessProfile();
+      const profile = await this.getGenerationProfile(payload.noBusiness);
       // AI Design Learning: which project's/client's saved preferences to use (none unless the owner picked one).
       const target = payload.designProjectId ? {} : (window.NovaBuildDesignLearning?.generationTarget?.() || {});
       const body = { ...payload, ...target, businessContext: !payload.noBusiness && profile && !profile.onboarding_skipped ? JSON.stringify(profile) : '' };
@@ -587,7 +598,7 @@
         }, 900);
       }
       if (event === 'PASSWORD_UPDATED') passwordRecoveryMode = false;
-      if (!currentUser) { businessProfile = null; activeSubscription = null; }
+      if (!currentUser) { businessProfile = null; profileLoadedFor = null; activeSubscription = null; if(document.getElementById('quickNoBusiness'))document.getElementById('quickNoBusiness').checked=false; }
       else Promise.all([loadBusinessProfile(), loadSubscription()]).catch(error => setMessage(error.message || 'Could not load account data.', true));
       refreshControls();
     });

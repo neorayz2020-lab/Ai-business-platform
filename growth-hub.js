@@ -65,7 +65,7 @@
       state.leads = leads.data || [];
       state.metrics = metrics.data || [];
       state.projects = projects.error ? 0 : (projects.count || 0);
-      try { state.profile = await auth().getBusinessProfile(); } catch (_) { state.profile = null; }
+      try { state.profile = await auth().getGenerationProfile(); } catch (_) { state.profile = null; }
     } catch (error) {
       state.error = t('לא הצלחתי לטעון את הנתונים. ייתכן שהטבלאות עדיין לא נוצרו ב-Supabase (צריך להריץ את קובץ ה-SQL החדש). ', 'Could not load your data. The new tables may not exist yet in Supabase (run the new SQL file). ') + (error.message || '');
     }
@@ -325,7 +325,7 @@
     trends.busy = true; trends.error = ''; trends.result = null; renderTrends();
     try {
       const { data, error } = await client().functions.invoke('business-trends', {
-        body: { topic, language: lang(), businessProfile: state.profile ? JSON.stringify(state.profile) : '' }
+        body: { topic, language: lang(), businessProfile: state.profile && !auth()?.isIndependentBuild?.() ? JSON.stringify(state.profile) : '' }
       });
       if (error) throw new Error(data?.error || error.message || 'request failed');
       if (!data?.text) throw new Error(data?.error || 'empty');

@@ -49,3 +49,7 @@ test('WP route returns no secrets and requires ownership-scoped record plus expl
  const connected=await route({action:'wp_connect',username:'editor',password:'secret',confirmed:true});assert.equal(connected.status,200);assert.ok(!JSON.stringify(connected).includes('secret'));assert.ok(!stored.cipher.includes('secret'));assert.equal(writes,1);
  const status=await route({action:'wp_status'});assert.ok(!JSON.stringify(status).includes(stored.cipher));
 });
+test('authenticated JSON does not permit a partial response',async()=>{
+ const resolve=async()=>[{family:4,address:'93.184.216.34'}];
+ await assert.rejects(pinnedJSON('https://www.public.com/wp-json/wp/v2/users/me',{authorization:'Basic TEST',resolve,requester:async(url,ip,opts)=>{assert.equal(opts.acceptJSON,true);assert.notEqual(opts.allowPartial,true);return {status:200,partial:true,body:'{"id":1}'};}}));
+});

@@ -20,9 +20,9 @@ for(const target of targets){
    if(opts.method==='HEAD'){if(++heads>4)throw Error('HEAD budget exceeded');}else if(++gets>1)throw Error('GET budget exceeded');
    return safeFetch(url,{...opts,maxRedirects:0});
   });
-  results.push({...target,status:report.platform===target.expected?'matched':'platform_mismatch',detected:report.platform,hasTitle:report.hasTitle,hasDescription:report.hasDescription,hasViewport:report.hasViewport,checkedLinks:report.checkedLinks,brokenLinks:report.brokenLinks.length,unknownLinks:report.unknownLinks,gets,heads,elapsedMs:Date.now()-started});
+  results.push({...target,status:report.platform===target.expected?(report.partial?'matched_partial':'matched'):(report.partial?'platform_unconfirmed_partial':'platform_mismatch'),partial:report.partial,bytesRead:report.bytesRead,detected:report.platform,hasTitle:report.hasTitle,hasDescription:report.hasDescription,hasViewport:report.hasViewport,checkedLinks:report.checkedLinks,brokenLinks:report.brokenLinks.length,unknownLinks:report.unknownLinks,gets,heads,elapsedMs:Date.now()-started});
  }catch(e){results.push({...target,status:'fetch_failed',reason:String(e?.message||e).slice(0,180),gets,heads,elapsedMs:Date.now()-started});}
 }
-const output={checkedAt:new Date().toISOString(),attempted:results.length,matched:results.filter(r=>r.status==='matched').length,failed:results.filter(r=>r.status!=='matched').length,results};
+const output={checkedAt:new Date().toISOString(),attempted:results.length,matched:results.filter(r=>r.status==='matched').length,matchedPartial:results.filter(r=>r.status==='matched_partial').length,failed:results.filter(r=>!['matched','matched_partial'].includes(r.status)).length,results};
 console.log(JSON.stringify(output,null,2));await writeFile(process.argv[2]||'/tmp/nova-public-scans.json',JSON.stringify(output,null,2)+'\n');
 // Network availability is reported as a smoke outcome; does not invalidate deterministic security tests.
