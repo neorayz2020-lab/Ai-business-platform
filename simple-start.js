@@ -114,6 +114,7 @@
   // Asset and campaign requests can mention a store without asking for a new storefront.
   const assetRequest = /^(?:(?:אני (?:צריך|צריכה|רוצה)|ת(?:כין|כיני|יצור|ייצר|עצב|עצבי|עשה)|אפשר|please|i (?:want|need)|make|create|design|generate)\s+)*(?:(?:לי|a|an|me)\s+)*(?:לוגו|פוסט|תמונה|באנר|עיצוב גרפי|logo\b|post\b|image\b|banner\b)/i;
   const campaignRequest = /^(?:איפה.*(?:לפרסם|כדאי)|(?:איך|האם כדאי)\s+לפרסם|where\b.*\b(?:advertise|promote)|how\s+(?:can i |to )?(?:advertise|promote))/i;
+  const explicitBuild = /^(?:(?:אני (?:צריך|צריכה|רוצה)|please|i (?:want|need))\s+)*(?:(?:תבנה|תבני|בנה|תכין|תעשה|צור|create|build|make)\s+)?(?:(?:לי|a|an|me)\s+)*(?:אתר|דף נחיתה|חנות|website\b|online store\b|site\b|store\b|shop\b|landing page\b)/i;
   const PRESETS = {
     atelier: { type: 'Online store', style: 'luxury', theme: 'bronze', goal: 'sales', he: 'חנות בוטיק יוקרתית: תמונת פתיחה גדולה, רקע אבן בהיר, טיפוגרפיה אלגנטית, צילומי מוצר אחידים, ניווט לפי קולקציה, דפי מוצר ברורים וסל נגיש בנייד. השתמש רק בפרטי מוצר שאספק.', en: 'Luxury boutique online store: large editorial hero, pale stone, elegant typography, consistent product photography, collection navigation, clear product pages and a mobile-friendly cart. Use only the product details I supply.' },
     portfolio: { type: 'Portfolio', style: 'editorial', goal: 'portfolio', he: 'אתר תיק עבודות בסגנון מגזין: פתיחה חזקה, גלריית עבודות נבחרות, עמודי פרויקט עם תמונות גדולות וכפתור יצירת קשר. אל תמציא לקוחות או תוצאות.', en: 'Editorial portfolio website: distinctive hero, selected work gallery, project pages with large photos, and a direct contact button. Do not invent clients or project outcomes.' }
@@ -133,12 +134,16 @@
     const selected = preset?.options && value.startsWith(preset.text) ? preset.options : null;
     const route = !selected && (assetRequest.test(value) ? 'creative' : campaignRequest.test(value) ? 'adstrategy' : !BUILD.test(value) && ROUTES.find(([re]) => re.test(value))?.[1]);
     const teamKind=window.NovaBuildTeam?.classify(value);
-    if(teamKind && (route || !BUILD.test(value))) {window.NovaBuildTeam.handle(value,teamKind);return;}
+    if(teamKind && (route || !BUILD.test(value) || !explicitBuild.test(value))) {window.NovaBuildTeam.handle(value,teamKind);return;}
     if (route) { say('', 'info'); go(route); return; }
     if (selected?.type === 'Online store' || /חנות|איקומרס|e-?commerce|\bonline store\b|\bshop\b/i.test(value)) {
-      const storeBrief = document.getElementById('storeAiBrief');
+      const storeBrief = document.getElementById('storeAiBrief'),storeName=document.getElementById('storeAiName');
+      const generic=/^(?:תבנה|תבני|בנה|תעשה|צור|build|create|make)\s+(?:לי\s+|me\s+)?(?:a\s+|an\s+)?(?:חנות(?: אונליין)?|online store|store|shop)(?:\s+(?:לעסק|for my business))?[.!?]?$/i.test(value);
+      const profile=window.NovaBuildAuth?.getGenerationProfileCached?.();
+      const profileBrief=generic&&profile?.business_name&&!profile.onboarding_skipped?[profile.industry,profile.description,profile.services].filter(Boolean).join(' · '):'';
       if (storeBrief && !storeBrief.value.trim()) {
-        storeBrief.value = value.slice(0, storeBrief.maxLength > 0 ? storeBrief.maxLength : 1500);
+        storeBrief.value = (profileBrief||value).slice(0, storeBrief.maxLength > 0 ? storeBrief.maxLength : 1500);
+        if(profileBrief&&storeName&&!storeName.value.trim()){storeName.value=profile.business_name;storeName.dispatchEvent(new Event('input',{bubbles:true}));}
         storeBrief.dispatchEvent(new Event('input', { bubbles:true }));
       }
       go('store');
