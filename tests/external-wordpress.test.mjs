@@ -53,3 +53,25 @@ test('authenticated JSON does not permit a partial response',async()=>{
  const resolve=async()=>[{family:4,address:'93.184.216.34'}];
  await assert.rejects(pinnedJSON('https://www.public.com/wp-json/wp/v2/users/me',{authorization:'Basic TEST',resolve,requester:async(url,ip,opts)=>{assert.equal(opts.acceptJSON,true);assert.notEqual(opts.allowPartial,true);return {status:200,partial:true,body:'{"id":1}'};}}));
 });
+
+test('external Worker rejects another tenant before WordPress credentials or scanner access',async()=>{
+ const {externalRoute}=await import('../external-sites-worker.js');
+ const user='bbbbbbbb-0000-0000-0000-000000000002',site='aaaaaaaa-0000-0000-0000-000000000001';
+ const supabaseURL='https://fixture.invalid',seen=[];
+ const env={NOVA_EXTERNAL_SERVICE_ROLE_KEY:'test-service',NOVA_WP_CREDENTIAL_KEY:Buffer.alloc(32,1).toString('base64'),NOVA_SCANNER_URL:'https://scanner.invalid',NOVA_SCANNER_SECRET:'test-scanner'};
+ const fetcher=async(url)=>{seen.push(url);
+  if(url===supabaseURL+'/auth/v1/user')return Response.json({id:user});
+  if(url.startsWith(supabaseURL+'/rest/v1/external_sites?')){
+   const params=new URL(url).searchParams;
+   assert.equal(params.get('id'),'eq.'+site);assert.equal(params.get('user_id'),'eq.'+user);
+   return Response.json([]);
+  }
+  throw Error('Cross-tenant requests must not access credentials or scanner');
+ };
+ for(const action of ['wp_connect','wp_prepare','wp_apply','wp_undo','wp_disconnect']){
+  const request=new Request('https://novablink.invalid/api/external-sites',{method:'POST',headers:{authorization:'Bearer fixture'},body:JSON.stringify({id:site,action,confirmed:true})});
+  const result=await externalRoute(request,env,{supabaseURL,publishableKey:'fixture-key',fetcher});
+  assert.equal(result.status,404);
+ }
+ assert.equal(seen.length,10);
+});

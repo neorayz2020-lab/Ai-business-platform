@@ -1,0 +1,18 @@
+{
+  "preferredVersions": {
+    "php": "8.3",
+    "wp": "6.9"
+  },
+  "steps": [
+    {
+      "step": "defineWpConfigConsts",
+      "consts": {
+        "WP_ENVIRONMENT_TYPE": "local"
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nrequire '/wordpress/wp-load.php';\n$user = get_user_by('login', 'admin');\nif (!$user) throw new Exception('WordPress fixture user missing');\nwp_set_current_user($user->ID);\n$pair = WP_Application_Passwords::create_new_application_password($user->ID, ['name'=>'NovaBlink disposable QA']);\nif (is_wp_error($pair)) throw new Exception($pair->get_error_message());\n$id = wp_insert_post(['post_title'=>'Nova original QA title','post_content'=>'QA body remains unchanged','post_status'=>'draft','post_type'=>'page','post_author'=>$user->ID], true);\nif (is_wp_error($id)) throw new Exception($id->get_error_message());\nglobal $wp_rewrite;\n$wp_rewrite->set_permalink_structure('/%postname%/');\n$wp_rewrite->flush_rules(false);\nfile_put_contents('/qa-secrets/credentials.json',json_encode(['username'=>$user->user_login,'password'=>$pair[0],'application_uuid'=>$pair[1]['uuid'],'userId'=>$user->ID,'pageId'=>$id,'wpVersion'=>get_bloginfo('version')]));\n"
+    }
+  ]
+}
