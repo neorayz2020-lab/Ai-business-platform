@@ -16,10 +16,10 @@
       kicker:['העסק שלך, צעד אחד בכל פעם','Your business, one step at a time'],
       heading:['מה תרצו להשיג היום?','What do you want to achieve today?'],
       intro:['בחרו מטרה. נראה לכם רק את הצעד הבא.','Choose a goal. We’ll show you the next step.'],
-      leads:['לקבל יותר פניות','Get more inquiries'], leadsSub:['להכין דף לעסק עם דרך ברורה לפנות','Create a page that makes it easy to contact you'],
-      shop:['למכור אונליין','Sell online'], shopSub:['להתחיל טיוטת חנות וקטלוג','Start a store and catalog draft'],
-      ads:['לפרסם את העסק','Promote the business'], adsSub:['להכין תוכנית פרסום בלי להוציא כסף','Plan advertising without spending'],
-      creative:['להכין לוגו או פוסט','Make a logo or post'], creativeSub:['להכין עיצוב, לבדוק ולהוריד','Create, review, and download a design'],
+      leads:['אתר','Website'], leadsSub:['להכין דף לעסק עם דרך ברורה לפנות','Create a page that makes it easy to contact you'],
+      shop:['חנות','Shop'], shopSub:['להתחיל טיוטת חנות וקטלוג','Start a store and catalog draft'],
+      ads:['פוסט / פרסום','Post / advertising'], adsSub:['להכין תוכנית פרסום בלי להוציא כסף','Plan advertising without spending'],
+      creative:['לוגו','Logo'], creativeSub:['צרו לוגו, בחרו והורידו','Create, choose, and download a logo'],
       name:['שם העסק','Business name'], inbox:['פניות','Inquiries'], projects:['האתרים שלי','My websites'],
       advanced:['מעדיפים להתחיל מתיאור חופשי?','Prefer to start with your own description?'],
       siteOptions:['אפשרויות נוספות: עיצוב, תמונות ופרטי קשר','More options: design, photos and contact details'],
@@ -55,11 +55,13 @@
     btns.forEach(btn => btn.addEventListener('click', () => {
       if (selected) drafts[selected] = [name.value,brief.value];
       selected = btn.dataset.nbGoal;
-      [name.value,brief.value] = drafts[selected] || ['',''];
+      const profile=window.NovaBuildAuth?.getGenerationProfileCached?.();
+      [name.value,brief.value] = drafts[selected] || [profile?.business_name||'',[profile?.industry,profile?.services||profile?.description].filter(Boolean).join(' · ')];
       btns.forEach(other => other.setAttribute('aria-pressed', String(other === btn)));
       guide.hidden = false;
       setStatus(); render(); $('nbGuideTitle').focus();
     }));
+    $('quickNoBusiness')?.addEventListener('change',()=>{for(const k of Object.keys(drafts))delete drafts[k];selected='';guide.hidden=true;name.value=brief.value='';btns.forEach(b=>b.setAttribute('aria-pressed','false'));});
     const focus = el => { if (el) requestAnimationFrame(() => el.focus()); };
     const prefill = (id, value) => {
       const input = $(id);
@@ -86,6 +88,7 @@
         }
       }
       go(route.view);
+      if(selected==='creative')document.querySelector('[data-creative-mode="logo"]')?.click();
       if (selected === 'shop') document.dispatchEvent?.(new CustomEvent('novabuild:store-stage', {detail:{stage:'build'}}));
       focus($(route.field));
     });
@@ -125,6 +128,8 @@
     if (value.length < 3) { say(en() ? 'Describe what you want to create.' : 'כתוב כמה מילים על מה שאתה צריך.', 'error'); return; }
     const selected = preset?.options && value.startsWith(preset.text) ? preset.options : null;
     const route = !selected && (assetRequest.test(value) ? 'creative' : campaignRequest.test(value) ? 'adstrategy' : !BUILD.test(value) && ROUTES.find(([re]) => re.test(value))?.[1]);
+    const teamKind=window.NovaBuildTeam?.classify(value);
+    if(teamKind && (route || !BUILD.test(value))) {window.NovaBuildTeam.handle(value,teamKind);return;}
     if (route) { say('', 'info'); go(route); return; }
     if (selected?.type === 'Online store' || /חנות|איקומרס|e-?commerce|\bonline store\b|\bshop\b/i.test(value)) {
       const storeBrief = document.getElementById('storeAiBrief');
@@ -138,7 +143,10 @@
     }
     if (typeof window.NovaBuildEasyBuild !== 'function') { say(en() ? 'Builder is loading. Try again in a moment.' : 'הבונה עדיין נטען. נסה שוב בעוד רגע.', 'error'); return; }
     say('', 'info');
-    if (window.NovaBuildEasyBuild('', value, selected)) { text.value = ''; preset = null; }
+    const profile=window.NovaBuildAuth?.getGenerationProfileCached?.();
+    const generic=/^(?:תבנה|בנה|תכין|צור|תעשה|build|create|make)\s+(?:לי\s+|me\s+)?(?:אתר|website|site)(?:\s+(?:לעסק|for my business))?[.!?]?$/i.test(value);
+    const context=generic&&profile?.business_name&&!profile.onboarding_skipped?[profile.industry,profile.description,profile.services,profile.target_audience].filter(Boolean).join(' · '):'';
+    if (window.NovaBuildEasyBuild(context?profile.business_name:'', context||value, selected)) { text.value = ''; preset = null; }
   }, true);
 
   form.querySelectorAll('.sx-chip').forEach(b => b.addEventListener('click', () => {

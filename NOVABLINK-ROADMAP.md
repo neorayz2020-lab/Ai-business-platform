@@ -13,6 +13,7 @@ The target is an international business operating system: one mobile-first works
 ## Current focus (21 December)
 - Improve the builders for any business; do not work on the specific ORO store. Test service websites and shops on desktop and mobile using owner-supplied content and clearly labelled fixtures.
 - Verify the shop owner can upload real product photos, select a cover, save the gallery and see it in the storefront. Include a signed-in storage check in a dedicated test account before release.
+- Product photo compatibility: browser-side conversion of oversized JPEG/PNG/WebP and HEIC when supported, with clear fallback instructions. Keep the media bucket limit at 5 MiB; preserve original small files. A genuine iPhone HEIC and a large JPEG still need signed-in Safari and anonymous storefront verification.
 - Distinguish deterministic render tests from a live AI run and commercial readiness.
 
 ## Delivery sequence and acceptance

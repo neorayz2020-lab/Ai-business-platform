@@ -240,8 +240,9 @@
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    const businessName = value('creativeBusiness');
-    const description = value('creativeDescription');
+    const profile=window.NovaBuildAuth?.getGenerationProfileCached?.();
+    const businessName = value('creativeBusiness') || profile?.business_name || '';
+    const description = value('creativeDescription') || [profile?.description,profile?.services].filter(Boolean).join(' · ');
     if (!businessName || !description) { setStatus('מלא את שם העסק ותיאור קצר לפני היצירה.'); return; }
     if (!window.NovaBuildAuth?.generateCreativeWithAI) { setStatus('שירות החשבון עדיין נטען. רענן את העמוד ונסה שוב.'); return; }
     const mode = modeInput.value;

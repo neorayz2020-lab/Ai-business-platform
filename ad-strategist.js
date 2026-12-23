@@ -25,7 +25,7 @@
     state.busy = true; state.error = ''; state.result = null; render();
     try {
       let profile = '';
-      try { const p = await auth().getBusinessProfile(); if (p) profile = JSON.stringify(p); } catch (_) {}
+      try { const p = await auth().getGenerationProfile(); if (p) profile = JSON.stringify(p); } catch (_) {}
       const { data, error } = await auth().getClient().functions.invoke('ad-strategist', { body: { field: state.field, goal: state.goal, budget: state.budget, businessProfile: profile } });
       if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
       if (!data?.channels) throw new Error(data?.error || 'תשובה ריקה');

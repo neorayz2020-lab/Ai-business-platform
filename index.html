@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="creative-studio.css?v=20261209-1">
   <link rel="stylesheet" href="design-learning.css?v=20261211-1">
   <link rel="stylesheet" href="social-benchmarks.css?v=20261209-1">
-  <link rel="stylesheet" href="polish.css?v=20261210-2">
+  <link rel="stylesheet" href="polish.css?v=20261223-releaseqa">
   <link rel="stylesheet" href="theme-pro.css?v=20261209-1">
   <link rel="stylesheet" href="motion.css?v=20261209-1">
   <link rel="stylesheet" href="app-plus.css?v=20261210-1">
@@ -96,11 +96,25 @@
               <div class="sx-kicker" data-guide-label="kicker">העסק שלך, צעד אחד בכל פעם</div>
               <h1 data-guide-label="heading">מה תרצו להשיג היום?</h1>
               <p data-guide-label="intro">בחרו מטרה. נראה לכם רק את הצעד הבא.</p>
-              <div class="nb-goals" role="group" aria-label="בחירת מטרה" id="nbGoalChoices">
-                <button type="button" data-nb-goal="leads" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="leads">לקבל יותר פניות</strong><small data-guide-label="leadsSub">להכין דף לעסק עם דרך ברורה לפנות</small></button>
-                <button type="button" data-nb-goal="shop" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="shop">למכור אונליין</strong><small data-guide-label="shopSub">להתחיל טיוטת חנות וקטלוג</small></button>
-                <button type="button" data-nb-goal="ads" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="ads">לפרסם את העסק</strong><small data-guide-label="adsSub">להכין תוכנית פרסום בלי להוציא כסף</small></button>
-                <button type="button" data-nb-goal="creative" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="creative">להכין לוגו או פוסט</strong><small data-guide-label="creativeSub">להכין עיצוב, לבדוק ולהוריד</small></button>
+              <form id="quickPrompt" class="sales-prompt sx-hub">
+                <textarea id="quickPromptText" rows="1" maxlength="1200" placeholder="למשל: אני ספר ברמת גן ורוצה אתר שמציג את השירותים ומאפשר לקבוע תור…" aria-label="תאר מה אתה רוצה לבנות"></textarea>
+                <details><summary>דוגמאות לבקשות</summary><div class="sx-chips" role="group" aria-label="דוגמאות">
+                  <button type="button" class="sx-chip" data-text="אני בעל עסק מקומי ורוצה אתר שמביא לי יותר פניות" data-text-en="I need a website for my local business that helps customers contact me.">אתר לעסק מקומי</button>
+                  <button type="button" class="sx-chip" data-text="אני רוצה חנות אינטרנטית למכירת מוצרים" data-text-en="I need an online store to sell my products.">חנות אונליין</button>
+                  <button type="button" class="sx-chip" data-build-preset="atelier">חנות בוטיק</button>
+                  <button type="button" class="sx-chip" data-build-preset="portfolio">אתר פורטפוליו</button>
+                  <button type="button" class="sx-chip" data-text="אני צריך לוגו ופוסט לאינסטגרם לעסק שלי" data-text-en="I need a logo and an Instagram post for my business.">לוגו ופוסט</button>
+                  <button type="button" class="sx-chip" data-text="איפה כדאי לי לפרסם את העסק שלי?" data-text-en="Where should I advertise my business?">איפה לפרסם</button>
+                </div></details>
+                <button class="primary" type="submit">שלח ✦</button>
+                <label><input id="quickNoBusiness" type="checkbox"> ללא עסק · אל תשתמשו בפרופיל השמור עד שאבטל</label>
+                <p class="simple-msg" id="ssMsg" role="status" aria-live="polite"></p>
+              </form>
+<div class="nb-goals" role="group" aria-label="בחירת מטרה" id="nbGoalChoices">
+                <button type="button" data-nb-goal="leads" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="leads">אתר</strong><small data-guide-label="leadsSub">בנו אתר מקצועי</small></button>
+                <button type="button" data-nb-goal="shop" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="shop">חנות</strong><small data-guide-label="shopSub">להתחיל טיוטת חנות וקטלוג</small></button>
+                <button type="button" data-nb-goal="ads" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="ads">פוסט / פרסום</strong><small data-guide-label="adsSub">להכין תוכנית פרסום בלי להוציא כסף</small></button>
+                <button type="button" data-nb-goal="creative" aria-pressed="false" aria-controls="nbGuided"><strong data-guide-label="creative">לוגו</strong><small data-guide-label="creativeSub">להכין עיצוב, לבדוק ולהוריד</small></button>
               </div>
               <form id="nbGuided" class="nb-guided" hidden>
                 <h2 id="nbGuideTitle" tabindex="-1"></h2>
@@ -118,22 +132,7 @@
                 <button type="button" class="secondary" id="nbGuideProjects" data-guide-label="projects">האתרים שלי</button>
                 <button type="button" class="secondary" id="nbGuideInbox" data-guide-label="inbox">פניות</button>
               </div>
-              <details class="nb-guide-advanced">
-                <summary data-guide-label="advanced">מעדיפים להתחיל מתיאור חופשי?</summary>
-              <form id="quickPrompt" class="sales-prompt sx-hub">
-                <textarea id="quickPromptText" rows="3" maxlength="1200" placeholder="למשל: אני ספר ברמת גן ורוצה אתר שמציג את השירותים ומאפשר לקבוע תור…" aria-label="תאר מה אתה רוצה לבנות"></textarea>
-                <div class="sx-chips" role="group" aria-label="דוגמאות">
-                  <button type="button" class="sx-chip" data-text="אני בעל עסק מקומי ורוצה אתר שמביא לי יותר פניות" data-text-en="I need a website for my local business that helps customers contact me.">אתר לעסק מקומי</button>
-                  <button type="button" class="sx-chip" data-text="אני רוצה חנות אינטרנטית למכירת מוצרים" data-text-en="I need an online store to sell my products.">חנות אונליין</button>
-                  <button type="button" class="sx-chip" data-build-preset="atelier">חנות בוטיק</button>
-                  <button type="button" class="sx-chip" data-build-preset="portfolio">אתר פורטפוליו</button>
-                  <button type="button" class="sx-chip" data-text="אני צריך לוגו ופוסט לאינסטגרם לעסק שלי" data-text-en="I need a logo and an Instagram post for my business.">לוגו ופוסט</button>
-                  <button type="button" class="sx-chip" data-text="איפה כדאי לי לפרסם את העסק שלי?" data-text-en="Where should I advertise my business?">איפה לפרסם</button>
-                </div>
-                <button class="primary" type="submit">בנה עם AI ✦</button>
-                <p class="simple-msg" id="ssMsg" role="status" aria-live="polite"></p>
-              </form>
-              </details>
+
               <div class="sx-trust"><span data-guide-label="trust">שום דבר לא מתפרסם בלי אישור</span></div>
               </div>
               <div class="nb-orbit-art" aria-hidden="true">
@@ -156,18 +155,19 @@
               <div id="myWorkList" class="sx-work"></div>
             </section>
 
+            <details class="sx-sec" id="nbMoreTools"><summary>עוד כלים והסברים · כלים מתקדמים</summary>
             <section class="sx-sec" id="nbHomeBots">
               <div class="sx-k">צוות הבוטים</div>
               <h2>כלי העבודה שלך: כל אחד עם בוט ותפקיד ברור.</h2>
               <p class="sx-lead">לא עוד עשרה כלים נפרדים. בוטים שמכירים את העסק שלך ועובדים ביחד.</p>
               <div class="sx-bots">
-                <article class="sx-bot sx-bot-big"><span class="sx-tag on">פעיל</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01M7 13h6M7 16h4"/><path d="M16 13l2 2-2 2"/></svg></b><h3>בוט בניית אתרים</h3><p>כותבים שם עסק ותחום, והבוט כותב את הטקסטים, בוחר סגנון ומעצב אתר מלא: כותרת שמוכרת, שירותים, יתרונות, שאלות נפוצות וכפתור פנייה. אפשר לערוך חי ולהוריד.</p><button class="text-action" data-view="builder">בנה אתר עכשיו <span>←</span></button></article>
-                <article class="sx-bot"><span class="sx-tag on">פעיל</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><path d="M4 7l6-4 6 7 5-3"/></svg></b><h3>בוט אסטרטגיית פרסום</h3><p>חוקר באינטרנט איפה כדאי לך לפרסם, ומציג גרפים של התאמה וחלוקת תקציב לכל רשת.</p><button class="text-action" data-view="adstrategy">למחקר הפרסום <span>←</span></button></article>
-                <article class="sx-bot"><span class="sx-tag on">פעיל</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10.5h6M9 13.5h4"/></svg></b><h3>בוט מדריך</h3><p>שואלים אותו בכמה מילים והוא מסביר מה לעשות עכשיו, צעד אחרי צעד.</p><button class="text-action" id="sxAsk">שאל את הבוט <span>←</span></button></article>
-                <article class="sx-bot"><span class="sx-tag on">פעיל</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 7 8.5-7"/></svg></b><h3>בוט לידים</h3><p>מנתח פנייה של לקוח, מבין מה הוא רוצה ומנסח תשובה מתאימה.</p><button class="text-action" data-view="leadbot">לבוט הלידים <span>←</span></button></article>
-                <article class="sx-bot"><span class="sx-tag on">פעיל</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></b><h3>בוט עיצוב ותוכן</h3><p>פוסטים, לוגו ורעיונות לתוכן לרשתות, בסגנון של העסק שלך.</p><button class="text-action" data-view="creative">לסטודיו <span>←</span></button></article>
-                <article class="sx-bot"><span class="sx-tag on">פעיל</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></b><h3>בוט אבטחה</h3><p>בודק סיכונים ומציע תוכנית תיקון. בדיקות חיות יופעלו רק באישורך.</p><button class="text-action" data-view="security">לבוט האבטחה <span>←</span></button></article>
-                <article class="sx-bot sx-bot-dark"><span class="sx-tag on">פעיל</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></b><h3>מנהל ה־AI</h3><p>אתה מגדיר יעד אחד, והמנהל מחלק משימות לצוות הבוטים ומציג מה כבר מוכן.</p><button class="text-action" data-view="agents">לצוות ה־AI <span>←</span></button></article>
+                <article class="sx-bot sx-bot-big"><span class="sx-tag">הכנת טיוטה</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01M7 13h6M7 16h4"/><path d="M16 13l2 2-2 2"/></svg></b><h3>בוט בניית אתרים</h3><p>כותבים שם עסק ותחום, והבוט כותב את הטקסטים, בוחר סגנון ומעצב אתר מלא: כותרת שמוכרת, שירותים, יתרונות, שאלות נפוצות וכפתור פנייה. אפשר לערוך חי ולהוריד.</p><button class="text-action" data-view="builder">בנה אתר עכשיו <span>←</span></button></article>
+                <article class="sx-bot"><span class="sx-tag">הכנת טיוטה</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><path d="M4 7l6-4 6 7 5-3"/></svg></b><h3>בוט אסטרטגיית פרסום</h3><p>חוקר באינטרנט איפה כדאי לך לפרסם, ומציג גרפים של התאמה וחלוקת תקציב לכל רשת.</p><button class="text-action" data-view="adstrategy">למחקר הפרסום <span>←</span></button></article>
+                <article class="sx-bot"><span class="sx-tag">הכנת טיוטה</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10.5h6M9 13.5h4"/></svg></b><h3>בוט מדריך</h3><p>שואלים אותו בכמה מילים והוא מסביר מה לעשות עכשיו, צעד אחרי צעד.</p><button class="text-action" id="sxAsk">שאל את הבוט <span>←</span></button></article>
+                <article class="sx-bot"><span class="sx-tag">הכנת טיוטה</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 7 8.5-7"/></svg></b><h3>בוט לידים</h3><p>מנתח פנייה של לקוח, מבין מה הוא רוצה ומנסח תשובה מתאימה.</p><button class="text-action" data-view="leadbot">לבוט הלידים <span>←</span></button></article>
+                <article class="sx-bot"><span class="sx-tag">הכנת טיוטה</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></b><h3>בוט עיצוב ותוכן</h3><p>פוסטים, לוגו ורעיונות לתוכן לרשתות, בסגנון של העסק שלך.</p><button class="text-action" data-view="creative">לסטודיו <span>←</span></button></article>
+                <article class="sx-bot"><span class="sx-tag">הכנת טיוטה</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></b><h3>בוט אבטחה</h3><p>בודק סיכונים ומציע תוכנית תיקון. בדיקות חיות יופעלו רק באישורך.</p><button class="text-action" data-view="security">לבוט האבטחה <span>←</span></button></article>
+                <article class="sx-bot sx-bot-dark"><span class="sx-tag">הכנת טיוטה</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></b><h3>מנהל ה־AI</h3><p>אתה מגדיר יעד אחד, והמנהל מחלק משימות לצוות הבוטים ומציג מה כבר מוכן.</p><button class="text-action" data-view="agents">לצוות ה־AI <span>←</span></button></article>
                 <article class="sx-bot sx-soon"><span class="sx-tag">בקרוב</span><b class="sx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4M9.5 9.5a3 3 0 0 1 5 0M8 7a5.5 5.5 0 0 1 8 0"/></svg></b><h3>בוט WhatsApp ופרסום ברשתות</h3><p>עונה ללקוחות ומפרסם בפייסבוק ובאינסטגרם. יופעל רק אחרי חיבור רשמי ואישור שלך לכל פעולה.</p></article>
               </div>
             </section>
@@ -208,6 +208,7 @@
               <p>פתיחת חשבון לוקחת דקה. אפשר להתחיל בלי כרטיס אשראי.</p>
               <div class="sales-actions"><button class="primary" data-view="account">פתיחת חשבון חינם</button><button class="secondary" data-view="pricing">חבילות ומנוי</button></div>
             </section>
+            </details>
           </div>
         </section>
         <section class="view" id="view-adstrategy">
@@ -291,11 +292,11 @@
                 <label for="contactText">Contact section text</label><textarea id="contactText" rows="2" maxlength="220" placeholder="Have a question or an idea? We’d love to hear from you."></textarea>
               </details>
               </details>
-              <div class="builder-actions"><button class="primary" id="makeAIWebsite" type="button">Generate with AI ✦</button><button class="secondary" id="makeBrief" type="button">Use starter template</button><button class="secondary" id="clearSite" type="button">Clear</button></div><p class="fine-print" id="aiWebsiteStatus" aria-live="polite">טיוטה בסיסית זמינה מיד. יצירה באמצעות AI דורשת התחברות והגדרה.</p>
+              <div class="builder-actions"><label class="ecommerce-check"><input type="checkbox" id="siteNoBusiness"> ללא עסק – לא להשתמש בפרופיל השמור בבנייה הזו</label><button class="primary" id="makeAIWebsite" type="button">Generate with AI ✦</button><button class="secondary" id="makeBrief" type="button">Use starter template</button><button class="secondary" id="clearSite" type="button">Clear</button></div><p class="fine-print" id="aiWebsiteStatus" aria-live="polite">טיוטה בסיסית זמינה מיד. יצירה באמצעות AI דורשת התחברות והגדרה.</p>
               <div class="output hidden" id="siteOutput" aria-live="polite"></div>
             </div>
             <div class="panel builder-preview-panel">
-              <div class="preview-toolbar"><div><strong>Live preview</strong><span id="previewStatus">Your website will appear here</span><span id="saveWebsiteStatus" class="fine-print" role="status" aria-live="polite"></span></div><div class="builder-actions result-actions hidden" id="resultActions"><button class="secondary" id="saveWebsiteProject" type="button">Save to account</button><button class="primary" id="publishLiveBtn" type="button">🌐 פרסם באינטרנט</button><button class="secondary" id="downloadSite" type="button" disabled>↓ Download HTML</button></div></div>
+              <div class="preview-toolbar"><div><strong>Live preview</strong><span id="previewStatus">Your website will appear here</span><span id="saveWebsiteStatus" class="fine-print" role="status" aria-live="polite"></span></div><div class="builder-actions result-actions hidden" id="resultActions"><button class="secondary" id="saveWebsiteProject" type="button">Save to account</button><button class="primary" id="publishLiveBtn" type="button">🌐 קבל קישור לאתר</button><button class="secondary" id="downloadSite" type="button" disabled>↓ Download HTML</button></div></div>
               <div class="panel publish-panel hidden" id="publishPanel"></div>
               <div class="preview-frame-wrap"><iframe id="sitePreview" title="Generated website preview" sandbox="allow-scripts allow-forms" srcdoc="<html lang=&quot;he&quot; dir=&quot;rtl&quot;><body style=&quot;font-family:Arial,system-ui;padding:32px;color:#526079;background:#f7f8fc;text-align:right&quot;><h2>האתר שלך יופיע כאן</h2><p>ספר לי על העסק ולחץ על „תכין לי טיוטה”.</p></body></html>"></iframe></div>
               <p class="fine-print">Preview is isolated from this workspace. The generated file is a standalone starter site you can edit or host.</p>
@@ -312,8 +313,8 @@
                 <button type="button" class="creative-mode" data-creative-mode="logo" aria-pressed="false">לוגו לעסק</button>
               </div>
               <input type="hidden" id="creativeMode" value="post">
-              <label for="creativeBusiness">שם העסק או המותג</label><input id="creativeBusiness" maxlength="90" required placeholder="לדוגמה: Nova Studio">
-              <label for="creativeDescription">מה העסק עושה?</label><textarea id="creativeDescription" rows="3" maxlength="900" required placeholder="תאר את העסק, השירות או המוצר. אל תכלול מידע סודי."></textarea>
+              <label for="creativeBusiness">שם העסק או המותג</label><input id="creativeBusiness" maxlength="90" placeholder="לדוגמה: Nova Studio">
+              <label for="creativeDescription">מה העסק עושה?</label><textarea id="creativeDescription" rows="3" maxlength="900" placeholder="תאר את העסק, השירות או המוצר. אל תכלול מידע סודי."></textarea>
               <div id="creativePostFields">
                 <label for="creativeHeadline">כותרת שיופיע על העיצוב</label><input id="creativeHeadline" maxlength="90" placeholder="הופכים את הרעיון למציאות">
                 <label for="creativeSubline">שורת הסבר (לא חובה)</label><input id="creativeSubline" maxlength="120" placeholder="שירות מקצועי בהתאמה אישית">
@@ -369,7 +370,7 @@
               <section class="ecommerce-wide ecommerce-photos" aria-labelledby="productPhotosTitle">
                 <h3 id="productPhotosTitle">תמונות המוצר</h3>
                 <p>התמונה הראשית תופיע בקטלוג. העלו רק תמונות שמיועדות להצגה ללקוחות.</p>
-                <div class="ecommerce-upload"><label class="secondary ecommerce-upload-btn" for="productUpload">בחירת תמונות מהמכשיר</label><input id="productUpload" class="ecommerce-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="productUploadHelp"><span id="productUploadHelp">JPG, PNG או WebP · עד 5 MB לתמונה</span></div>
+                <div class="ecommerce-upload"><label class="secondary ecommerce-upload-btn" for="productUpload">בחירת תמונות מהמכשיר</label><input id="productUpload" class="ecommerce-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple aria-describedby="productUploadHelp"><span id="productUploadHelp">JPG, PNG, WebP או HEIC בדפדפן תומך · תמונות גדולות מותאמות אוטומטית (עד 40 MB למקור)</span></div>
                 <p id="productUploadStatus" class="auth-message" role="status"></p>
                 <div id="productPhotoPreview" class="ecommerce-photo-grid"></div>
                 <details class="ecommerce-photo-urls"><summary>הוספה באמצעות קישור לתמונה</summary>
@@ -483,8 +484,8 @@
             <label for="profileWebsite">אתר העסק (אם קיים)</label><input id="profileWebsite" type="url" maxlength="500" placeholder="https://example.com">
             <label for="profilePublicPhone">טלפון עסקי</label><input id="profilePublicPhone" type="tel" maxlength="40" placeholder="מספר טלפון לפניות">
             <label for="profileWhatsapp">WhatsApp Business</label><input id="profileWhatsapp" type="tel" maxlength="40" placeholder="מספר עם קידומת מדינה, אם יש">
-            <button class="primary" id="saveBusinessProfile" type="submit">שמור את פרטי העסק</button>
-            <p id="businessProfileStatus" class="auth-message" role="status" aria-live="polite">התחבר לחשבון כדי לשמור את פרופיל העסק.</p>
+            <label for="profileInstagram">Instagram</label><input id="profileInstagram" type="url" maxlength="500" placeholder="https://instagram.com/..."><label for="profileLogo">לוגו (קישור ציבורי)</label><input id="profileLogo" type="url" maxlength="2000"><label for="profileImages">תמונות העסק (קישור ציבורי בכל שורה, עד 8)</label><textarea id="profileImages" rows="3"></textarea><label for="profileAsset">העלאת תמונה או לוגו מהמכשיר (יוצג ללקוחות)</label><input id="profileAsset" type="file" accept="image/jpeg,image/png,image/webp"><button class="secondary" type="button" id="profileUploadLogo">העלה כלוגו</button><button class="secondary" type="button" id="profileUploadPhoto">העלה כתמונת עסק</button><button class="primary" id="saveBusinessProfile" type="submit">שמור את פרטי העסק</button>
+            <button class="secondary" type="button" id="skipBusinessProfile">ללא עסק</button><p id="businessProfileStatus" class="auth-message" role="status" aria-live="polite">התחבר לחשבון כדי לשמור את פרופיל העסק.</p>
           </form>
         </section>
         <section class="view" id="view-settings">
@@ -563,34 +564,34 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="splash.js?v=20261209-1"></script>
   <script src="config.js?v=20261209-1"></script><script src="error-monitor.js?v=20261209-1"></script>
-  <script src="site-luxe.js?v=20261221-art-direction"></script><script src="site-themes.js?v=20261211-1"></script>
-  <script src="app.js?v=20261221-art-direction"></script>
-  <script src="supabase-auth.js?v=20261219-studio1"></script>
-  <script src="ecommerce.js?v=20261221-store-workflow2"></script>
-  <script src="store-ai.js?v=20261221-store-workflow2"></script>
+  <script src="design-system.js?v=1"></script><script src="site-image-policy.js?v=1"></script><script src="site-luxe.js?v=20261223-releaseqa"></script><script src="site-themes.js?v=20261211-1"></script>
+  <script src="app.js?v=20261223-releaseqa"></script>
+  <script src="supabase-auth.js?v=20261223-releaseqa"></script><script src="business-onboarding.js?v=1"></script>
+  <script src="ecommerce.js?v=20261223-product-photos"></script>
+  <script src="store-ai.js?v=20261223-releaseqa"></script>
   <script src="store-ai-editor.js?v=20261210-2"></script>
-  <script src="store-design.js?v=20261210-2"></script>
+  <script src="store-design.js?v=20261223-releaseqa"></script>
   <script src="store-analytics.js?v=20261210-2"></script>
   <script src="icons.js?v=20261210-1"></script>
   <script src="bottom-nav.js?v=20261210-1"></script>
   <script src="zoom-lock.js?v=20261210-1"></script>
-  <script src="home-center.js?v=20261210-1"></script>
+  <script src="home-center.js?v=20261223-releaseqa"></script>
   <script src="editor-bar.js?v=20261210-1"></script>
   <script src="agents.js?v=20261209-1"></script>
-  <script src="i18n-he-en.js?v=20261219-studio1"></script>
+  <script src="i18n-he-en.js?v=20261223-releaseqa"></script>
   <script src="i18n.js?v=20261209-1"></script>
   <script src="help-bot.js?v=20261210-1"></script>
   <script src="friendly-mode.js?v=20261209-1"></script>
-  <script src="creative-studio.js?v=20261209-3"></script>
+  <script src="vector-logos.js?v=1"></script><script src="creative-studio.js?v=20261223-vector"></script>
   <script src="growth-hub.js?v=20261209-1"></script>
   <script src="welcome-gate.js?v=20261213-orbit2"></script>
-  <script src="simple-start.js?v=20261221-store-workflow2"></script>
+  <script src="team-dispatch.js?v=1"></script><script src="simple-start.js?v=20261223-releaseqa"></script>
   <script src="ad-strategist.js?v=20261209-1"></script>
   <script src="home-dashboard.js?v=20261209-1"></script>
-  <script src="publish-site.js?v=20261209-1"></script>
+  <script src="publish-site.js?v=20261223-releaseqa"></script>
   <script src="social-connect.js?v=20261211-2"></script>
-  <script src="builder-simple.js?v=20261219-studio1"></script><script src="site-photos.js?v=20261209-1"></script>
-  <script src="promote.js?v=20261209-1"></script>
+  <script src="design-gallery.js?v=1"></script><script src="builder-simple.js?v=20261223-recipe"></script><script src="site-photos.js?v=20261209-1"></script>
+  <script src="campaign-posts.js?v=1"></script><script src="promote.js?v=20261223-posts"></script>
   <script src="my-projects.js?v=20261209-1"></script>
   <script src="system-check.js?v=20261209-1"></script><script src="account-delete.js?v=20261209-1"></script><script src="admin.js?v=20261209-1"></script>
   <script src="social-benchmarks.js?v=20261209-1"></script>

@@ -6,13 +6,13 @@
    All text passed in is escaped here. Images must be https URLs (checked by NovaBuildThemes.safeImage). */
 (() => {
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const cssUrl = u => String(u || '').replace(/["'()\\\s<>]/g, '');
+  const cssUrl = u => /^https:\/\/[^\s'"()<>\\]+$/i.test(String(u || '')) ? String(u) : '';
   const two = i => String(i + 1).padStart(2, '0');
 
   function build(d) {
     const he = d.lang === 'he';
     const t = (h, e) => he ? h : e;
-    const v = d.colors;
+    const DS=window.NovaBuildDesignSystem; const recipe=DS && d.recipe ? DS.normalize(d.recipe,d.designStyle) : null; const v = recipe ? DS.colors(recipe) : d.colors;
     const img = d.images || {};
     const display = he ? '"Frank Ruhl Libre","David Libre",Georgia,serif' : '"' + (d.serif || 'Cormorant Garamond') + '","Cormorant Garamond",Georgia,serif';
     const body = he ? '"Assistant","Heebo",system-ui,sans-serif' : '"Inter","DM Sans",system-ui,sans-serif';
@@ -26,7 +26,8 @@
     const products = storeMode && Array.isArray(d.products) ? d.products.filter(p => p && p.name && p.description).slice(0, 8) : [];
     const layout = ['split','centered','editorial'].includes(d.layout) ? d.layout : 'editorial';
     const style = ['luxury','editorial','minimal','corporate','architectural'].includes(d.designStyle) ? d.designStyle : 'editorial';
-    const splitPhoto = layout === 'split' && /^https:\/\//i.test(String(img.hero || ''));
+    const effectiveLayout=recipe ? (DS.heroes[recipe.hero]==='split'?'split':(['centered','minimal','stacked'].includes(DS.heroes[recipe.hero])?'centered':'editorial')) : layout;
+    const splitPhoto = !recipe && effectiveLayout === 'split' && /^https:\/\//i.test(String(img.hero || ''));
     const browseAnchor = storeMode ? (products.length ? '#products' : '#contact') : (services.length ? '#services' : '#about');
     const browseText = storeMode && products.length ? t('לקולקציה','Shop the collection') : t('לגלות עוד','Discover more');
     const highlights = list(d.highlights, 4), steps = list(d.steps, 3), faqs = list(d.faqs, 4);
@@ -34,23 +35,25 @@
     const galleryImages = (Array.isArray(img.gallery) ? img.gallery : []).filter(u => /^https:\/\//i.test(String(u || ''))).slice(0, 8);
     const why = reasons.length ? reasons : benefits;
 
-    const heroBg = img.hero && !splitPhoto
+    const heroBg = recipe && cssUrl(img.hero) ? '--recipe-photo:url(\'' + esc(cssUrl(img.hero)) + '\')' : img.hero && !splitPhoto
       ? 'background-image:linear-gradient(' + (he ? '270deg' : '90deg') + ',rgba(8,8,10,.78) 0%,rgba(8,8,10,.45) 48%,rgba(8,8,10,.12) 100%),linear-gradient(0deg,rgba(8,8,10,.55),transparent 45%),url(\'' + cssUrl(img.hero) + '\')'
       : '';
+    const aboutBg = cssUrl(img.about) ? 'background-image:linear-gradient(0deg,rgba(8,8,12,.90),rgba(8,8,12,.66)),url(\'' + esc(cssUrl(img.about)) + '\')' : '';
     const ambBg = img.ambience ? 'background-image:linear-gradient(0deg,rgba(8,8,10,.62),rgba(8,8,10,.62)),url(\'' + cssUrl(img.ambience) + '\')' : '';
 
-    const nav = '<header class="nav"><a class="brand" href="#top">' + esc(d.name) + '</a><nav class="links" aria-label="' + t('ניווט', 'Navigation') + '">'
+    const nav = '<header class="nav"><a class="brand" href="#top">' + (cssUrl(d.logoUrl)?'<img style="max-height:48px;width:auto" src="'+esc(d.logoUrl)+'" alt="'+esc(d.name)+'">':esc(d.name)) + '</a><nav class="links" aria-label="' + t('ניווט', 'Navigation') + '">'
       + (storeMode ? (products.length ? '<a href="#products">' + t('הקולקציה', 'Collection') + '</a>' : '') : (services.length ? '<a href="#services">' + t('שירותים', 'Services') + '</a>' : ''))
       + '<a href="#about">' + t('אודות', 'About') + '</a>'
       + (galleryImages.length ? '<a href="#gallery">' + t('גלריה', 'Gallery') + '</a>' : '')
       + (faqs.length ? '<a href="#faq">' + t('שאלות', 'FAQ') + '</a>' : '') + '<a href="#contact">' + t('צור קשר', 'Contact') + '</a></nav>'
       + '<a class="btn btn-sm" href="' + href + '"' + ext + '>' + button + '</a></header>';
 
-    const hero = '<section class="hero hero--' + layout + ' style--' + style + (img.hero ? ' has-photo' : '') + (splitPhoto ? ' has-split-photo' : '') + (storeMode ? ' shop-hero' : '') + '" id="top"' + (heroBg ? ' style="' + heroBg + '"' : '') + '>'
+    const hero = '<section class="hero hero--' + effectiveLayout + ' style--' + style + (img.hero ? ' has-photo' : '') + (splitPhoto ? ' has-split-photo' : '') + (storeMode ? ' shop-hero' : '') + '" id="top"' + (heroBg ? ' style="' + heroBg + '"' : '') + '>'
       + (img.hero ? '' : '<span class="hero-mono" aria-hidden="true">' + esc(d.monogram) + '</span>')
       + '<div class="hero-inner"><p class="kicker">' + esc(d.eyebrow) + '</p><h1>' + esc(d.headline) + '</h1>'
       + '<p class="lede">' + esc(d.subheadline) + '</p><div class="actions"><a class="btn" href="' + href + '"' + ext + '>' + button + '</a>'
       + (browseAnchor === (d.contactHref || '#contact') ? '' : '<a class="btn btn-ghost" href="' + browseAnchor + '">' + browseText + '</a>') + '</div></div>'
+      + (recipe && cssUrl(img.hero) ? '<div class="recipe-visual" aria-hidden="true"></div>' : '')
       + (splitPhoto ? '<figure class="hero-split-photo"><img src="' + esc(img.hero) + '" alt="" fetchpriority="high" decoding="async"></figure>' : '')
       + (badges.length ? '<ul class="hero-badges">' + badges.map(b => '<li>' + esc(b) + '</li>').join('') + '</ul>' : '')
       + '</section>';
@@ -60,13 +63,13 @@
     const marquee = marqueeItems.length ? '<div class="marquee" aria-hidden="true"><div class="track">' + marqueeRun + marqueeRun + marqueeRun + marqueeRun + '</div></div>' : '';
 
     const hl = highlights.length ? '<div class="hl">' + highlights.map((h, i) => '<div><b>' + two(i) + '</b><h3>' + esc(h.title) + '</h3><p>' + esc(h.text) + '</p></div>').join('') + '</div>' : '';
-    const about = '<section class="about" id="about"><div class="wrap about-grid">'
-      + (img.about ? '<figure class="about-photo"><img src="' + esc(img.about) + '" alt="' + esc(t('תמונה מעולם העסק ', 'A photo from ') + (d.name || '')) + '" loading="lazy" decoding="async"></figure>'
+    const about = '<section class="about'+(aboutBg?' has-section-photo':'')+'" id="about"'+(aboutBg?' style="'+aboutBg+'"':'')+'><div class="wrap about-grid">'
+      + (aboutBg ? ''
         : '<div class="about-photo about-art" aria-hidden="true"><span>' + esc(d.monogram) + '</span></div>')
       + '<div class="about-copy"><p class="kicker dark">' + t('הסיפור שלנו', 'Our story') + '</p><h2>' + esc(d.aboutTitle) + '</h2><p class="big">' + esc(d.aboutText) + '</p>' + hl + '</div></div></section>';
 
     const servicesHtml = services.length ? '<section class="services" id="services"><div class="wrap"><div class="head"><p class="kicker dark">' + t('מה אנחנו עושים', 'What we do') + '</p><h2>' + esc(d.servicesTitle) + '</h2></div>'
-      + '<div class="cards">' + services.map((s, i) => { const si = (Array.isArray(img.services) ? img.services : [])[i]; const ok = /^https:\/\//i.test(String(si || '')); return '<article class="card' + (ok ? ' has-img' : '') + '">' + (ok ? '<div class="card-img"><img src="' + esc(si) + '" alt="' + esc(s.title) + '" loading="lazy" decoding="async"></div>' : '') + '<span class="num">' + two(i) + '</span><h3>' + esc(s.title) + '</h3><p>' + esc(s.text) + '</p><a href="' + href + '"' + ext + ' class="more">' + t('לפרטים', 'Enquire') + ' <span aria-hidden="true">' + (he ? '←' : '→') + '</span></a></article>'; }).join('') + '</div></div></section>' : '';
+      + '<div class="cards">' + services.map((s, i) => { const si = cssUrl((Array.isArray(img.services) ? img.services : [])[i]); return '<article class="card' + (si ? ' has-img' : '') + '"' + (si ? ' style="background-image:linear-gradient(180deg,rgba(8,8,12,.60),rgba(8,8,12,.92)),url(\'' + esc(si) + '\')"' : '') + '>'  + '<span class="num">' + two(i) + '</span><h3>' + esc(s.title) + '</h3><p>' + esc(s.text) + '</p><a href="' + href + '"' + ext + ' class="more">' + t('לפרטים', 'Enquire') + ' <span aria-hidden="true">' + (he ? '←' : '→') + '</span></a></article>'; }).join('') + '</div></div></section>' : '';
 
     const productsHtml = products.length ? '<section class="products" id="products"><div class="wrap"><div class="head"><p class="kicker dark">' + t('הקולקציה שלנו', 'Our collection') + '</p><h2>' + t('מוצרים נבחרים', 'Featured products') + '</h2><p class="muted">' + t('מוצרי הדגמה — יש לאשר מחירים, מלאי ותמונות לפני פרסום.', 'Demo products — confirm prices, inventory and imagery before publishing.') + '</p></div><div class="product-grid">' + products.map((p, i) => { const price = Number(p.price); const priceText = price > 0 ? (String(p.currency || 'ILS').toUpperCase() === 'ILS' ? '₪' + price.toLocaleString('he-IL') : price.toLocaleString('en-US') + ' ' + esc(p.currency || '')) : t('מחיר בבירור', 'Price on request'); const photo = /^https:\/\//i.test(String(p.image || '')) ? '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async">' : '<div class="product-placeholder" aria-hidden="true">' + esc(String(p.category || 'NB').slice(0, 2)) + '</div>'; return '<article class="product-card">' + photo + '<div class="product-info"><span class="product-category">' + esc(p.category || t('מוצר נבחר', 'Featured')) + '</span><h3>' + esc(p.name) + '</h3><p>' + esc(p.description) + '</p><div class="product-buy"><strong>' + priceText + '</strong><a class="btn btn-sm" href="' + href + '"' + ext + '>' + t('לפרטים ולהזמנה', 'Enquire / order') + '</a></div><small class="product-sku">' + t('מק״ט הדגמה: ', 'Demo SKU: ') + esc(p.sku || ('DEMO-' + (i + 1))) + '</small></div></article>'; }).join('') + '</div></div></section>' : '';
 
@@ -263,6 +266,21 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 `;
     const layoutCss = `
+body.design--minimal,body.design--corporate{background:var(--paper)}
+body.design--minimal :is(.about,.services,.gallery,.reviews,.process,.faq),body.design--corporate :is(.about,.services,.gallery,.reviews,.process,.faq){--ink:#181c23;--muted:#414854;--surface:#fff;--line:#d2d7dc;background:#f8fafc;color:var(--ink)}
+body.design--minimal :is(.about,.services,.gallery,.reviews,.process,.faq) h2,body.design--corporate :is(.about,.services,.gallery,.reviews,.process,.faq) h2{background:none;color:var(--ink);animation:none}
+body.design--minimal h1,body.design--minimal h2,body.design--minimal h3,body.design--corporate h1,body.design--corporate h2,body.design--corporate h3{font-family:var(--body);font-weight:700}
+body.design--minimal .nav{position:relative;background:#fff;color:#161c24}body.design--minimal .nav .btn{color:#fff}
+body.design--corporate .cards{gap:10px}.design--corporate .card,.design--minimal .card{border-radius:0;background:#fff;box-shadow:none}.design--corporate .card.has-img,.design--minimal .card.has-img{background-color:#373b40}
+body.design--minimal .hero{min-height:65svh}.design--architectural .nav{border-bottom:2px solid var(--accent)}.design--architectural .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.design--editorial .nav{height:88px}.design--editorial .card{border-radius:0}
+body.design--luxury .hero{min-height:100svh}.design--luxury .links{letter-spacing:.08em}
+@media(max-width:700px){.design--architectural .cards{grid-template-columns:1fr}body.design--minimal .hero{padding-top:42px}body.design--editorial .nav{height:68px}}
+
+.card.has-img{padding:clamp(30px,5vw,52px);min-height:360px;background-position:center;background-size:cover;border:0;border-radius:0;box-shadow:none;color:#fff;isolation:isolate}
+.about.has-section-photo{background-position:center;background-size:cover;color:#fff}.about.has-section-photo .about-grid{display:block;max-width:860px}.about.has-section-photo :is(h2,h3,p,b){color:#fff!important;background:none!important}.card.has-img .num{position:static;margin:0 0 18px}.card.has-img h3,.card.has-img p,.card.has-img .more{color:#fff}.card.has-img .num{-webkit-text-stroke-color:#fff}
+.card.has-img:hover{transform:none;box-shadow:none}
+
 .hero--centered{text-align:center;align-items:center;justify-content:center}
 .hero--centered .actions,.hero--centered .hero-badges{justify-content:center}
 .hero--centered.has-photo{background-blend-mode:multiply,normal,normal}
@@ -281,9 +299,9 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
       + '<title>' + esc(d.name) + ' | ' + esc(d.headline).slice(0, 70) + '</title><meta name="description" content="' + desc + '"><meta name="theme-color" content="' + esc(v.dark) + '">'
       + '<meta property="og:title" content="' + esc(d.name) + '"><meta property="og:description" content="' + desc + '">' + (img.hero ? '<meta property="og:image" content="' + esc(img.hero) + '">' : '')
       + '<meta name="generator" content="NovaBuild AI · Luxe">'
-      + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="' + fonts + '" rel="stylesheet">'
+      + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="' + fonts + '" rel="stylesheet">' + (recipe ? '<link href="'+DS.fontSet(recipe,he).link+'" rel="stylesheet">' : '')
       + (img.hero ? '<link rel="preload" as="image" href="' + esc(img.hero) + '">' : '')
-      + '\n<style>' + css + DARK_LUXE_CSS + layoutCss + '</style>\n</head>\n<body' + ((waHref || igHref) ? ' class="has-float"' : '') + '>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + (storeMode ? productsHtml + about : servicesHtml + marquee + about) + galleryHtml + whyHtml + reviewsHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
+      + '\n<style>' + css + DARK_LUXE_CSS + layoutCss + (recipe ? DS.css(recipe,he) : '') + '</style>\n</head>\n<body class="design--' + style + (recipe ? ' design-modular recipe-' + recipe.hero : '') + ((waHref || igHref) ? ' has-float' : '') + '"' + '>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + (recipe ? (storeMode ? productsHtml : '') + DS.orders[recipe.order].map(k=>({services:storeMode?'':servicesHtml,marquee,about,gallery:galleryHtml,why:whyHtml,reviews:reviewsHtml,process:processHtml,cta:ctaHtml,faq:faqHtml})[k]||'').join('') : (storeMode ? productsHtml + about + whyHtml : style === 'minimal' ? about + servicesHtml + whyHtml : style === 'corporate' ? servicesHtml + processHtml + about + whyHtml : servicesHtml + marquee + about + whyHtml) + galleryHtml + reviewsHtml + (style === 'corporate' && !storeMode ? '' : processHtml) + ctaHtml + faqHtml) + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
   }
 
   window.NovaBuildLuxe = { build };

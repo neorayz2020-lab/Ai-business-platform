@@ -99,7 +99,7 @@
     if (!state.picked.size) { state.error = t('בחר לפחות רשת אחת.', 'Pick at least one network.'); render(); return; }
     state.busy = true; state.error = ''; state.result = null; state.images = {}; render();
     try {
-      let profile = null; try { profile = await auth()?.getBusinessProfile?.(); } catch (_) {}
+      let profile = null; try { profile = await auth()?.getGenerationProfile?.(); } catch (_) {}
       const { data, error } = await client().functions.invoke('business-agent', { body: Object.assign({ mode: 'campaign', networks: [...state.picked], businessProfile: profile ? JSON.stringify(profile) : '' }, form) });
       if (error) { let msg = error.message; try { const b = await error.context.json(); msg = b.error || msg; } catch (_) {} throw new Error(msg); }
       if (!data?.campaigns?.length) throw new Error(data?.error || t('לא התקבלו קמפיינים. נסה שוב.', 'No campaigns came back. Try again.'));
@@ -160,6 +160,7 @@
         cp.ages ? el('span', { text: '🎂 ' + cp.ages }) : null,
         cp.format ? el('span', { text: '🎬 ' + cp.format }) : null),
       (cp.interests?.length ? el('div', { class: 'pr-tags' }, cp.interests.map(x => el('span', { text: x }))) : null),
+      window.NovaBuildCampaignPosts?.mount(cp, lang()==='en'?cp.network:n.he),
       copyRow(t('כותרת', 'Headline'), cp.headline),
       copyRow(t('טקסט המודעה', 'Ad text'), cp.primaryText),
       copyRow(t('תיאור', 'Description'), cp.description),
@@ -175,7 +176,7 @@
       el('div', { class: 'pr-actions' },
         el('a', { class: 'primary', href: n.url, target: '_blank', rel: 'noopener', text: t('פתח את מנהל המודעות ↗', 'Open the ads manager ↗') }),
         status === 'draft' ? el('button', { class: 'secondary', type: 'button', text: t('✓ אשר קמפיין', '✓ Approve'), onclick: () => setStatus(cp.id, 'approved') }) : null,
-        status !== 'launched' ? el('button', { class: 'secondary', type: 'button', text: t('🚀 סמן שהקמפיין באוויר', '🚀 Mark as live'), onclick: () => setStatus(cp.id, 'launched') }) : el('span', { class: 'pr-live', text: t('● באוויר', '● Live') })),
+        status !== 'launched' ? el('button', { class: 'secondary', type: 'button', text: t('סמן ידנית: פרסמתי מחוץ לנובה', 'Mark manually: published externally'), onclick: () => setStatus(cp.id, 'launched') }) : el('span', { class: 'pr-live', text: t('● דווח ידנית כפעיל', '● Manually reported live') })),
       el('p', { class: 'fine-print', text: t('התשלום מתבצע ישירות לרשת, מכרטיס האשראי שמוגדר בחשבון הפרסום של העסק. NovaBuild לא גובה ולא מוציא כסף בשמך.', 'Payment goes directly to the network from the card in the business\'s own ad account. NovaBuild never charges or spends money for you.') }));
   }
 
@@ -210,10 +211,18 @@
       })));
   }
 
+  let lastProfileDefaults={};
+  document.getElementById('quickNoBusiness')?.addEventListener('change',()=>{
+    if(auth()?.isIndependentBuild?.()){
+      for(const field of root.querySelectorAll('form.pr-form [name]'))if(lastProfileDefaults[field.name]===field.value)field.value='';
+    }
+    render();
+  });
   function render() {
     const keep = {};
     root.querySelectorAll('form.pr-form [name]').forEach(i => { keep[i.name] = i.value; });
-    const profile = auth()?.getBusinessProfileCached?.() || null;
+    const profile = auth()?.getGenerationProfileCached?.() || null;
+    lastProfileDefaults={business:profile?.business_name,offer:profile?.services||profile?.description,audience:profile?.target_audience,area:profile?.service_area};
     const v = (name, fallback) => keep[name] ?? fallback ?? '';
     const form = el('form', { class: 'panel pr-form', onsubmit: build },
       el('h3', { text: t('1. מה מקדמים, ובכמה?', '1. What are we promoting, and with what budget?') }),

@@ -25,6 +25,7 @@
   const box = document.createElement('section');
   box.id = 'homeCenter'; box.className = 'home-center';
   hero.after(box);
+  const dashboard=document.getElementById('homeDash');if(dashboard){const more=document.createElement('details');more.className='panel';const summary=document.createElement('summary');summary.textContent='נתוני העסק';more.append(summary);dashboard.before(more);more.append(dashboard);dashboard.style.display='block';}
   const greet = document.createElement('p');
   greet.className = 'hc-greet';
   hero.prepend(greet);
@@ -52,8 +53,7 @@
       '<li><button type="button" class="hc-row" data-i="' + i + '"><span class="hc-ico sm">' + ic(p.icon, 18) + '</span><span class="hc-row-main"><strong>' + esc(p.name) + '</strong><small>' + esc(p.kind) + (p.date ? ' · ' + esc(when(p.date)) : '') + '</small></span>' +
       (p.badge ? '<span class="tag' + (p.live ? ' green-tag' : '') + '">' + esc(p.badge) + '</span>' : '') + '</button></li>').join('') + '</ul>';
     box.innerHTML =
-      '<div class="hc-actions">' + tiles + '</div>' +
-      '<div class="panel hc-recent" id="hcRecent"><div class="section-heading"><div><h3>' + esc(t('פרויקטים אחרונים', 'Recent projects')) + '</h3></div></div>' + recent + '</div>';
+      '<details class="panel hc-recent" id="hcRecent"><summary>' + esc(t('פרויקטים אחרונים', 'Recent projects')) + '</summary>' + recent + '</details>';
   }
 
   async function load() {

@@ -51,7 +51,7 @@ const campaignSchema = {
       network: { type: "STRING" }, objective: { type: "STRING" }, budgetMonthly: { type: "NUMBER" },
       audience: { type: "STRING" }, locations: { type: "STRING" }, ages: { type: "STRING" }, interests: { type: "ARRAY", items: { type: "STRING" } },
       format: { type: "STRING" }, headline: { type: "STRING" }, primaryText: { type: "STRING" }, description: { type: "STRING" },
-      cta: { type: "STRING" }, keywords: { type: "ARRAY", items: { type: "STRING" } }, imagePrompt: { type: "STRING" },
+      variants: {type:"ARRAY",items:{type:"OBJECT",properties:{headline:{type:"STRING"},primaryText:{type:"STRING"},cta:{type:"STRING"},hashtags:{type:"ARRAY",items:{type:"STRING"}},imagePrompt:{type:"STRING"}}}}, cta: { type: "STRING" }, keywords: { type: "ARRAY", items: { type: "STRING" } }, imagePrompt: { type: "STRING" },
       setupSteps: { type: "ARRAY", items: { type: "STRING" } }, kpi: { type: "STRING" }, whyThisNetwork: { type: "STRING" }
     }, required: ["network","objective","budgetMonthly","audience","headline","primaryText","cta","imagePrompt","setupSteps","kpi"] } },
     tips: { type: "ARRAY", items: { type: "STRING" } }
@@ -167,7 +167,7 @@ function promptFor(mode: string, fields: Record<string,string>) {
     return "You are NovaBuild AI's senior performance-marketing media buyer. Build ONE ready-to-launch paid campaign for EACH selected network for this business, so the owner can copy it into each network's own ads manager today. "
       + "Rules: write all customer-facing text in the language of the business data (Hebrew if the data is Hebrew); write imagePrompt in ENGLISH (a photorealistic ad image, no text in the image). "
       + "Split the monthly budget (ILS) across the selected networks according to fit; budgetMonthly values must add up to the total budget (if no budget was given, assume 1500 ILS). Prefer fewer networks with meaningful budgets: give a network 0 only if it truly does not fit, and say why in whyThisNetwork. "
-      + "For each network give: objective in that network's own terms (e.g. Meta 'Leads' / 'Messages', Google 'Search - Leads'), audience description, locations, ages, interests (Meta/TikTok/Snapchat/Pinterest/LinkedIn) or keywords (Google Search/YouTube: 8-15 keywords), recommended format (e.g. single image, Reels/short video, carousel, responsive search ad), headline (<= 40 chars; for Google Search up to 30), primaryText (<= 220 chars, persuasive, concrete benefit, no fake claims), description (<= 90 chars), cta (the network's button text), 4-7 short setupSteps that click-by-click describe creating it in that network's ads manager, kpi (the main metric to watch with an ESTIMATED realistic range clearly labelled as an estimate), and whyThisNetwork (one sentence). "
+      + "For each network include 3 distinct variants of copy (headline, primaryText, CTA, 3–6 relevant hashtags, English imagePrompt) for 1:1, 4:5 and 9:16 respectively; objective in that network's own terms (e.g. Meta 'Leads' / 'Messages', Google 'Search - Leads'), audience description, locations, ages, interests (Meta/TikTok/Snapchat/Pinterest/LinkedIn) or keywords (Google Search/YouTube: 8-15 keywords), recommended format (e.g. single image, Reels/short video, carousel, responsive search ad), headline (<= 40 chars; for Google Search up to 30), primaryText (<= 220 chars, persuasive, concrete benefit, no fake claims), description (<= 90 chars), cta (the network's button text), 4-7 short setupSteps that click-by-click describe creating it in that network's ads manager, kpi (the main metric to watch with an ESTIMATED realistic range clearly labelled as an estimate), and whyThisNetwork (one sentence). "
       + "WhatsApp means a Meta 'click-to-WhatsApp' ad. Never invent prices, discounts, reviews or results that were not supplied. Also return summary (3-4 sentences in the business language) and 3-5 practical tips. " + common + "\n\nCLIENT DATA:\n" + safeData;
   }
   if (mode === "lead") {
@@ -444,7 +444,7 @@ Deno.serve(async (req: Request) => {
             network: String(c.network), objective: bounded(c.objective, 120), budgetMonthly: Math.max(0, Math.round(Number(c.budgetMonthly) || 0)),
             audience: bounded(c.audience, 400), locations: bounded(c.locations, 160), ages: bounded(c.ages, 40), interests: arr(c.interests, 12, 60),
             format: bounded(c.format, 120), headline: bounded(c.headline, 90), primaryText: bounded(c.primaryText, 600), description: bounded(c.description, 200),
-            cta: bounded(c.cta, 40), keywords: arr(c.keywords, 20, 60), imagePrompt: bounded(c.imagePrompt, 600), setupSteps: arr(c.setupSteps, 8, 300),
+            variants: (Array.isArray(c.variants)?c.variants:[]).slice(0,3).map((v:any)=>({headline:bounded(v.headline,100),primaryText:bounded(v.primaryText,800),cta:bounded(v.cta,80),hashtags:arr(v.hashtags,12,45),imagePrompt:bounded(v.imagePrompt,600)})), cta: bounded(c.cta, 40), keywords: arr(c.keywords, 20, 60), imagePrompt: bounded(c.imagePrompt, 600), setupSteps: arr(c.setupSteps, 8, 300),
             kpi: bounded(c.kpi, 300), whyThisNetwork: bounded(c.whyThisNetwork, 300)
           }));
           return json({ summary: bounded(out.summary, 1200), tips: arr(out.tips, 5, 300), campaigns, mode, model: modelName, externalActionPerformed: false });

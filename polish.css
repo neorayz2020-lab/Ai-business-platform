@@ -521,3 +521,17 @@ input.visually-hidden,.visually-hidden{width:1px!important;position:absolute!imp
 .store-stats-panel .ss-recent{width:100%;font-size:12px}
 .store-stats-panel .ss-recent td,.store-stats-panel .ss-recent th{padding:7px 6px;white-space:nowrap}
 .store-stats-panel .ss-now{color:#86efac}
+
+/* Intent-first homepage: four primary actions; the full tools remain reachable in More. */
+#view-overview #quickPrompt{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;margin:16px 0 22px;max-width:100%}
+#view-overview #quickPrompt textarea{min-height:52px;height:52px;max-width:100%;resize:vertical;font-size:16px}
+#view-overview #quickPrompt .sx-chips{display:none}
+#view-overview #quickPrompt .simple-msg{grid-column:1/-1}
+#view-overview #nbGoalChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#view-overview #nbGoalChoices button{min-height:104px;min-width:0}
+#view-overview #homeCenter .hc-actions,#view-overview #nbHomeBots,#view-overview .sx-sites,#view-overview .sx-sec:not(#myWork){display:none}
+#view-overview .nb-orbit-art{display:none}
+#view-overview .sx-hero{grid-template-columns:minmax(0,1fr);max-width:100%}
+#view-overview .nb-guide-shortcuts{display:none}
+#view-overview #homeDash{display:none}
+@media(max-width:700px){#view-overview #quickPrompt{grid-template-columns:minmax(0,1fr) auto}#view-overview #quickPrompt button{padding-inline:13px}#view-overview #nbGoalChoices button{min-height:90px}}

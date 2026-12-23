@@ -27,3 +27,10 @@ test('shop preview reaches the real catalog without dead service links',()=>{
   const empty=build({siteType:'Online store',products:[]});
   assert.doesNotMatch(empty,/href="#products"|href="#services"/);
 });
+test('selected design mode changes section structure, navigation and typography',()=>{
+ const min=build({designStyle:'minimal'}), corp=build({designStyle:'corporate'}), lux=build({designStyle:'luxury'});
+ assert.match(min,/<body class="design--minimal/); assert.match(corp,/<body class="design--corporate/); assert.match(lux,/<body class="design--luxury/);
+ assert.ok(min.indexOf('id="about"')<min.indexOf('id="services"'));
+ assert.ok(lux.indexOf('id="services"')<lux.indexOf('id="about"'));
+ assert.match(min,/design--minimal \.nav\{position:relative/);
+});

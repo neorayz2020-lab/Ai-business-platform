@@ -27,6 +27,9 @@ const SLOTS = [
   { key: "hero", ratio: "16:9", role: "the full-width opening hero photograph of the website; keep the left or right third calm and slightly darker so a large headline can sit over it" },
   { key: "about", ratio: "4:5", role: "a vertical, intimate detail photograph for the 'about us' section" },
   { key: "ambience", ratio: "16:9", role: "a calm, atmospheric wide photograph used behind a closing call-to-action; low contrast with soft, even areas for text" },
+  { key: "service1", ratio: "16:9", role: "the FIRST service, exactly as described in art direction" },
+  { key: "service2", ratio: "16:9", role: "the SECOND service, exactly as described in art direction" },
+  { key: "service3", ratio: "16:9", role: "the THIRD service, exactly as described in art direction" },
 ] as const;
 
 function json(body: unknown, status = 200, extra: Record<string, string> = {}) {
@@ -170,9 +173,23 @@ const STOP = new Set("a an the of and or for with in on at to from by its their 
 function keywordsFrom(text: string) {
   return String(text || "").toLowerCase().replace(/[^a-z\s-]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).slice(0, 4).join(" ");
 }
+// Strict domain metadata gate; unknown or ambiguous businesses deliberately get no stock photo.
+const DOMAINS = [
+  { match: /מקלחונ|זכוכית|מעק[הו]|shower|glaz|glass installation/i, q: "glass shower enclosure bathroom", words: /shower|enclosure|bathroom|glazing/i },
+  { match: /מספרה|עיצוב שיער|ספרות|barber|hair salon/i, q: "barber hair cutting salon scissors", words: /barber|haircut|hair salon|hairdressing/i },
+  { match: /עורך דין|עורכת דין|משפט|lawyer|legal/i, q: "law books legal scales library", words: /law book|legal|justice scale|law library/i },
+  { match: /מסעדה|אוכל|מטבח|restaurant|catering/i, q: "restaurant plated food kitchen", words: /restaurant|plated food|cuisine|chef|dish/i },
+  { match: /קבלן|שיפוץ|בנייה|בניין|contractor|construction/i, q: "building construction tools renovation", words: /construction|renovation|building site|carpentry/i },
+  { match: /קוסמטיק|טיפוח|facial|beauty|skincare/i, q: "skincare facial treatment products", words: /skincare|skin care|cosmetic|facial/i },
+  { match: /חדר כושר|אימון|fitness|gym/i, q: "gym exercise equipment dumbbells", words: /gym|dumbbell|weightlifting|fitness equipment/i },
+  { match: /תכשיט|טבעות|jewelry|jewellery/i, q: "jewelry rings earrings gold", words: /jewellery|jewelry|earring|necklace|ring/i },
+  { match: /בגדים|ביגוד|אופנה|clothing|apparel/i, q: "clothing garments fabric fashion", words: /clothing|garment|shirt|dress|apparel/i },
+  { match: /אלקטרוניקה|גאדג|electronics/i, q: "electronic devices headphones laptop", words: /electronic|headphone|laptop|computer/i }
+];
+function stockDomain(text: string) { return DOMAINS.find(d => d.match.test(text)); }
 type Candidate = { url: string; credit: Credit; needsCredit: boolean };
 // Openverse (keyless, CC0 / PD / CC BY only).
-async function openverseCandidates(query: string): Promise<Candidate[]> {
+async function openverseCandidates(query: string, relevant: RegExp): Promise<Candidate[]> {
   const params = new URLSearchParams({ q: query, license: "cc0,pdm,by", page_size: "20", mature: "false", aspect_ratio: "wide", size: "large", extension: "jpg" });
   const r = await fetch("https://api.openverse.org/v1/images/?" + params, { headers: { "User-Agent": "NovaBuildAI/1.0 (website builder)" }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error("openverse " + r.status);
@@ -181,7 +198,7 @@ async function openverseCandidates(query: string): Promise<Candidate[]> {
   // conference came up for "coffee"). Titles and tags are checked; anything that looks like people/news is skipped.
   const PEOPLE = /\b(people|person|persons|portrait|man|men|woman|women|girl|boy|child|children|kid|face|selfie|politic\w*|governor|president|senator|minister|mayor|congress\w*|parliament|conference|press|ceremony|speech|protest|rally|election|campaign|celebrity|actor|actress|singer|wedding|bride|groom|event|meeting|official|military|soldier|police)\b/i;
   const looksLikePeople = (i: any) => PEOPLE.test(String(i?.title || "")) || (Array.isArray(i?.tags) && i.tags.some((t: any) => PEOPLE.test(String(t?.name || ""))));
-  return (data?.results || []).filter((i: any) => /^https:\/\//.test(String(i?.url || "")) && !looksLikePeople(i)).map((i: any) => {
+  return (data?.results || []).filter((i: any) => /^https:\/\//.test(String(i?.url || "")) && !looksLikePeople(i) && relevant.test([i.title, ...(Array.isArray(i.tags) ? i.tags.map((tag: any)=>tag.name) : [])].join(" ")) && /^(cc0|pdm|by)$/.test(String(i.license)) && (i.license !== "by" || Boolean(i.creator && i.foreign_landing_url))).map((i: any) => {
     const code = String(i.license || "").toLowerCase();
     return { url: String(i.url), needsCredit: code === "by", credit: { creator: String(i.creator || "").slice(0, 80), license: code === "by" ? "CC BY" + (i.license_version ? " " + i.license_version : "") : code === "cc0" ? "CC0" : "Public Domain", source: String(i.foreign_landing_url || i.url).slice(0, 300) } };
   });
@@ -212,9 +229,9 @@ async function download(c: Candidate) {
   return { bytes, mime, credit: c.credit, needsCredit: c.needsCredit };
 }
 // Up to `count` real photos for a search, from both sources, downloaded in parallel.
-async function stockPhotos(query: string, count: number) {
+async function stockPhotos(query: string, count: number, words: RegExp) {
   // Wikimedia Commons is no longer used: its results are mostly news and event photos of real people.
-  const lists = await Promise.allSettled([openverseCandidates(query)]);
+  const lists = await Promise.allSettled([openverseCandidates(query, words)]);
   const seen = new Set<string>(); const cands: Candidate[] = [];
   for (const l of lists) if (l.status === "fulfilled") for (const c of l.value) if (!seen.has(c.url)) { seen.add(c.url); cands.push(c); }
   lists.forEach((l) => { if (l.status === "rejected") console.warn("stock source failed", String((l.reason as Error)?.message || l.reason).slice(0, 120)); });
@@ -283,7 +300,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   // mode "ai" (default): AI photos, then stock for the rest. "ai-only": no stock (the app then tries Cloudflare Workers AI).
   // "stock-only": just stock photos, for the slots listed in `slots` (free, no quota).
   const mode = input.mode === "ai-only" ? "ai-only" : input.mode === "stock-only" ? "stock-only" : "ai";
-  const wanted = Array.isArray(input.slots) ? SLOTS.filter((sl) => (input.slots as unknown[]).includes(sl.key)) : [...SLOTS];
+  const wanted = Array.isArray(input.slots) ? SLOTS.filter((sl) => (input.slots as unknown[]).includes(sl.key)) : SLOTS.slice(0,3);
   const aiSlots = mode === "stock-only" ? [] : wanted;
   if (aiSlots.length) {
     const quotaHit = await dailyQuota(req, "image", aiSlots.length);
@@ -292,7 +309,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   }
 
   const results = await Promise.allSettled(aiSlots.map(async (slot) => {
-    const direction = bounded(prompts[slot.key], 420) || ("An authentic scene from the world of this business: " + (brief || businessName));
+    const direction = bounded(prompts[slot.key], 1000) || ("An authentic scene from the world of this business: " + (brief || businessName));
     const { bytes, mime } = await generateOne(apiKey, slot, direction, context);
     return [slot.key, await upload(req, userId, slot.key, bytes, mime)] as const;
   }));
@@ -307,16 +324,18 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   const credits: Record<string, Credit> = {};
   const missing = wanted.filter((slot) => !images[slot.key]);
   const aiMade = aiSlots.length - aiSlots.filter((slot) => !images[slot.key]).length;
-  // Stock photos are switched off (December 2026): free libraries kept returning the same unrelated photos, including
-  // real people at news events. With no AI photo the site keeps its designed backgrounds and the owner can upload photos.
-  const STOCK_PHOTOS_ENABLED = false;
-  if (STOCK_PHOTOS_ENABLED && missing.length && mode !== "ai-only") {
-    const words = bounded(input.keywords, 60).replace(/[^A-Za-z ,-]/g, " ").trim() || keywordsFrom(bounded(prompts.hero, 420)) || keywordsFrom(brief) || "small business";
-    let photos: Awaited<ReturnType<typeof stockPhotos>> = await stockPhotos(words, missing.length).catch(() => []);
-    if (photos.length < missing.length && words.includes(" ")) photos = photos.concat(await stockPhotos(words.split(" ").slice(0, 2).join(" "), missing.length - photos.length).catch(() => []));
-    for (const [i, slot] of missing.entries()) {
+  // Domain-filtered fallback for the main photographs only; specific service imagery is never filled
+  // by a generic field-wide photo. Each candidate must have relevant title/tags and an allowed licence.
+  const domain = stockDomain(businessName + " " + brief);
+  const stockSlots = missing.filter(slot => !slot.key.startsWith("service"));
+  if (domain && stockSlots.length && mode !== "ai-only") {
+    const photos = await stockPhotos(domain.q, stockSlots.length, domain.words).catch(() => []);
+    const hashes = new Set<string>();
+    for (const [i, slot] of stockSlots.entries()) {
       const photo = photos[i];
       if (!photo) break;
+      const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", photo.bytes))).join(",");
+      if (hashes.has(hash)) continue; hashes.add(hash);
       try {
         images[slot.key] = await upload(req, userId, slot.key + "-stock", photo.bytes, photo.mime);
         if (photo.needsCredit) credits[slot.key] = photo.credit;

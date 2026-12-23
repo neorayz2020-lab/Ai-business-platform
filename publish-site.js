@@ -12,7 +12,7 @@
   };
   const link = slug => location.origin + '/s/' + slug;
   const slugOf = (name) => { const base = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24); return (base.length >= 3 ? base : 'site') + '-' + Math.random().toString(36).slice(2, 6); };
-  const state = { sites: [], msg: '', kind: 'info', busy: false, slug: '' };
+  const state = { sites: [], msg: '', kind: 'info', busy: false, slug: '', project: '', done: '' };
   const say = (m, k) => { state.msg = m; state.kind = k || 'info'; render(); };
 
   async function loadSites() {
@@ -26,8 +26,11 @@
     if (!auth()?.getCurrentUser?.()) { panel.classList.remove('hidden'); say('כדי לפרסם צריך להתחבר לחשבון (חינם).', 'error'); document.querySelector('.nav-item[data-view="account"]')?.click(); return; }
     panel.classList.remove('hidden');
     // A site that was published before keeps its address, so publishing again updates the live site.
-    if (!state.slug) state.slug = window.NovaBuildSite.getPublishedSlug?.() || slugOf(window.NovaBuildSite.getName());
-    await loadSites(); say('בחר כתובת לאתר ולחץ "פרסם עכשיו".', 'info');
+    const project = window.NovaBuildSite.getProjectId?.() || '';
+    const published = window.NovaBuildSite.getPublishedSlug?.() || '';
+    if (!state.slug || state.project !== project || state.slug !== published) { state.slug = published || slugOf(window.NovaBuildSite.getName()); state.done = ''; }
+    state.project = project;
+    await loadSites(); say('בחר כתובת לאתר ולחץ "קבל קישור".', 'info');
   }
   const LEAD_ENDPOINT = 'https://cpluijlgsuaamaycwojm.supabase.co/functions/v1/submit-site-lead';
   function attachLeadForm(html, slug) {
@@ -92,7 +95,7 @@
     html = attachLeadForm(html, slug);
     if (html.length > 400000) { say('האתר גדול מדי לאחר הוספת טופס הפניות.', 'error'); return; } // DB limit is 400000
     const title = (/<title>([^<]{1,160})<\/title>/i.exec(html)?.[1] || window.NovaBuildSite.getName() || slug).replace(/&amp;/g, '&').slice(0, 160);
-    state.busy = true; say('מפרסם…', 'info');
+    state.busy = true; state.done = ''; say('שומר ובודק את הקישור ללא התחברות…', 'info');
     try {
       const mine = state.sites.find(s => s.slug === slug);
       const res = mine ? await c.from('published_sites').update({ html, title, published: true }).eq('slug', slug) : await c.from('published_sites').insert({ user_id: user.id, slug, html, title, published: true });
@@ -100,11 +103,14 @@
         const m = res.error.message || '';
         throw new Error(/duplicate|unique/i.test(m) ? 'הכתובת הזו תפוסה. נסה כתובת אחרת.' : /limit/i.test(m) ? 'אפשר לפרסם עד 10 אתרים. הסר אחד קודם.' : 'הפרסום נכשל. נסה שוב.');
       }
-      window.NovaBuildSite.setPublishedSlug?.(slug);
+      // A database success is not sufficient: use a public Worker response, with no signed-in cookies or auth.
+      window.NovaBuildSite.setPublishedSlug?.(slug); // retain draft linkage for a retry, never expose URL until verified
+      const probe = await fetch(link(slug), { method: 'HEAD', credentials:'omit', cache:'no-store', redirect:'error', signal: AbortSignal.timeout(15000) });
+      if (!probe.ok || probe.headers.get('X-Nova-Public-Site') !== 'ready') throw new Error('האתר נשמר אך הקישור אינו זמין לקהל כרגע. נסו לבדוק שוב; לא מוצג קישור לשיתוף.');
       const issues = a11yCheck(html);
       await loadSites(); state.busy = false; state.done = slug;
       say((mine ? 'האתר עודכן באוויר! ' : 'האתר באוויר! אפשר לשלוח את הקישור לכל אחד. ') + (issues.length ? 'בדיקת נגישות: ' + issues.join(' · ') + '.' : 'בדיקת נגישות בסיסית עברה ✓'), issues.length ? 'info' : 'ok');
-    } catch (e) { state.busy = false; say(e.message, 'error'); }
+    } catch (e) { state.busy = false; state.done = ''; await loadSites(); say(e.message || 'לא הצלחנו לאמת את הקישור. נסו שוב.', 'error'); }
   }
   async function remove(slug) {
     if (!confirm('להסיר את האתר מהאינטרנט? הקישור יפסיק לעבוד.')) return;
@@ -117,15 +123,18 @@
   function render() {
     panel.replaceChildren();
     const input = el('input', { value: state.slug, maxlength: '40', dir: 'ltr', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'כתובת האתר', oninput: e => { state.slug = e.target.value; } });
-    panel.append(...[el('h3', { text: 'פרסום האתר באינטרנט' }),
-      el('p', { class: 'muted', text: 'האתר יקבל קישור אמיתי שאפשר לשלוח ללקוחות, לשים בפרופיל באינסטגרם ובוואטסאפ.' }),
+    panel.append(...[el('h3', { text: 'קבל קישור לאתר' }),
+      el('p', { class: 'muted', text: 'ניצור קישור ציבורי בכתובת NovaBuild ונבדוק אותו ללא התחברות. חיבור דומיין אישי – בקרוב.' }),
       el('div', { class: 'pub-row' }, el('span', { class: 'pub-prefix', dir: 'ltr', text: location.host + '/s/' }), input,
-        el('button', { class: 'primary', type: 'button', disabled: state.busy, onclick: confirmPublish, text: 'פרסם עכשיו' })),
+        el('button', { class: 'primary', type: 'button', disabled: state.busy, onclick: confirmPublish, text: 'קבל קישור' })),
       state.msg ? el('p', { class: 'pub-msg ' + state.kind, role: 'status', text: state.msg }) : null,
-      state.done ? el('div', { class: 'pub-done' }, el('a', { href: link(state.done), target: '_blank', rel: 'noopener', dir: 'ltr', text: link(state.done) }), el('button', { class: 'secondary', type: 'button', onclick: () => copy(link(state.done)), text: 'העתק קישור' })) : null,
+      state.done ? el('div', { class: 'pub-done' }, el('a', { href: link(state.done), target: '_blank', rel: 'noopener', dir: 'ltr', text: link(state.done) }), el('button', { class: 'secondary', type: 'button', onclick: () => copy(link(state.done)), text: 'העתק' }), el('a', {class:'secondary', href:'https://wa.me/?text='+encodeURIComponent(link(state.done)), target:'_blank',rel:'noopener',text:'שתף בוואטסאפ'}), el('a',{class:'secondary',href:link(state.done),target:'_blank',rel:'noopener',text:'פתח'})) : null,
       state.sites.length ? el('div', { class: 'pub-list' }, el('h4', { text: 'האתרים שלי' }), state.sites.map(s => el('div', { class: 'pub-item' },
-        el('a', { href: link(s.slug), target: '_blank', rel: 'noopener', dir: 'ltr', text: '/s/' + s.slug }), el('span', { class: 'muted', text: s.title }),
-        el('button', { class: 'secondary', type: 'button', onclick: () => copy(link(s.slug)), text: 'העתק' }),
+        el('span', { class: 'muted', text: s.title }),
+        el('button', { class: 'secondary', type: 'button', onclick: async () => {
+          state.done=''; say('בודק קישור ללא התחברות…');
+          try { const r=await fetch(link(s.slug),{method:'HEAD',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)}); if (!r.ok || r.headers.get('X-Nova-Public-Site')!=='ready') throw new Error(); state.done=s.slug; say('הקישור הציבורי נפתח בהצלחה.','ok'); } catch (_) { say('הקישור אינו זמין כרגע. נסו שוב.','error'); }
+        }, text: 'בדוק קישור' }),
         el('button', { class: 'secondary', type: 'button', title: 'מחליף את האתר החי בגרסה שבעורך עכשיו', onclick: () => { if (confirm('לעדכן את /s/' + s.slug + ' לגרסה שבעורך עכשיו?')) { state.slug = s.slug; confirmPublish(); } }, text: 'עדכן מהעורך' }),
         el('button', { class: 'secondary', type: 'button', onclick: () => remove(s.slug), text: 'הסר' })))) : null].filter(Boolean));
   }

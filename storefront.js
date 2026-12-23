@@ -364,6 +364,13 @@
       document.body.dataset.category = store.category || 'custom';
       // Owner's design choices (validated when saved; re-checked here because this page shows them).
       const th = store.theme && typeof store.theme === 'object' ? store.theme : {};
+      if(th.recipe && window.NovaBuildDesignSystem){
+        const DS=window.NovaBuildDesignSystem, recipe=DS.normalize(th.recipe), c=DS.colors(recipe), f=DS.fontSet(recipe,true);
+        document.body.dataset.recipe=String(recipe.hero); document.body.dataset.recipeNav=String(recipe.nav);document.body.dataset.recipeCards=String(recipe.cards);
+        document.body.style.setProperty('--sf-recipe-display','"'+f.display+'",system-ui,sans-serif');document.body.style.setProperty('--sf-recipe-body','"'+f.body+'",system-ui,sans-serif');
+        const link=document.createElement('link');link.rel='stylesheet';link.href=f.link;document.head.append(link);
+        for(const [key,value] of Object.entries({'--sf-bg':c.paper,'--sf-panel':c.surface,'--sf-text':c.ink,'--sf-gold':c.accent}))document.body.style.setProperty(key,value);
+      }
       if (['luxury','minimal','bold','playful','classic','boutique'].includes(th.style)) document.body.dataset.style = th.style;
       if (['serif','sans','rounded'].includes(th.font)) document.body.dataset.font = th.font;
       if (['grid','large'].includes(th.layout)) document.body.dataset.layout = th.layout;
@@ -379,7 +386,7 @@
       if (store.return_policy) { $('returnPolicy').textContent = store.return_policy; $('returnPolicySection').hidden = false; }
       if (!ownerPreview) await loadBestsellers();
       await loadProducts();
-      say('storeMessage',ownerPreview ? 'המוצרים מוצגים לפי הקטלוג השמור, כולל טיוטות. אי אפשר לשלוח הזמנות מכאן.' : 'הזמנות נשלחות לעסק לאישור. אין תשלום מקוון בשלב זה.');
+      say('storeMessage',ownerPreview ? 'המוצרים מוצגים לפי הקטלוג השמור, כולל טיוטות. אי אפשר לשלוח הזמנות מכאן.' : 'הזמנה ללא תשלום מקוון — נשלחת לעסק לאישור.');
       if (!ownerPreview) recordVisit();
     } catch (error) {
       showUnavailable('לא הצלחנו לטעון את החנות', 'רעננו את הדף כדי לנסות שוב.');
