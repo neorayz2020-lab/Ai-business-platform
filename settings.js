@@ -175,7 +175,7 @@ button.st-row{cursor:pointer}button.st-row:hover{background:rgba(212,175,106,.07
         link('♿', t('הצהרת נגישות', 'Accessibility statement'), '/accessibility.html'),
         link('🧹', t('מחיקת נתונים', 'Data deletion'), '/data-deletion.html')),
       groupBox(t('אודות', 'ABOUT'), null,
-        row('✨', 'NovaBuild AI', t('גרסה ', 'Version ') + version, null),
+        row('✨', 'NovaBlink AI', t('גרסה ', 'Version ') + version, null),
         row('🔄', t('רענן לגרסה האחרונה', 'Reload the latest version'), t('אם משהו לא מתעדכן בטלפון', "If something doesn't update on your phone"), chev(), () => location.reload())));
     if (box) box.replaceWith(next); else host.append(next);
     box = next;

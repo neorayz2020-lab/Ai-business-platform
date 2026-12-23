@@ -4,7 +4,7 @@
       budget split, audience, ad copy, keywords, image idea and click-by-click setup steps.
    3. Each campaign is saved to the owner's account (table campaigns, RLS: owner only) as a draft.
    4. The owner opens that network's own ads manager (deep link), creates the campaign there and pays from the
-      business's own ad account. NovaBuild never holds or spends money.
+      business's own ad account. NovaBlink never holds or spends money.
    5. Results (spend, clicks, leads) are entered per campaign into ad_metrics and shown as totals.
    All text is set with textContent (no HTML from the AI is ever rendered). */
 (() => {
@@ -183,7 +183,7 @@
         el('a', { class: 'primary', href: n.url, target: '_blank', rel: 'noopener', text: t('פתח את מנהל המודעות ↗', 'Open the ads manager ↗') }),
         status === 'draft' ? el('button', { class: 'secondary', type: 'button', text: t('✓ אשר קמפיין', '✓ Approve'), onclick: () => setStatus(cp.id, 'approved') }) : null,
         status !== 'launched' ? el('button', { class: 'secondary', type: 'button', text: t('סמן ידנית: פרסמתי מחוץ לנובה', 'Mark manually: published externally'), onclick: () => setStatus(cp.id, 'launched') }) : el('span', { class: 'pr-live', text: t('● דווח ידנית כפעיל', '● Manually reported live') })),
-      el('p', { class: 'fine-print', text: t('התשלום מתבצע ישירות לרשת, מכרטיס האשראי שמוגדר בחשבון הפרסום של העסק. NovaBuild לא גובה ולא מוציא כסף בשמך.', 'Payment goes directly to the network from the card in the business\'s own ad account. NovaBuild never charges or spends money for you.') }));
+      el('p', { class: 'fine-print', text: t('התשלום מתבצע ישירות לרשת, מכרטיס האשראי שמוגדר בחשבון הפרסום של העסק. NovaBlink לא גובה ולא מוציא כסף בשמך.', 'Payment goes directly to the network from the card in the business\'s own ad account. NovaBlink never charges or spends money for you.') }));
   }
 
   function savedList() {
@@ -267,7 +267,7 @@
       form, results, savedList(),
       el('div', { class: 'panel pr-how' },
         el('h3', { text: t('איך המימון עובד?', 'How does funding work?') }),
-        el('p', { text: t('כל רשת גובה את התשלום ישירות מחשבון הפרסום של העסק (כרטיס אשראי שמגדירים פעם אחת במנהל המודעות). NovaBuild מכין, מתכנן ומודד — אבל לא מחזיק ולא מוציא כסף בשמך. הפעלה אוטומטית מתוך האפליקציה תיפתח אחרי אישור רשמי מכל רשת.', 'Each network charges the business\'s own ad account directly (a card you add once in the ads manager). NovaBuild prepares, plans and measures — but never holds or spends money for you. Launching automatically from the app opens after each network gives its official approval.') })),
+        el('p', { text: t('כל רשת גובה את התשלום ישירות מחשבון הפרסום של העסק (כרטיס אשראי שמגדירים פעם אחת במנהל המודעות). NovaBlink מכין, מתכנן ומודד — אבל לא מחזיק ולא מוציא כסף בשמך. הפעלה אוטומטית מתוך האפליקציה תיפתח אחרי אישור רשמי מכל רשת.', 'Each network charges the business\'s own ad account directly (a card you add once in the ads manager). NovaBlink prepares, plans and measures — but never holds or spends money for you. Launching automatically from the app opens after each network gives its official approval.') })),
       el('div', { id: 'promoteConnections' }));
     // keep the connections section (moved in by layout.js) at the bottom
     if (conn) { conn.hidden = false; root.querySelector('#promoteConnections').append(conn); }

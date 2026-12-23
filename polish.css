@@ -544,3 +544,9 @@ html body #businessProfileForm.panel,html body #publishPanel.panel{padding:var(-
 .store-stats-panel .ss-carts{list-style:none;margin:10px 0 0;padding:0}
 .store-stats-panel .ss-carts li{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
 .store-stats-panel .ss-carts small{opacity:.75;overflow-wrap:anywhere}
+/* Wide tables scroll inside the card; they must not stretch it past the phone screen. */
+.store-stats-panel :is(.ss-list,.ss-site,.table-wrap){min-width:0;max-width:100%}
+.store-stats-panel .ss-list{grid-template-columns:minmax(0,1fr)}
+.store-stats-panel .table-wrap{overflow-x:auto}
+/* The chat button must not cover the publish button. */
+body:has(#view-builder.active #publishPanel:not(.hidden)) #nb-help-launcher{display:none!important}

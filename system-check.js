@@ -124,7 +124,7 @@
 
   function report() {
     const mark = { ok: 'OK', warn: 'WARN', bad: 'FAIL' };
-    return 'NovaBuild health check ' + new Date().toISOString() + '\n' + rows.map(r => '[' + mark[r.status] + '] ' + r.title + ' - ' + r.detail).join('\n') + (testReply ? '\n' + testReply : '');
+    return 'NovaBlink health check ' + new Date().toISOString() + '\n' + rows.map(r => '[' + mark[r.status] + '] ' + r.title + ' - ' + r.detail).join('\n') + (testReply ? '\n' + testReply : '');
   }
   async function copy() {
     try { await navigator.clipboard.writeText(report()); } catch (_) { window.prompt(t('העתק את הדוח:', 'Copy the report:'), report()); }

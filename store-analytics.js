@@ -1,6 +1,6 @@
 /* NovaBuild AI: visits to the owner's online store, shown in "בניית חנות אונליין".
    Numbers come only from public.get_my_store_stats() (owner's own store, aggregated). Visits are recorded by storefront.js;
-   bots and the owner's own visits (signed in to NovaBuild on that browser) are not counted. No demo or estimated data. */
+   bots and the owner's own visits (signed in to NovaBlink on that browser) are not counted. No demo or estimated data. */
 (() => {
   const view = document.getElementById('view-store');
   if (!view || document.getElementById('storeStatsPanel')) return;

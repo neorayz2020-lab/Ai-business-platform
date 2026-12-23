@@ -135,7 +135,7 @@
 
   gate.append(el('div', { class: 'gate-card nb-orbit-gate' },
     el('div', { class: 'nb-orbit-intro' },
-      el('div', { class: 'gate-brand' }, el('span', { class: 'gate-mark brand-logo' }, el('img', { src: '/icons/mark.svg', alt: '', width: '28', height: '28' })), el('span', { lang: 'en', dir: 'ltr', translate: 'no', text: 'NovaBuild AI' })),
+      el('div', { class: 'gate-brand' }, el('span', { class: 'gate-mark brand-logo' }, el('img', { src: '/icons/mark.svg', alt: '', width: '28', height: '28' })), el('span', { lang: 'en', dir: 'ltr', translate: 'no', text: 'NovaBlink AI' })),
       el('p', { class: 'gate-eyebrow', text: 'סטודיו AI לעסקים' }),
       el('h1', { id: 'gateTitle' }, el('span', { text: 'תתחיל ברעיון.' }), el('em', { text: 'תצא עם עסק.' })),
       el('p', { class: 'gate-sub', text: 'אתר, חנות ותוכן שיווקי. מתארים מה צריך, רואים מה נבנה, ומחליטים מה לפרסם.' })),

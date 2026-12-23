@@ -15,3 +15,5 @@ Staging is fully separate from the live app: its own Worker (`novablink-staging`
 3. Merge to `main`, which publishes the website.
 
 Known difference: the live database has `billing_webhook_events` and two extra `billing_subscriptions` columns that no file in this repository creates.
+
+The retired `nb-selftest` function answers 410 in production. It can be deleted in the Supabase dashboard.

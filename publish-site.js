@@ -101,7 +101,7 @@
     let html = window.NovaBuildSite.getHtml(); if (!html || html.length > 400000) { say('האתר גדול מדי או ריק.', 'error'); return; }
     if(!window.NovaSiteLegal){say('חסר מנגנון מסמכי העסק. נסו שוב.', 'error');return;}
     const missing=window.NovaSiteLegal.missing(state.legal);
-    if(missing.length||!state.reviewed){say('יש למלא את פרטי העסק והמדיניות בפועל ולאשר אותם לפני יצירת קישור.', 'error');return;}
+    if(missing.length||!state.reviewed){state.step=missing.some(key=>STEP_FIELDS[0].includes(key))?0:1;say('יש למלא את פרטי העסק והמדיניות בפועל ולאשר אותם לפני יצירת קישור.', 'error');return;}
     html = attachLeadForm(html, slug);
     try{html=window.NovaSiteLegal.attach(html,state.legal,state.analytics);}catch(_){say('לא ניתן לצרף מדיניות לעמוד.', 'error');return;}
     if (html.length > 400000) { say('האתר גדול מדי לאחר הוספת טופס הפניות.', 'error'); return; } // DB limit is 400000
@@ -133,17 +133,36 @@
   }
   async function copy(text) { try { await navigator.clipboard.writeText(text); say('הקישור הועתק.', 'ok'); } catch (_) { say(text, 'info'); } }
 
+  // Two short screens: who the business is, then the policies and the publish button.
+  const STEP_FIELDS = [['legalName','registration','address','contact','jurisdiction'], ['recipients','retention','terms','access']];
+  const uncheck = () => { state.reviewed = false; const check = document.getElementById('nb-legal-check'); if (check) check.checked = false; };
+  function legalSteps(input) {
+    const labels = window.NovaSiteLegal?.labels?.[heUI() ? 'he' : 'en'] || {}, step = state.step === 1 ? 1 : 0;
+    const go = to => { state.step = to; state.msg = ''; render(); panel.querySelector('h4')?.focus(); panel.scrollIntoView({ block: 'start' }); };
+    const fields = STEP_FIELDS[step].map(key => {
+      const field = el('textarea', { rows: step ? '3' : '1', maxlength: '4000', 'aria-label': labels[key], oninput: e => { state.legal[key] = e.target.value; uncheck(); } });
+      field.value = state.legal[key] || ''; return el('label', {}, labels[key], field);
+    });
+    const head = el('h4', { tabindex: '-1', text: step ? 'שלב 2 מתוך 2 · מדיניות ופרסום' : 'שלב 1 מתוך 2 · פרטי העסק' });
+    if (!step) return [el('div', { class: 'pub-legal' }, head, el('p', { class: 'muted', text: 'הפרטים יופיעו באתר ויישמרו לפעם הבאה.' }), fields,
+      el('button', { class: 'primary', type: 'button', text: 'המשך', onclick: () => {
+        const missing = window.NovaSiteLegal.missing(state.legal).filter(key => STEP_FIELDS[0].includes(key));
+        if (missing.length) { say('חסר: ' + missing.map(key => labels[key]).join(', ') + '.', 'error'); return; } go(1);
+      } }))];
+    return [el('div', { class: 'pub-legal' }, head, el('p', { class: 'muted', text: 'מלאו מידע אמיתי. אין כאן אישור משפטי או אישור נגישות.' }), fields,
+      el('label', {}, el('input', { type: 'checkbox', checked: state.analytics, onchange: e => { state.analytics = e.target.checked; uncheck(); } }), ' למדוד כניסות ויציאות, רק אצל מבקרים שיסכימו.'),
+      el('label', {}, el('input', { id: 'nb-legal-check', type: 'checkbox', checked: state.reviewed, onchange: e => state.reviewed = e.target.checked }), ' בדקתי את הפרטים והמדיניות, והם נכונים לעסק. אפשר לפרסם.')),
+      el('div', { class: 'pub-row' }, el('span', { class: 'pub-prefix', dir: 'ltr', text: location.host + '/s/' }), input,
+        el('button', { class: 'primary', type: 'button', disabled: state.busy, onclick: confirmPublish, text: 'קבל קישור' })),
+      el('button', { class: 'secondary', type: 'button', text: 'חזרה לפרטי העסק', onclick: () => go(0) })];
+  }
+
   function render() {
     panel.replaceChildren();
     const input = el('input', { value: state.slug, maxlength: '40', dir: 'ltr', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'כתובת האתר', oninput: e => { state.slug = e.target.value; } });
     panel.append(...[el('h3', { text: 'קבל קישור לאתר' }),
-      el('p', { class: 'muted', text: 'ניצור קישור ציבורי בכתובת NovaBuild ונבדוק אותו ללא התחברות. חיבור דומיין אישי – בקרוב.' }),
-      el('details',{open:!state.reviewed,class:'pub-legal'},el('summary',{text:'פרטי עסק ומסמכים לפני פרסום · חובה לבדוק'}),el('p',{text:'מלאו מידע אמיתי וודאו שלעסק מותר לפרסם אותו. אין כאן אישור משפטי או אישור נגישות.'}),
-        ...Object.entries(window.NovaSiteLegal?.labels?.[heUI()?'he':'en']||{}).map(([key,label])=>{const field=el('textarea',{rows:'2',maxlength:'4000','aria-label':label,oninput:e=>{state.legal[key]=e.target.value;state.reviewed=false;const check=document.getElementById('nb-legal-check');if(check)check.checked=false;}});field.value=state.legal[key]||'';return el('label',{},label,field);}),
-        el('label',{},el('input',{type:'checkbox',checked:state.analytics,onchange:e=>{state.analytics=e.target.checked;state.reviewed=false;const check=document.getElementById('nb-legal-check');if(check)check.checked=false;}}),' אפשר מדידה אופציונלית באתר לאחר הסכמת המבקר. ללא מזהה קבוע. הביקורים והיציאות משוערים; עדכנו את מדיניות השמירה והנמענים.'),
-        el('label',{},el('input',{id:'nb-legal-check',type:'checkbox',checked:state.reviewed,onchange:e=>state.reviewed=e.target.checked}), ' בדקתי את הפרטים והמדיניות, והם משקפים את העסק בפועל; אני מאשר לפרסם אותם.')),
-      el('div', { class: 'pub-row' }, el('span', { class: 'pub-prefix', dir: 'ltr', text: location.host + '/s/' }), input,
-        el('button', { class: 'primary', type: 'button', disabled: state.busy, onclick: confirmPublish, text: 'קבל קישור' })),
+      el('p', { class: 'muted', text: 'ניצור קישור ציבורי בכתובת NovaBlink ונבדוק אותו ללא התחברות. חיבור דומיין אישי – בקרוב.' }),
+      ...legalSteps(input),
       state.msg ? el('p', { class: 'pub-msg ' + state.kind, role: 'status', text: state.msg }) : null,
       state.done ? el('div', { class: 'pub-done' }, el('a', { href: link(state.done), target: '_blank', rel: 'noopener', dir: 'ltr', text: link(state.done) }), el('button', { class: 'secondary', type: 'button', onclick: () => copy(link(state.done)), text: 'העתק' }), el('a', {class:'secondary', href:'https://wa.me/?text='+encodeURIComponent(link(state.done)), target:'_blank',rel:'noopener',text:'שתף בוואטסאפ'}), el('a',{class:'secondary',href:link(state.done),target:'_blank',rel:'noopener',text:'פתח'})) : null,
       state.sites.length ? el('div', { class: 'pub-list' }, el('h4', { text: 'האתרים שלי' }), state.sites.map(s => el('div', { class: 'pub-item' },

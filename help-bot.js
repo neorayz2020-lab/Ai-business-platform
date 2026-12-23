@@ -4,7 +4,7 @@
   const launcher = document.createElement('button');
   launcher.id = 'nb-help-launcher';
   launcher.type = 'button';
-  launcher.innerHTML = '<span class="nb-launcher-spark">✦</span><span data-launcher-label>שוחח עם NovaBuild AI</span>';
+  launcher.innerHTML = '<span class="nb-launcher-spark">✦</span><span data-launcher-label>שוחח עם NovaBlink AI</span>';
   launcher.setAttribute('aria-controls', 'nb-help-panel');
   launcher.setAttribute('aria-expanded', 'false');
   launcher.setAttribute('aria-label', 'פתיחת העוזר החכם');
@@ -13,12 +13,12 @@
   panel.id = 'nb-help-panel';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-modal', 'false');
-  panel.setAttribute('aria-label', 'העוזר החכם של NovaBuild AI');
+  panel.setAttribute('aria-label', 'העוזר החכם של NovaBlink AI');
   panel.hidden = true;
   panel.innerHTML = `
     <header class="nb-help-head">
       <div class="nb-help-avatar" aria-hidden="true">✦</div>
-      <div class="nb-help-title">NovaBuild AI<span class="nb-help-subtitle"><span class="nb-online-dot"></span> העוזר העסקי שלך · מוכן לעזור</span></div>
+      <div class="nb-help-title">NovaBlink AI<span class="nb-help-subtitle"><span class="nb-online-dot"></span> העוזר העסקי שלך · מוכן לעזור</span></div>
       <button id="nb-help-menu-btn" type="button" aria-label="אפשרויות" title="אפשרויות" aria-expanded="false" aria-controls="nb-help-menu">☰</button>
       <button id="nb-help-new" type="button" aria-label="שיחה חדשה" title="שיחה חדשה">↻</button>
       <button id="nb-help-close" type="button" aria-label="סגירה">×</button>
@@ -27,7 +27,7 @@
     <div id="nb-help-messages" aria-live="polite" aria-relevant="additions" aria-label="הודעות השיחה"></div>
     <div id="nb-help-quick">
       <button type="button" data-prompt="אני רוצה לבנות אתר לעסק שלי. עזור לי להתחיל.">בניית אתר</button>
-      <button type="button" data-prompt="תסביר לי בפשטות מה אפשר לעשות ב-NovaBuild AI.">איך זה עובד?</button>
+      <button type="button" data-prompt="תסביר לי בפשטות מה אפשר לעשות ב-NovaBlink AI.">איך זה עובד?</button>
       <button type="button" data-prompt="עזור לי להביא יותר לקוחות לעסק.">שיווק ולקוחות</button>
     </div>
     <form class="nb-help-form" id="nb-help-form">
@@ -79,9 +79,9 @@
   function setLanguage(language) {
     currentLanguage = language === 'en' ? 'en' : 'he';
     const en = currentLanguage === 'en';
-    launcher.querySelector('[data-launcher-label]').textContent = en ? 'Chat with NovaBuild AI' : 'שוחח עם NovaBuild AI';
+    launcher.querySelector('[data-launcher-label]').textContent = en ? 'Chat with NovaBlink AI' : 'שוחח עם NovaBlink AI';
     launcher.setAttribute('aria-label', en ? 'Open AI assistant' : 'פתיחת העוזר החכם');
-    panel.querySelector('.nb-help-title').childNodes[0].textContent = 'NovaBuild AI';
+    panel.querySelector('.nb-help-title').childNodes[0].textContent = 'NovaBlink AI';
     panel.querySelector('.nb-help-subtitle').innerHTML = '<span class="nb-online-dot"></span> ' + (en ? 'Your business assistant · Ready to help' : 'העוזר העסקי שלך · מוכן לעזור');
     menuBtn.title = en ? 'Options' : 'אפשרויות';
     menuBtn.setAttribute('aria-label', en ? 'Options' : 'אפשרויות');
@@ -98,10 +98,10 @@
     send.setAttribute('aria-label', en ? 'Send message' : 'שליחת הודעה');
     panel.querySelector('.nb-help-note').textContent = en ? 'AI-powered · Never share passwords or payment details.' : 'מבוסס AI · אל תשלח סיסמאות או פרטי תשלום.';
     const prompts = en ? [
-      ['Build a website', 'Help me understand how NovaBuild AI works.', 'Help me get more customers for my business.']
+      ['Build a website', 'Help me understand how NovaBlink AI works.', 'Help me get more customers for my business.']
     ][0] : [
       'אני רוצה לבנות אתר לעסק שלי. עזור לי להתחיל.',
-      'תסביר לי בפשטות מה אפשר לעשות ב-NovaBuild AI.',
+      'תסביר לי בפשטות מה אפשר לעשות ב-NovaBlink AI.',
       'עזור לי להביא יותר לקוחות לעסק.'
     ];
     quick.querySelectorAll('[data-prompt]').forEach((button, i) => {
@@ -123,8 +123,8 @@
     if (greeted) return;
     greeted = true;
     addMessage(currentLanguage === 'en'
-      ? 'Hi! I’m your NovaBuild AI assistant. Tell me what you want to create or ask me anything about building your business online. I’ll guide you step by step.'
-      : 'היי, אני העוזר החכם של NovaBuild. אפשר לדבר איתי בחופשיות — לשאול שאלות, לבנות אתר, לשפר את התוכן או להבין איך להביא לקוחות. אני אסביר הכול צעד־צעד ובשפה פשוטה. במה נתחיל?');
+      ? 'Hi! I’m your NovaBlink AI assistant. Tell me what you want to create or ask me anything about building your business online. I’ll guide you step by step.'
+      : 'היי, אני העוזר החכם של NovaBlink. אפשר לדבר איתי בחופשיות — לשאול שאלות, לבנות אתר, לשפר את התוכן או להבין איך להביא לקוחות. אני אסביר הכול צעד־צעד ובשפה פשוטה. במה נתחיל?');
   }
 
   // ---- Saved conversations (table assistant_conversations, RLS: owner only). Signed-out chats stay in memory.

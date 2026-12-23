@@ -315,7 +315,7 @@
       ++linkCheck;
       $('storePublicLink')?.replaceChildren('התחברו כדי לראות את מצב החנות ואת הקישור.');
       if ($('storeStatusBadge')) $('storeStatusBadge').textContent = 'לא מחובר';
-      setStatus('productListStatus','כדי לנהל מוצרים והזמנות צריך להתחבר לחשבון NovaBuild.',true);
+      setStatus('productListStatus','כדי לנהל מוצרים והזמנות צריך להתחבר לחשבון NovaBlink.',true);
       $('productRows').innerHTML = '<tr><td colspan="5">התחבר לחשבון כדי לטעון מוצרים.</td></tr>';
       $('orderRows').innerHTML = '<tr><td colspan="6">התחבר לחשבון כדי לטעון הזמנות.</td></tr>';
       return;
@@ -382,7 +382,7 @@
       a.href = url; a.download = store.slug + '.html'; document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       setStatus('storePublishStatus', store.status === 'published'
-        ? 'קובץ החנות הורד. אפשר להעלות אותו לכל אחסון אתרים — המוצרים, המלאי וההזמנות ממשיכים להגיע ל-NovaBuild.'
+        ? 'קובץ החנות הורד. אפשר להעלות אותו לכל אחסון אתרים — המוצרים, המלאי וההזמנות ממשיכים להגיע ל-NovaBlink.'
         : 'קובץ החנות הורד, אבל החנות עדיין בטיוטה. סמן אותה כמפורסמת כדי שלקוחות יראו מוצרים ויוכלו להזמין.');
     } catch (_) { setStatus('storePublishStatus','לא הצלחנו להכין את קובץ החנות. נסה שוב.',true); }
     finally { button.disabled = false; }
