@@ -17,7 +17,25 @@
    const c=await read(base+'wc/store/v1/cart'),unit=c.totals?.currency_minor_unit??2,cents=v=>whole((Number(v)||0)*10**(2-unit));
    return {items:(c.items||[]).slice(0,30).map(i=>({name:new DOMParser().parseFromString(String(i.name||''),'text/html').body.textContent,variant:(i.variation||[]).map(v=>v.value).join(', '),qty:whole(i.quantity),price:cents(i.prices?.price)})),totalMinor:cents(c.totals?.total_price),currency:String(c.totals?.currency_code||'')};
   }
+  // A store built with its own code can offer its cart: window.NovaBlinkCart = () => ({items:[{name,variant,qty,price}],totalMinor,currency}).
+  if(typeof window.NovaBlinkCart==='function'){const c=await window.NovaBlinkCart();return {items:(c?.items||[]).slice(0,30).map(i=>({name:String(i.name||''),variant:String(i.variant||''),qty:whole(i.qty),price:whole(i.price)})),totalMinor:whole(c?.totalMinor),currency:String(c?.currency||'ILS')};}
+  if(window.AveraPrices&&window.AveraBasketOffer)return averaCart();
   return null;
+ };
+ // LIAM AVERA keeps [product, shade, quantity, size] rows in the browser; prices and the 2+1 offer come from the store's own scripts.
+ const averaCart=()=>{
+  const prices=window.AveraPrices,sets=new Map((window.AveraSales?.sets||[]).map(x=>[x.id,x])),shades={silver:'כסוף',rose:'רוז גולד',yellow:'זהב צהוב'},sizes={small:'קטן',medium:'בינוני',large:'גדול'};
+  let saved;try{saved=JSON.parse(localStorage.getItem('avera.owner-items.v1')||'[]');}catch{saved=[];}
+  const listed=[...document.querySelectorAll('#checkoutPreviewList>li')],items=[],rows=[];
+  for(const row of (Array.isArray(saved)?saved:[]).slice(0,30)){
+   if(!Array.isArray(row))continue;const id=String(row[0]).startsWith('lumiere-')?'lumiere':String(row[0]),[,shade,qty,size]=row,set=sets.get(id),price=Object.hasOwn(prices,id)?prices[id]:null;
+   if(!Number.isInteger(qty)||qty<1||(!set&&!price))continue;
+   const unit=set?set.unit:(Object.hasOwn(sizes,size)&&price[size])||price.now;
+   const card=document.getElementById(id)?.querySelector('.new-jewel-name'),line=listed[items.length]?.querySelector('.order-product-he,.order-set-name');
+   const name=set?.name||(card||line)?.textContent.trim()||id.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+   items.push({name,variant:[shades[shade],sizes[size]||(size?'מידה '+size:'')].filter(Boolean).join(' · '),qty,price:Math.round(unit*100)});rows.push({count:qty,unit});
+  }
+  return {items,totalMinor:Math.round((window.AveraBasketOffer.quote(rows).total||0)*100),currency:'ILS'};
  };
  const api=(route)=>base.origin+'/api/external-widget-'+route+'?id='+encodeURIComponent(id);
  const post=async payload=>{const r=await fetch(api('event'),{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true,signal:AbortSignal.timeout(7000)});if(!r.ok)throw Error('לא נשלח');};
@@ -57,7 +75,8 @@
   // Shops update the cart in the background after a click, so look again shortly after one.
   const clicked=e=>{
    const link=e.target?.closest?.('a[href],button,input[type=submit]');if(!link||!cfg.commerce)return;
-   if(link.matches('[name="checkout"],.checkout-button,.wc-block-cart__submit-button')||/\/checkout(s)?(\/|$|\?)/.test(link.getAttribute('href')||''))event('checkout');
+   if(link.matches('[name="checkout"],.checkout-button,.wc-block-cart__submit-button')||/\/checkout(s)?(\.html?)?(\/|$|\?)/.test(link.getAttribute('href')||''))event('checkout');
+   if(link.matches('[data-novablink-order],#checkoutWhatsApp[href]'))event('whatsapp_click');
    clearTimeout(timer);timer=setTimeout(readCart,1500);
   };
   if(cfg.commerce){document.addEventListener('click',clicked,true);readCart();}
