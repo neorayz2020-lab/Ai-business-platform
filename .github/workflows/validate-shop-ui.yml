@@ -1,0 +1,45 @@
+name: Validate shop photos and checkout
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ecommerce.js
+      - ecommerce.css
+      - index.html
+      - storefront.js
+      - storefront.html
+      - storefront.css
+      - site-luxe.js
+      - tests/**
+      - .github/workflows/validate-shop-ui.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: shop-ui-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test-shop-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Run product and storefront regression tests
+        run: node --test tests/product-photo-compatibility.test.mjs tests/site-art-direction.test.mjs tests/store-catalog-readiness.test.mjs tests/store-public-link.test.mjs tests/store-cart-continuity.test.mjs tests/store-owner-preview.test.mjs tests/studio-start.test.mjs
+      - name: Install fixed Playwright release
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Run isolated browser tests at mobile and desktop sizes
+        run: |
+          export CHROMIUM_PATH="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          python tests/ui/site-and-product-photos-ui.py
+          python tests/ui/storefront-checkout-ui.py
