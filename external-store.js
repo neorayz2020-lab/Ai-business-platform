@@ -34,7 +34,7 @@
 
   async function refresh(openId) {
     const { sites } = await call({ action: 'list' });
-    listBox.replaceChildren();
+    listBox.replaceChildren(); const intro = box.querySelector('.external-store-steps'); if (intro) intro.hidden = sites.some(measuring);
     if (sites.length > 1 || (sites.length && !openId)) for (const s of sites) action(host(s) + (measuring(s) ? ' · מחוברת' : ' · לא הושלם'), listBox, async () => show(s));
     const chosen = sites.find(s => s.id === openId) || (sites.length === 1 ? sites[0] : null);
     if (chosen) await show(chosen);
@@ -74,7 +74,7 @@
     }, 'primary');
   }
   const money = (minor, currency) => { try { return new Intl.NumberFormat('he-IL', { style: 'currency', currency }).format((Number(minor) || 0) / 100); } catch { return ((Number(minor) || 0) / 100).toFixed(2) + ' ' + currency; } };
-  const STATE = { active: 'עדיין בחנות', abandoned: 'ננטש', checkout: 'עבר לסיכום הזמנה', ordered: 'נשלח בוואטסאפ', emptied: 'רוקן את הסל' };
+  const STATE = { active: 'עדיין בחנות', abandoned: 'ננטש', checkout: 'עבר לסיכום הזמנה', ordered: 'לחץ לשליחה בוואטסאפ', emptied: 'רוקן את הסל' };
   async function showStats(s) {
     const holder = add('div', '', detail); add('p', 'טוען נתונים…', holder, 'muted');
     const { stats: v } = await call({ action: 'store_stats', id: s.id });
