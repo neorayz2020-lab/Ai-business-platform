@@ -281,6 +281,7 @@
           if (/^#[0-9a-f]{6}$/i.test(String(t.accent || ''))) o.accent = String(t.accent).toLowerCase();
           if (['serif','sans','rounded'].includes(t.font)) o.font = t.font;
           if (['grid','large'].includes(t.layout)) o.layout = t.layout;
+          if (t.recipe && window.NovaBuildDesignSystem) o.recipe = window.NovaBuildDesignSystem.normalize(t.recipe);
           const title = String(t.hero_title || '').trim().slice(0, 120), sub = String(t.hero_subtitle || '').trim().slice(0, 300);
           if (title) o.hero_title = title; if (sub) o.hero_subtitle = sub;
           const hex = v => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : '';

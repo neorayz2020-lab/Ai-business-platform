@@ -330,7 +330,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
       const ownerImages = { hero: heroImg, about: safe(document.getElementById('siteImageAbout')?.value), ambience: safe(document.getElementById('siteImageAmbience')?.value), gallery: ownGallery };
       const chosenImages = window.NovaBuildImagePolicy?.select(ownerImages, aiImages) || { ...aiImages, ...ownerImages };
       return window.NovaBuildLuxe.build({
-        lang, layout: choices.includes(preferredStyle) ? ({luxury:'editorial',editorial:'split',minimal:'centered',corporate:'split',architectural:'editorial'})[designStyle] : layout, designStyle, siteType: type, products: Array.isArray(ai?.products) ? ai.products.slice(0, 8) : [], name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
+        lang, recipe: ai?.recipe || null, layout: choices.includes(preferredStyle) ? ({luxury:'editorial',editorial:'split',minimal:'centered',corporate:'split',architectural:'editorial'})[designStyle] : layout, designStyle, siteType: type, products: Array.isArray(ai?.products) ? ai.products.slice(0, 8) : [], name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
         colors: (document.getElementById('siteTheme')?.value && theme) ? theme.v : (choices.includes(preferredStyle) ? palettes[({luxury:'midnight',editorial:'atelier',minimal:'graphite',corporate:'blueprint',architectural:'forest'})[designStyle]] : theme ? theme.v : palette), serif: theme ? theme.serif : '',
         eyebrow: text(ai?.eyebrow, t('פתרונות בהתאמה אישית','Thoughtfully tailored')),
         headline: text(ai?.headline, headline || t('פתרונות מקצועיים שמקדמים את העסק שלך','Professional solutions that move your business forward')),
@@ -470,6 +470,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
       businessName: $('#siteName').value.trim() || 'Your Business',
       siteType: $('#siteType').value,
       siteStyle: $('#siteStyle')?.value || 'ai',
+      recentRecipes: JSON.stringify(window.NovaBuildDesignSystem?.history(window.NovaBuildAuth?.getCurrentUser?.()?.id||'').slice(0,6)||[]),
       conversionGoal: $('#siteGoal')?.value || 'leads',
       brief,
       contactUrl: $('#siteContact').value.trim()
@@ -488,6 +489,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
       }
     }
     generatedSiteDesign = website;
+    if (window.NovaBuildDesignSystem) { website.recipe = window.NovaBuildDesignSystem.normalize(website.recipe || {palette:website.palette}, website.designStyle); window.NovaBuildDesignSystem.remember(window.NovaBuildAuth?.getCurrentUser?.()?.id, website.recipe); }
     $('#siteHeadline').value = website.headline || '';
     $('#siteButton').value = website.buttonText || 'Contact us';
     $('#service1Title').value = website.sections?.[0]?.title || '';
@@ -677,6 +679,16 @@ window.NovaBuildSite = {
   getProjectId: () => currentProjectId,
   getSiteType: () => $('#siteType').value,
   // AI Design Learning: read the current design, preview a change without touching anything, apply an approved one.
+  setRecipe(recipe) {
+    if (!generatedSiteHtml) return false;
+    generatedSiteDesign = {...(generatedSiteDesign||{}), recipe: window.NovaBuildDesignSystem.normalize(recipe, generatedSiteDesign?.designStyle)};
+    generateWebsite(true); autoSaveProject(900); return true;
+  },
+  previewRecipe(recipe) {
+    const d=generatedSiteDesign||{}; const name=$('#siteName').value.trim()||'Your business', type=$('#siteType').value, brief=$('#siteBrief').value.trim()||name;
+    const edits=[1,2,3].map(i=>({title:$('#service'+i+'Title').value,text:$('#service'+i+'Text').value}));
+    return buildPremiumBusinessWebsite(name,type,brief,$('#siteContact').value.trim(),$('#siteHeadline').value.trim(),$('#siteButton').value.trim(),$('#siteAccent').value,edits,$('#contactHeadline').value.trim(),$('#contactText').value.trim(),{...d,recipe});
+  },
   getDesign: () => (generatedSiteDesign ? JSON.parse(JSON.stringify(generatedSiteDesign)) : null),
   previewDesign(patch, tokens) {
     if (!generatedSiteHtml) return '';

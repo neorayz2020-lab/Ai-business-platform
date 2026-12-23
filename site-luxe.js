@@ -12,7 +12,7 @@
   function build(d) {
     const he = d.lang === 'he';
     const t = (h, e) => he ? h : e;
-    const v = d.colors;
+    const DS=window.NovaBuildDesignSystem; const recipe=DS && d.recipe ? DS.normalize(d.recipe,d.designStyle) : null; const v = recipe ? DS.colors(recipe) : d.colors;
     const img = d.images || {};
     const display = he ? '"Frank Ruhl Libre","David Libre",Georgia,serif' : '"' + (d.serif || 'Cormorant Garamond') + '","Cormorant Garamond",Georgia,serif';
     const body = he ? '"Assistant","Heebo",system-ui,sans-serif' : '"Inter","DM Sans",system-ui,sans-serif';
@@ -26,7 +26,8 @@
     const products = storeMode && Array.isArray(d.products) ? d.products.filter(p => p && p.name && p.description).slice(0, 8) : [];
     const layout = ['split','centered','editorial'].includes(d.layout) ? d.layout : 'editorial';
     const style = ['luxury','editorial','minimal','corporate','architectural'].includes(d.designStyle) ? d.designStyle : 'editorial';
-    const splitPhoto = layout === 'split' && /^https:\/\//i.test(String(img.hero || ''));
+    const effectiveLayout=recipe ? (DS.heroes[recipe.hero]==='split'?'split':(['centered','minimal','stacked'].includes(DS.heroes[recipe.hero])?'centered':'editorial')) : layout;
+    const splitPhoto = effectiveLayout === 'split' && /^https:\/\//i.test(String(img.hero || ''));
     const browseAnchor = storeMode ? (products.length ? '#products' : '#contact') : (services.length ? '#services' : '#about');
     const browseText = storeMode && products.length ? t('לקולקציה','Shop the collection') : t('לגלות עוד','Discover more');
     const highlights = list(d.highlights, 4), steps = list(d.steps, 3), faqs = list(d.faqs, 4);
@@ -46,7 +47,7 @@
       + (faqs.length ? '<a href="#faq">' + t('שאלות', 'FAQ') + '</a>' : '') + '<a href="#contact">' + t('צור קשר', 'Contact') + '</a></nav>'
       + '<a class="btn btn-sm" href="' + href + '"' + ext + '>' + button + '</a></header>';
 
-    const hero = '<section class="hero hero--' + layout + ' style--' + style + (img.hero ? ' has-photo' : '') + (splitPhoto ? ' has-split-photo' : '') + (storeMode ? ' shop-hero' : '') + '" id="top"' + (heroBg ? ' style="' + heroBg + '"' : '') + '>'
+    const hero = '<section class="hero hero--' + effectiveLayout + ' style--' + style + (img.hero ? ' has-photo' : '') + (splitPhoto ? ' has-split-photo' : '') + (storeMode ? ' shop-hero' : '') + '" id="top"' + (heroBg ? ' style="' + heroBg + '"' : '') + '>'
       + (img.hero ? '' : '<span class="hero-mono" aria-hidden="true">' + esc(d.monogram) + '</span>')
       + '<div class="hero-inner"><p class="kicker">' + esc(d.eyebrow) + '</p><h1>' + esc(d.headline) + '</h1>'
       + '<p class="lede">' + esc(d.subheadline) + '</p><div class="actions"><a class="btn" href="' + href + '"' + ext + '>' + button + '</a>'
@@ -296,9 +297,9 @@ body.design--luxury .hero{min-height:100svh}.design--luxury .links{letter-spacin
       + '<title>' + esc(d.name) + ' | ' + esc(d.headline).slice(0, 70) + '</title><meta name="description" content="' + desc + '"><meta name="theme-color" content="' + esc(v.dark) + '">'
       + '<meta property="og:title" content="' + esc(d.name) + '"><meta property="og:description" content="' + desc + '">' + (img.hero ? '<meta property="og:image" content="' + esc(img.hero) + '">' : '')
       + '<meta name="generator" content="NovaBuild AI · Luxe">'
-      + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="' + fonts + '" rel="stylesheet">'
+      + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="' + fonts + '" rel="stylesheet">' + (recipe ? '<link href="'+DS.fontSet(recipe,he).link+'" rel="stylesheet">' : '')
       + (img.hero ? '<link rel="preload" as="image" href="' + esc(img.hero) + '">' : '')
-      + '\n<style>' + css + DARK_LUXE_CSS + layoutCss + '</style>\n</head>\n<body class="design--' + style + ((waHref || igHref) ? ' has-float' : '') + '"' + '>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + (storeMode ? productsHtml + about + whyHtml : style === 'minimal' ? about + servicesHtml + whyHtml : style === 'corporate' ? servicesHtml + processHtml + about + whyHtml : servicesHtml + marquee + about + whyHtml) + galleryHtml + reviewsHtml + (style === 'corporate' && !storeMode ? '' : processHtml) + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
+      + '\n<style>' + css + DARK_LUXE_CSS + layoutCss + (recipe ? DS.css(recipe,he) : '') + '</style>\n</head>\n<body class="design--' + style + (recipe ? ' design-modular recipe-' + recipe.hero : '') + ((waHref || igHref) ? ' has-float' : '') + '"' + '>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + (recipe ? (storeMode ? productsHtml : '') + DS.orders[recipe.order].map(k=>({services:storeMode?'':servicesHtml,marquee,about,gallery:galleryHtml,why:whyHtml,reviews:reviewsHtml,process:processHtml,cta:ctaHtml,faq:faqHtml})[k]||'').join('') : (storeMode ? productsHtml + about + whyHtml : style === 'minimal' ? about + servicesHtml + whyHtml : style === 'corporate' ? servicesHtml + processHtml + about + whyHtml : servicesHtml + marquee + about + whyHtml) + galleryHtml + reviewsHtml + (style === 'corporate' && !storeMode ? '' : processHtml) + ctaHtml + faqHtml) + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
   }
 
   window.NovaBuildLuxe = { build };

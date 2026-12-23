@@ -17,7 +17,7 @@
   panel.className = 'panel store-design'; panel.id = 'storeDesign';
   panel.innerHTML = '<summary><strong>עיצוב ותוכן החנות</strong><span class="muted"> · צבעים, לוגו, דף הבית ועמודי מידע</span></summary>' +
     '<form id="sdForm" class="ecommerce-settings-form">' +
-    '<h4 class="ecommerce-wide sd-h">צבעים וסגנון</h4>' +
+    '<h4 class="ecommerce-wide sd-h">צבעים וסגנון</h4><div id="sdRecipes" class="ecommerce-wide"></div>' +
     '<label>מצב<select id="sdMode"><option value="">לפי סוג החנות</option><option value="light">בהיר</option><option value="dark">כהה</option></select></label>' +
     '<label>סגנון<select id="sdStyle"><option value="">לפי סוג החנות</option><option value="boutique">בוטיק — תמונה גדולה וקטגוריות עם תמונות</option><option value="luxury">יוקרתי</option><option value="minimal">מינימליסטי</option><option value="classic">קלאסי</option><option value="bold">נועז</option><option value="playful">צבעוני</option></select></label>' +
     '<label>גופן<select id="sdFont"><option value="">ברירת מחדל</option><option value="serif">קלאסי עם סריפים</option><option value="sans">מודרני נקי</option><option value="rounded">מעוגל ורך</option></select></label>' +
@@ -46,7 +46,12 @@
   editor ? editor.after(panel) : view.append(panel);
 
   const setStatus = (id, m, err) => { const s = $(id); if (s) { s.textContent = m || ''; s.dataset.kind = err ? 'error' : 'info'; } };
-  let store = null, subs = [];
+  let store = null, subs = [], designRecipe = null;
+  const DS=window.NovaBuildDesignSystem; const rv=$('sdRecipes');
+  if(DS && rv){const btn=document.createElement('button'), grid=document.createElement('div');btn.type='button';btn.className='secondary';btn.textContent='הפתע אותי / עוד 3 סגנונות';grid.style='display:flex;gap:8px;flex-wrap:wrap;margin:8px 0';rv.append(btn,grid);let shown=[];
+    const draw=()=>{grid.replaceChildren(...shown.map(r=>{const c=DS.colors(r),b=document.createElement('button');b.type='button';b.style='background:'+c.dark+';color:'+DS.fg(c.dark)+';border:3px solid '+c.accent+';padding:12px;border-radius:10px;flex:1 1 120px';b.textContent=DS.heroes[r.hero]+' · '+r.palette;b.onclick=()=>{designRecipe=r;const colors={sdBg:c.paper,sdSurface:c.surface,sdText:c.ink,sdAccent:c.accent};for(const [id,v] of Object.entries(colors)){$(id).value=v;$(id+'Hex').value=v;}setStatus('sdStatus','הסגנון נבחר; שמרו עיצוב ותוכן כדי להחיל.');};return b;}));};
+    btn.onclick=()=>{const next=[];for(let i=0;i<3;i++)next.push(DS.pick({account:auth()?.getCurrentUser?.()?.id||'',exclude:[...shown,...next]}));shown=next;draw();};shown=DS.descriptors.slice(0,3);draw();
+  }
   const colorPairs = [['sdBg', 'bg'], ['sdSurface', 'surface'], ['sdText', 'text'], ['sdAccent', 'accent']];
   colorPairs.forEach(([id]) => {
     $(id).addEventListener('input', () => { $(id + 'Hex').value = $(id).value; });
@@ -54,7 +59,7 @@
   });
 
   function fill() {
-    const th = store?.theme || {}, c = store?.content || {}, pg = c.pages || {};
+    const th = store?.theme || {}; designRecipe=th.recipe||null; const c = store?.content || {}, pg = c.pages || {};
     $('sdMode').value = th.mode || ''; $('sdFont').value = th.font || ''; $('sdStyle').value = th.style || '';
     colorPairs.forEach(([id, k]) => { $(id + 'Hex').value = th[k] || ''; if (th[k]) $(id).value = th[k]; });
     $('sdLogoText').value = th.logo_text || ''; $('sdLogoSub').value = th.logo_sub || ''; $('sdLogoUrl').value = th.logo_url || '';
@@ -97,6 +102,7 @@
       if (!store) store = (await auth().listEcommerceProducts()).store;
       const theme = { ...(store.theme || {}) };
       const set = (k, v) => { if (v) theme[k] = v; else delete theme[k]; };
+      if(designRecipe) {theme.recipe=designRecipe; DS?.remember(auth()?.getCurrentUser?.()?.id,designRecipe);}
       set('mode', $('sdMode').value); set('font', $('sdFont').value); set('style', $('sdStyle').value);
       colorPairs.forEach(([id, k]) => set(k, /^#[0-9a-f]{6}$/i.test($(id + 'Hex').value) ? $(id + 'Hex').value : ''));
       [['logo_text', 'sdLogoText'], ['logo_sub', 'sdLogoSub'], ['logo_url', 'sdLogoUrl'], ['announcement', 'sdAnnounce'], ['hero_title', 'sdHeroTitle'], ['hero_subtitle', 'sdHeroSub'], ['hero_cta', 'sdHeroCta'], ['hero_image', 'sdHeroImg']]

@@ -367,7 +367,8 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     "- The visual design must look premium, recognizable and business-focused, not like a cheap landing-page template.",
     "Return only JSON matching the supplied response schema.",
     "designStyle: luxury, editorial, minimal, corporate, or architectural.",
-    "palette: midnight, atelier, blueprint, forest, or graphite.",
+    "palette: midnight, atelier, blueprint, forest, graphite, bronze, blush, coral, ocean, plum, sand, cobalt, mint, cherry, amber, lavender, slate, onyx, lime, or azure.",
+    "Return recipe with numeric hero 0–11 (editorial/split/centered/fullbleed/compact/diagonal/stacked/offset/wide-type/portrait/minimal/panoramic), font 0–11, order 0–4, nav/cards/motion 0–2, palette from above, and sections (hero/services/about/gallery/why/reviews/process/cta/faq/contact each 0–2). Choose a coherent visual direction. Custom palette is optional: only exact #RRGGBB dark/accent/paper values; text contrast is enforced by renderer.",
     "layout: split, centered, or editorial.",
     "Also return eyebrow, headline, subheadline, buttonText, servicesTitle, exactly three sections (service/value cards), benefitsTitle, exactly three benefits, processTitle, exactly three processSteps, faqTitle and exactly four relevant FAQs (question and answer), aboutTitle, aboutText, contactHeading, contactText, visualLabel and visualNote.",
     "ALSO return these extra fields for a richer site: highlights (exactly 4 items {title,text}: short value statements such as what makes the offer easy, fast, safe or personal; titles 2-4 words, text one sentence; NO numbers, percentages, years or counts unless the client supplied them), reasons (exactly 3 items {title,text}: persuasive 'why choose us' rows, each text 2 sentences about a concrete customer benefit), badges (exactly 3 very short phrases, 1-3 words each, e.g. a core promise), ctaTitle (a bold closing call to action headline, max 8 words) and ctaText (one supporting sentence).",
@@ -390,6 +391,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     "Use the saved communication_style in the business profile to shape tone. friendly means natural and approachable; premium means refined and confident; professional means formal and precise; direct means concise and action-focused; casual means relaxed but capable.",
     "Contact URL: " + (contactUrl || "Not supplied"),
     "Use the client's language and local context without inventing information.",
+    "Recently used visual recipes (avoid repeating if suitable): " + bounded(input.recentRecipes, 2000),
     designCtx.text,
     designCtx.personal ? "Also return theme (one of: " + DESIGN_TOKEN_RULES.theme.join(", ") + ") and styleTokens {fontPair, density, corners, motion, nav, productColumns} that best match the saved preferences." : ""
   ].filter(Boolean).join("\n");
@@ -398,8 +400,9 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     type: "OBJECT",
     properties: {
       designStyle: { type: "STRING", enum: ["luxury","editorial","minimal","corporate","architectural"] },
-      palette: { type: "STRING", enum: ["midnight","atelier","blueprint","forest","graphite"] },
+      palette: { type: "STRING", enum: ["midnight","atelier","blueprint","forest","graphite","bronze","blush","coral","ocean","plum","sand","cobalt","mint","cherry","amber","lavender","slate","onyx","lime","azure"] },
       layout: { type: "STRING", enum: ["split","centered","editorial"] },
+      recipe: { type: "OBJECT", properties: { hero:{type:"INTEGER"}, font:{type:"INTEGER"}, order:{type:"INTEGER"}, nav:{type:"INTEGER"}, cards:{type:"INTEGER"}, motion:{type:"INTEGER"}, palette:{type:"STRING"}, customPalette:{type:"OBJECT",properties:{dark:{type:"STRING"},accent:{type:"STRING"},paper:{type:"STRING"}}}, sections:{type:"OBJECT",properties:Object.fromEntries(["hero","services","about","gallery","why","reviews","process","cta","faq","contact"].map(k=>[k,{type:"INTEGER"}]))} } },
       eyebrow: { type: "STRING" },
       headline: { type: "STRING" },
       subheadline: { type: "STRING" },
@@ -452,7 +455,7 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
   // Model name can be changed with the Supabase secret CLAUDE_SITE_MODEL without a code change.
   const claudeSiteModel = Deno.env.get("CLAUDE_SITE_MODEL") || "claude-sonnet-5-5";
   const STYLES = ["luxury","editorial","minimal","corporate","architectural"];
-  const PALETTES = ["midnight","atelier","blueprint","forest","graphite"];
+  const PALETTES = ["midnight","atelier","blueprint","forest","graphite","bronze","blush","coral","ocean","plum","sand","cobalt","mint","cherry","amber","lavender","slate","onyx","lime","azure"];
   const LAYOUTS = ["split","centered","editorial"];
   let lastStatus = 503;
 
@@ -470,6 +473,13 @@ async function handle(req: Request, charge: Charge): Promise<Response> {
     if (!STYLES.includes(website.designStyle)) website.designStyle = "editorial";
     if (!PALETTES.includes(website.palette)) website.palette = "atelier";
     if (!LAYOUTS.includes(website.layout)) website.layout = "split";
+    const r=website.recipe && typeof website.recipe==="object"?website.recipe:{};
+    const recipe:any={};
+    for (const [k,max] of Object.entries({hero:12,font:12,order:5,nav:3,cards:3,motion:3})) if(Number.isInteger(r[k])&&r[k]>=0&&r[k]<max)recipe[k]=r[k];
+    if(PALETTES.includes(r.palette))recipe.palette=r.palette;
+    if (r.customPalette && ["dark","accent","paper"].every(k=>/^#[0-9a-f]{6}$/i.test(r.customPalette[k]))) recipe.customPalette=Object.fromEntries(["dark","accent","paper"].map(k=>[k,r.customPalette[k]]));
+    if(r.sections)recipe.sections=Object.fromEntries(["hero","services","about","gallery","why","reviews","process","cta","faq","contact"].filter(k=>[0,1,2].includes(r.sections[k])).map(k=>[k,r.sections[k]]));
+    website.recipe=recipe;
     // Saved preferences win over the AI's own choice (deterministic). The AI's own theme/style choice is kept only
     // when this user has personal or project preferences; platform rules alone keep the old automatic theme choice,
     // and without any preferences nothing changes compared to before.
