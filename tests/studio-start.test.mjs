@@ -75,3 +75,10 @@ test('opening the shop form keeps an existing store draft', () => {
   assert.equal(h.storeBrief.value,'Unsaved jewelry catalog draft');
   assert.equal(h.calls.length,0);
 });
+
+test('home offers four goal actions, secondary marketing content collapsed',()=>{
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const block=html.slice(html.indexOf('id="nbGoalChoices"'),html.indexOf('id="nbGuided"'));
+ assert.equal((block.match(/data-nb-goal=/g)||[]).length,4);
+ assert.match(html,/<details class="sx-sec" id="nbMoreTools">/);
+});

@@ -55,11 +55,13 @@
     btns.forEach(btn => btn.addEventListener('click', () => {
       if (selected) drafts[selected] = [name.value,brief.value];
       selected = btn.dataset.nbGoal;
-      [name.value,brief.value] = drafts[selected] || ['',''];
+      const profile=window.NovaBuildAuth?.getGenerationProfileCached?.();
+      [name.value,brief.value] = drafts[selected] || [profile?.business_name||'',[profile?.industry,profile?.services||profile?.description].filter(Boolean).join(' · ')];
       btns.forEach(other => other.setAttribute('aria-pressed', String(other === btn)));
       guide.hidden = false;
       setStatus(); render(); $('nbGuideTitle').focus();
     }));
+    $('quickNoBusiness')?.addEventListener('change',()=>{for(const k of Object.keys(drafts))delete drafts[k];selected='';guide.hidden=true;name.value=brief.value='';btns.forEach(b=>b.setAttribute('aria-pressed','false'));});
     const focus = el => { if (el) requestAnimationFrame(() => el.focus()); };
     const prefill = (id, value) => {
       const input = $(id);
