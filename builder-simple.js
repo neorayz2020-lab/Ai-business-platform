@@ -48,7 +48,9 @@
     const set = (id, v) => { const e = $(id); if (e) e.value = v; };
     set('siteName', name || guessName(idea) || (he() ? 'העסק שלי' : 'My business'));
     set('siteBrief', idea || name); set('siteHeadline', ''); set('siteButton', '');
+    for (const id of ['siteImage','siteImageAbout','siteImageAmbience','siteContact','siteWhatsapp','siteWaMessage','siteInstagram','siteAddress','siteHours','siteTestimonials']) set(id,''); set('siteGallery','[]');
     const type = design?.type || guessType(idea), sel = $('siteType');
+    set('siteStyle', 'ai'); set('siteTheme','');
     if (design?.style && [...($('siteStyle')?.options ?? [])].some(o => o.value === design.style)) {
       set('siteStyle', design.style);
       set('siteTheme', design.theme || ''); // Do not inherit a previous project's palette.
@@ -64,7 +66,7 @@
       const wait = setInterval(() => {
         if (mk.disabled && Date.now() - t0 < 120000) return;
         clearInterval(wait);
-        if (dlb?.disabled) toStarter(he() ? 'ה-AI לא זמין כרגע, אז בניתי לך גרסה בסיסית. אפשר ללחוץ שוב בעוד דקה לגרסת AI מלאה.' : 'AI is busy right now, so I built a basic version. Try again in a minute for the full AI version.');
+        if (dlb?.disabled) note(he() ? 'יצירת AI נכשלה. לא הוצגה תבנית במקום האתר. לחצו שוב על בניית אתר AI.' : 'AI generation failed. No template was substituted. Please retry the AI builder.', 'error');
         else note(he() ? 'האתר מוכן! אפשר לפרסם אותו ולקבל קישור אמיתי.' : 'Your site is ready! You can publish it to get a real link.', 'ok');
       }, 500);
     } else {

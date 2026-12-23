@@ -256,7 +256,9 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
     graphite: {paper:'#f2f2f1',surface:'#fff',ink:'#202326',muted:'#71777b',accent:'#697f8d',dark:'#20282d',soft:'#e5e8e8'}
   };
   const palette = palettes[ai?.palette] || palettes.atelier;
-  const designStyle = ['luxury','editorial','minimal','corporate','architectural'].includes(ai?.designStyle) ? ai.designStyle : 'editorial';
+  const preferredStyle = document.getElementById('siteStyle')?.value;
+  const choices = ['luxury','editorial','minimal','corporate','architectural'];
+  const designStyle = choices.includes(preferredStyle) ? preferredStyle : choices.includes(ai?.designStyle) ? ai.designStyle : 'editorial';
   const layout = ['split','centered','editorial'].includes(ai?.layout) ? ai.layout : 'split';
   const safeName = esc(text(name,t('העסק שלך','Your Business')));
   const safeType = esc(text(type,t('עסק מקצועי','Professional business')));
@@ -328,8 +330,8 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
       const ownerImages = { hero: heroImg, about: safe(document.getElementById('siteImageAbout')?.value), ambience: safe(document.getElementById('siteImageAmbience')?.value), gallery: ownGallery };
       const chosenImages = window.NovaBuildImagePolicy?.select(ownerImages, aiImages) || { ...aiImages, ...ownerImages };
       return window.NovaBuildLuxe.build({
-        lang, layout: ai ? layout : undefined, designStyle: ai ? designStyle : undefined, siteType: type, products: Array.isArray(ai?.products) ? ai.products.slice(0, 8) : [], name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
-        colors: theme ? theme.v : palette, serif: theme ? theme.serif : '',
+        lang, layout: choices.includes(preferredStyle) ? ({luxury:'editorial',editorial:'split',minimal:'centered',corporate:'split',architectural:'editorial'})[designStyle] : layout, designStyle, siteType: type, products: Array.isArray(ai?.products) ? ai.products.slice(0, 8) : [], name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
+        colors: (document.getElementById('siteTheme')?.value && theme) ? theme.v : (choices.includes(preferredStyle) ? palettes[({luxury:'midnight',editorial:'atelier',minimal:'graphite',corporate:'blueprint',architectural:'forest'})[designStyle]] : theme ? theme.v : palette), serif: theme ? theme.serif : '',
         eyebrow: text(ai?.eyebrow, t('פתרונות בהתאמה אישית','Thoughtfully tailored')),
         headline: text(ai?.headline, headline || t('פתרונות מקצועיים שמקדמים את העסק שלך','Professional solutions that move your business forward')),
         subheadline: text(ai?.subheadline, brief), button: text(ai?.buttonText, buttonText || t('דברו איתנו','Get in touch')),
@@ -433,7 +435,7 @@ function generateWebsite(silent = false) {
   if (!silent) output.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
-const liveEditIds = ['siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteGallery','siteName','siteType','siteBrief','siteContact','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
+const liveEditIds = ['siteStyle','siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteGallery','siteName','siteType','siteBrief','siteContact','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
 let previewEditTimer = null;
 liveEditIds.forEach(id => {
   const field = $('#' + id);
@@ -461,6 +463,7 @@ $('#makeAIWebsite').addEventListener('click', async () => {
   if (!brief && !$('#siteName').value.trim()) { status.textContent = 'כתבו כמה מילים על העסק (שם או תחום) ולחצו שוב.'; $('#siteBrief').focus(); return; }
   button.disabled = true;
   startNewProject(); // A new AI build should never overwrite the saved project that was open.
+  resetWebsiteResult();
   status.textContent = 'ה-AI כותב ומעצב את האתר שלך…';
   try {
     const website = await generateWebsiteCopyWithAI({
@@ -511,7 +514,8 @@ $('#makeAIWebsite').addEventListener('click', async () => {
     window.dispatchEvent(new CustomEvent('novabuild:site-generated', { detail: { designProfile: website.designProfile || null } }));
     addSiteImages(website, status);
   } catch (error) {
-    status.textContent = error?.message || 'AI generation failed. Please try again.';
+    status.textContent = 'יצירת AI נכשלה. לחצו שוב לנסות מחדש. ' + (error?.message || '');
+    window.dispatchEvent(new CustomEvent('novabuild:site-generation-failed'));
   } finally { button.disabled = false; }
 });
 
@@ -532,6 +536,15 @@ function autoSaveProject(delay = 600) {
   }, Math.max(0, Number(delay) || 0));
 }
 function startNewProject() { currentProjectId = ''; currentPublishedSlug = ''; }
+function resetWebsiteResult() {
+  clearTimeout(autoSaveTimer); autoSaveTimer = null;
+  ++siteImagesRun;
+  generatedSiteHtml = ''; generatedSiteDesign = null;
+  $('#downloadSite').disabled = true; $('#resultActions')?.classList.add('hidden');
+  $('#siteOutput')?.classList.add('hidden'); $('#publishPanel')?.classList.add('hidden');
+  $('#sitePreview').srcdoc = '';
+  $('#previewStatus').textContent = 'מכינים אתר…';
+}
 let siteImagesRun = 0;
 async function addSiteImages(website, status) {
   const run = ++siteImagesRun;
@@ -588,7 +601,7 @@ async function addSiteImages(website, status) {
 }
 $('#makeBrief').addEventListener('click', () => {
   if (!($('#siteBrief').value.trim() || $('#siteName').value.trim())) { generateWebsite(); return; }
-  startNewProject(); generateWebsite(); autoSaveProject(600);
+  startNewProject(); resetWebsiteResult(); generateWebsite(); autoSaveProject(600);
   // The basic version gets photos too (AI image engines, then free stock photos), so a site is never left without images.
   if (window.NovaBuildAuth?.getCurrentUser?.()) {
     if (!generatedSiteDesign) generatedSiteDesign = {};
@@ -700,6 +713,7 @@ window.NovaBuildSite = {
     currentPublishedSlug = typeof st.publishedSlug === 'string' ? st.publishedSlug : '';
     set('siteImageAbout', st.images?.about || ''); set('siteImageAmbience', st.images?.ambience || ''); set('siteImage', st.images?.hero || '');
     set('siteGallery', JSON.stringify(Array.isArray(st.images?.gallery) ? st.images.gallery : []));
+    set('siteStyle', st.design?.designStyle || 'ai');
     currentProjectId = project.id || '';
     window.dispatchEvent(new Event('novabuild:project-loaded'));
     $('#sitePreview').srcdoc = generatedSiteHtml;

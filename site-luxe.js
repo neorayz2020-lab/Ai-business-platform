@@ -263,6 +263,17 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 `;
     const layoutCss = `
+body.design--minimal,body.design--corporate{background:var(--paper)}
+body.design--minimal :is(.about,.services,.gallery,.reviews,.process,.faq),body.design--corporate :is(.about,.services,.gallery,.reviews,.process,.faq){--ink:#181c23;--muted:#414854;--surface:#fff;--line:#d2d7dc;background:#f8fafc;color:var(--ink)}
+body.design--minimal :is(.about,.services,.gallery,.reviews,.process,.faq) h2,body.design--corporate :is(.about,.services,.gallery,.reviews,.process,.faq) h2{background:none;color:var(--ink);animation:none}
+body.design--minimal h1,body.design--minimal h2,body.design--minimal h3,body.design--corporate h1,body.design--corporate h2,body.design--corporate h3{font-family:var(--body);font-weight:700}
+body.design--minimal .nav{position:relative;background:#fff;color:#161c24}body.design--minimal .nav .btn{color:#fff}
+body.design--corporate .cards{gap:10px}.design--corporate .card,.design--minimal .card{border-radius:0;background:#fff;box-shadow:none}.design--corporate .card.has-img,.design--minimal .card.has-img{background-color:#373b40}
+body.design--minimal .hero{min-height:65svh}.design--architectural .nav{border-bottom:2px solid var(--accent)}.design--architectural .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.design--editorial .nav{height:88px}.design--editorial .card{border-radius:0}
+body.design--luxury .hero{min-height:100svh}.design--luxury .links{letter-spacing:.08em}
+@media(max-width:700px){.design--architectural .cards{grid-template-columns:1fr}body.design--minimal .hero{padding-top:42px}body.design--editorial .nav{height:68px}}
+
 .card.has-img{padding:clamp(30px,5vw,52px);min-height:360px;background-position:center;background-size:cover;border:0;border-radius:0;box-shadow:none;color:#fff;isolation:isolate}
 .card.has-img h3,.card.has-img p,.card.has-img .more{color:#fff}.card.has-img .num{-webkit-text-stroke-color:#fff}
 .card.has-img:hover{transform:none;box-shadow:none}
@@ -287,7 +298,7 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
       + '<meta name="generator" content="NovaBuild AI · Luxe">'
       + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="' + fonts + '" rel="stylesheet">'
       + (img.hero ? '<link rel="preload" as="image" href="' + esc(img.hero) + '">' : '')
-      + '\n<style>' + css + DARK_LUXE_CSS + layoutCss + '</style>\n</head>\n<body' + ((waHref || igHref) ? ' class="has-float"' : '') + '>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + (storeMode ? productsHtml + about : servicesHtml + marquee + about) + galleryHtml + whyHtml + reviewsHtml + processHtml + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
+      + '\n<style>' + css + DARK_LUXE_CSS + layoutCss + '</style>\n</head>\n<body class="design--' + style + ((waHref || igHref) ? ' has-float' : '') + '"' + '>\n<a class="skip" href="#main">' + t('דילוג לתוכן', 'Skip to content') + '</a>\n' + nav + '\n<main id="main" tabindex="-1">' + hero + (storeMode ? productsHtml + about + whyHtml : style === 'minimal' ? about + servicesHtml + whyHtml : style === 'corporate' ? servicesHtml + processHtml + about + whyHtml : servicesHtml + marquee + about + whyHtml) + galleryHtml + reviewsHtml + (style === 'corporate' && !storeMode ? '' : processHtml) + ctaHtml + faqHtml + contact + '</main>\n' + footer + floating + '\n</body>\n</html>';
   }
 
   window.NovaBuildLuxe = { build };
