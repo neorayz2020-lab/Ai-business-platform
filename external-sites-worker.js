@@ -1,3 +1,4 @@
+import {shopifyRoute} from './external-shopify-worker.js';
 import {wordpressRoute} from './external-wordpress-worker.js';
 const PUBLIC_FIELDS='id,url,origin,platform,verified_at,settings,created_at';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(v);
@@ -77,6 +78,7 @@ export async function externalRoute(request,env,{supabaseURL,publishableKey,fetc
  if(!uuid(b.id))return err('אתר לא נמצא',404);
  const path='external_sites?id=eq.'+b.id+'&'+mine,site=(await db(path+'&select='+PUBLIC_FIELDS))[0];
  if(!site)return err('אתר לא נמצא',404);
+ if(typeof b.action==='string'&&b.action.startsWith('shopify_'))return await shopifyRoute({b,site,user,env,db,reply,err,fetcher,request});
  if(typeof b.action==='string'&&b.action.startsWith('wp_')){
   const quota=async()=>{const r=await fetcher(supabaseURL+'/rest/v1/rpc/consume_ai_quota',{method:'POST',headers:{apikey:publishableKey,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify({p_kind:'text',p_cost:1}),signal:AbortSignal.timeout(5000)});return r.ok&&(await r.json()).allowed===true;};
   return await wordpressRoute({b,site,user,env,db,scan,reply,err,quota});

@@ -32,3 +32,11 @@ do $$ begin
  begin perform review from public.external_wordpress_reviews;raise exception 'review read allowed';exception when insufficient_privilege then null;end;
 end $$;
 reset role;
+insert into public.external_shopify_connections(site_id,owner_id,shop,cipher) values('11111111-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','fixture.myshopify.com','encrypted-fixture');
+set role authenticated;
+select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000001',false);
+do $$ begin
+ begin perform cipher from public.external_shopify_connections;raise exception 'Shopify token read allowed';exception when insufficient_privilege then null;end;
+ begin perform state_hash from public.external_shopify_states;raise exception 'OAuth state read allowed';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
