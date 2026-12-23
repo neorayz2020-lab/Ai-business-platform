@@ -590,3 +590,12 @@ body:has(#view-builder.active #publishPanel:not(.hidden)) #nb-help-launcher{disp
 #view-overview #quickPrompt.sx-hub{padding:14px!important;box-sizing:border-box}
 #view-overview #quickPrompt summary{text-decoration:underline;text-underline-offset:4px}
 #view-overview .nb-connect-store{margin:0 0 14px}
+
+/* Store connection guide */
+#externalStorePanel :is(ol,ul){margin:8px 0 14px;padding-inline-start:22px}
+#externalStorePanel li{padding:5px 0;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+#externalStorePanel h4{margin:18px 0 4px;font-size:16px;color:#f0d9a6}
+#externalStorePanel select{width:100%;min-height:44px;font-size:16px}
+.external-store-help{margin-top:14px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08)}
+.external-store-help>summary{color:#f0d9a6;text-decoration:underline;text-underline-offset:4px}
+#externalStoreDetail .metric-grid~ul{padding:0}
