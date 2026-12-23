@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const code = fs.readFileSync(new URL('../store-ai.js', import.meta.url), 'utf8');
-for (const mode of ['new', 'existing', 'fallback', 'published', 'store-unavailable']) {
+for (const mode of ['new', 'existing', 'server-error', 'published', 'store-unavailable']) {
   const fields = new Map(), events = {}, calls = { products: [] };
   function node() {
     return { value: '', dataset: {}, append() {}, replaceChildren() {}, querySelector() { return null; }, prepend() {}, addEventListener(type, cb) { events[type] = cb; } };
@@ -18,7 +18,7 @@ for (const mode of ['new', 'existing', 'fallback', 'published', 'store-unavailab
     products: [{ name: 'צמיד', description: 'צמיד דק', price: 0, variants: ['כסף'], imagePrompt: 'A chain bracelet' }] };
   const auth = {
     getCurrentUser: () => ({ id: 'tester' }), getOrCreateEcommerceStore: async () => { if (mode === 'store-unavailable') throw Error('network'); return existing; },
-    generateWebsiteWithAI: async p => { calls.generate = p; if (mode === 'fallback') throw Error('503'); return site; },
+    generateWebsiteWithAI: async () => { throw Error('website bot must never be called'); },
     updateEcommerceStore: async p => { calls.store = p; }, saveEcommerceProduct: async p => calls.products.push(p),
     imageViaWorker: async p => { calls.image = p; return { imageBase64: 'demo', mimeType: 'image/png' }; },
     saveImageToMedia: async () => 'https://example.test/demo.png',
@@ -27,9 +27,10 @@ for (const mode of ['new', 'existing', 'fallback', 'published', 'store-unavailab
   vm.runInNewContext(code, {
     document: { getElementById: id => fields.get(id), createElement: node, querySelector: () => null },
     window: { NovaBuildAuth: auth }, setTimeout() {},
-    fetch: async (url, init) => { assert.equal(url, '/api/ai-text'); calls.worker = JSON.parse(init.body); return { ok: true, json: async () => ({ text: JSON.stringify(mode === 'new' ? [] : site) }) }; }
+    fetch: async (url, init) => { assert.equal(url, '/api/store-catalog'); const data=JSON.parse(init.body); calls.worker=data; calls.generate ||= data; if(mode==='server-error')return {ok:false,json:async()=>({error:'503'})}; return {ok:true,json:async()=>({store:{...site,products:data.existing.length?[]:site.products}})}; }
   });
   await events.submit({ preventDefault() {} });
+  if (mode === 'server-error') {assert.equal(calls.products.length,0); assert.equal(fields.get('storeAiReview').hidden,true); continue;}
   if (mode === 'store-unavailable') {
     assert.equal(calls.products.length, 0);
     assert.equal(calls.store, undefined);
@@ -38,7 +39,7 @@ for (const mode of ['new', 'existing', 'fallback', 'published', 'store-unavailab
     continue;
   }
   assert.equal(fields.get('storeAiReview').hidden, false);
-  assert.equal(calls.generate.siteType, 'Online store');
+  assert.equal(calls.generate.type, 'jewelry');
   assert.equal(calls.products.length, 1, fields.get('storeAiStatus').textContent);
   assert.equal(calls.products[0].is_active, false);
   assert.equal(calls.products[0].stock, 0);
@@ -58,7 +59,7 @@ for (const mode of ['new', 'existing', 'fallback', 'published', 'store-unavailab
     assert.equal(calls.store.theme.announcement, undefined);
     assert.equal(calls.store.content.why_us, undefined);
   }
-  if (mode === 'new') assert.match(calls.worker.messages[0].content, /Never pad an explicit catalog/);
-  if (mode === 'fallback') assert.match(calls.worker.messages[0].content, /owner-supplied product price/);
+  if (mode === 'new') assert.equal(calls.generate.wanted, 8);
+
   console.log('PASS store form submit:', mode);
 }

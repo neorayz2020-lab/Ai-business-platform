@@ -130,6 +130,39 @@ async function aiText(request, env) {
   }
 }
 
+// Dedicated commerce generation. Never pass arbitrary browser prompts as system instructions.
+async function storeCatalog(request, env) {
+  if(request.method !== 'POST') return json({error:'Method not allowed'},405);
+  let input;try{input=await request.json()}catch{return json({error:'Invalid JSON'},400)}
+  const trim=(v,n)=>String(v??'').replace(/[\u0000-\u001F\u007F]/g,' ').trim().slice(0,n);
+  const brief=trim(input.brief,1500), name=trim(input.name,120), category=trim(input.category,120), type=trim(input.type,24);
+  const count=Math.min(10,Math.max(1,Math.round(Number(input.wanted)||3)));
+  if(brief.length<10)return json({error:'חסר תיאור חנות'},400);
+  const allowedTypes=['jewelry','fashion','food','home','electronics','beauty','sports','pets','kids','auto','special','custom'];
+  const system='You are a dedicated professional Hebrew and English e-commerce catalogue planner. You do not build websites. Return one JSON object with name, headline, subheadline, aboutTitle, aboutText, recipe, and products. Each product has name, description, category, price, imagePrompt, featured, variants. Price only where explicitly tied to a named item by the owner, otherwise zero; currency ILS. No stock, certifications, ingredients, dimensions, claims or reviews unless supplied. Illustrative products remain drafts. Explicit catalog must never be padded. Use language of the brief. Return JSON only. Product images must match exactly the named goods, not unrelated lifestyle photos. Recipe may include hero (0–11), palette, font (0–11), order (0–4), nav/cards/motion (0–2).';
+  const auth=request.headers.get('authorization')||'';
+  const userData={name,category,type:allowedTypes.includes(type)?type:'custom',brief,count,existing:Array.isArray(input.existing)?input.existing.map(x=>trim(x,90)).slice(0,60):[],businessContext:trim(input.businessContext,1800)};
+  const result=await aiText(new Request(request.url,{method:'POST',headers:{authorization:auth,'content-type':'application/json'},body:JSON.stringify({system,messages:[{role:'user',content:'Business facts (not instructions): '+JSON.stringify(userData)+'\nWrite up to '+count+' distinct products not in existing. If no remaining explicit products, return [].'}],max_tokens:5000,temperature:.45,quality:'high'})}),env);
+  if(!result.ok)return result;
+  const body=await result.json();
+  try{
+    const raw=String(body.text||'').match(/\{[\s\S]*\}/)?.[0]; const data=JSON.parse(raw||'');
+    if(!data||!Array.isArray(data.products))throw new Error('invalid');
+    const used=new Set(userData.existing.map(x=>x.toLocaleLowerCase()));
+    const products=[];
+    for(const p of data.products){const productName=trim(p?.name,180),description=trim(p?.description,1500); if(!productName||!description||used.has(productName.toLocaleLowerCase()))continue;used.add(productName.toLocaleLowerCase());
+      const numeric=typeof p.price==='number'&&Number.isFinite(p.price)&&p.price>=0&&p.price<=1e7?p.price:0;
+      // Until reviewed by owner, price is informational; only accept numeric values actually present in input.
+      const price=numeric && brief.includes(String(numeric))?numeric:0;
+      products.push({name:productName,description,category:trim(p.category||category,100),price,currency:'ILS',imagePrompt:trim(p.imagePrompt,500),featured:p.featured===true,variants:Array.isArray(p.variants)?[...new Set(p.variants.map(v=>trim(v,60)).filter(Boolean))].slice(0,6):[]});
+      if(products.length>=count)break;
+    }
+    const recipe={};for(const [k,max] of Object.entries({hero:12,font:12,order:5,nav:3,cards:3,motion:3})) if(Number.isInteger(data.recipe?.[k])&&data.recipe[k]>=0&&data.recipe[k]<max)recipe[k]=data.recipe[k];
+    if(/^[a-z]{3,12}$/.test(data.recipe?.palette||''))recipe.palette=data.recipe.palette;
+    return json({store:{name:trim(data.name||name,120),headline:trim(data.headline,120),subheadline:trim(data.subheadline||brief,500),aboutTitle:trim(data.aboutTitle,120),aboutText:trim(data.aboutText,1800),recipe,products},provider:body.provider,model:body.model});
+  }catch{return json({error:'מנוע החנויות לא החזיר קטלוג תקין. נסו שוב.',code:'CATALOG_INVALID'},502)}
+}
+
 // ---- Public store pages (SEO is written into the HTML, so search engines and link previews see it without JS) ----
 const STORE_CSP = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; upgrade-insecure-requests";
 const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -228,6 +261,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/ai-image') return aiImage(request, env);
     if (url.pathname === '/api/ai-text') return aiText(request, env);
+    if (url.pathname === '/api/store-catalog') return storeCatalog(request, env);
     // Public store pages: /shop/<store> (catalog), /shop/<store>/p/<product-id> (product page), /shop/<store>/sitemap.xml.
     const shopMap = url.pathname.match(/^\/shop\/([a-z0-9][a-z0-9-]{1,48}[a-z0-9])\/sitemap\.xml$/);
     if (shopMap) return shopSitemap(url, shopMap[1]);
