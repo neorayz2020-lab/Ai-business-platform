@@ -160,6 +160,7 @@
         cp.ages ? el('span', { text: '🎂 ' + cp.ages }) : null,
         cp.format ? el('span', { text: '🎬 ' + cp.format }) : null),
       (cp.interests?.length ? el('div', { class: 'pr-tags' }, cp.interests.map(x => el('span', { text: x }))) : null),
+      window.NovaBuildCampaignPosts?.mount(cp, lang()==='en'?cp.network:n.he),
       copyRow(t('כותרת', 'Headline'), cp.headline),
       copyRow(t('טקסט המודעה', 'Ad text'), cp.primaryText),
       copyRow(t('תיאור', 'Description'), cp.description),
@@ -175,7 +176,7 @@
       el('div', { class: 'pr-actions' },
         el('a', { class: 'primary', href: n.url, target: '_blank', rel: 'noopener', text: t('פתח את מנהל המודעות ↗', 'Open the ads manager ↗') }),
         status === 'draft' ? el('button', { class: 'secondary', type: 'button', text: t('✓ אשר קמפיין', '✓ Approve'), onclick: () => setStatus(cp.id, 'approved') }) : null,
-        status !== 'launched' ? el('button', { class: 'secondary', type: 'button', text: t('🚀 סמן שהקמפיין באוויר', '🚀 Mark as live'), onclick: () => setStatus(cp.id, 'launched') }) : el('span', { class: 'pr-live', text: t('● באוויר', '● Live') })),
+        status !== 'launched' ? el('button', { class: 'secondary', type: 'button', text: t('סמן ידנית: פרסמתי מחוץ לנובה', 'Mark manually: published externally'), onclick: () => setStatus(cp.id, 'launched') }) : el('span', { class: 'pr-live', text: t('● דווח ידנית כפעיל', '● Manually reported live') })),
       el('p', { class: 'fine-print', text: t('התשלום מתבצע ישירות לרשת, מכרטיס האשראי שמוגדר בחשבון הפרסום של העסק. NovaBuild לא גובה ולא מוציא כסף בשמך.', 'Payment goes directly to the network from the card in the business\'s own ad account. NovaBuild never charges or spends money for you.') }));
   }
 
