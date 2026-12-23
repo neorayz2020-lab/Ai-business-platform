@@ -90,7 +90,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server,sync_playwright() as
             bad=page.evaluate("[...document.images].filter(i=>i.getBoundingClientRect().width>0 && i.src.includes('qa-images.test') && (!i.complete||!i.naturalWidth)).map(i=>i.src)")
             assert not bad,(key,bad)
             assert not errors,(key,errors)
+            if store:
+                low=page.evaluate("""()=>{const cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+                  const over=(c,b)=>{cv.fillStyle=`rgb(${b})`;cv.fillRect(0,0,1,1);cv.fillStyle=c;cv.fillRect(0,0,1,1);return [...cv.getImageData(0,0,1,1).data].slice(0,3)};
+                  const bg=e=>{const chain=[];for(let n=e;n;n=n.parentElement)chain.unshift(getComputedStyle(n).backgroundColor);return chain.reduce((b,c)=>over(c,b),[255,255,255])};
+                  const lum=c=>c.map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+                  return [...document.querySelectorAll('.nb-consent button,.nb-consent p,#productGrid .sf-button,.sf-checkout input,.sf-checkout textarea,.sf-checkout label,.sf-tools input')].filter(e=>e.getClientRects().length).map(e=>{const b=bg(e),x=lum(over(getComputedStyle(e).color,b)),y=lum(b);return [e.id||e.textContent.slice(0,20),+((Math.max(x,y)+.05)/(Math.min(x,y)+.05)).toFixed(2)]}).filter(x=>x[1]<4.5)}""")
+                assert not low,('unreadable text',key,low)
             if not store:
+                empty=page.evaluate("[...document.querySelectorAll('h1,h2,h3')].filter(h=>!h.textContent.trim()).map(h=>h.closest('section')?.id)")
+                if empty: print('NOTE empty headings in fixture',key,empty)
                 dead=page.evaluate("[...document.querySelectorAll('a[href^=\"#\"]')].map(a=>a.getAttribute('href')).filter(x=>x.length>1&&!document.getElementById(x.slice(1)))")
                 assert not dead,(key,dead)
             path=OUT/f'{key}-{w}.png';page.screenshot(path=str(path),full_page=True)

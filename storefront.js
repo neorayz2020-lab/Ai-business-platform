@@ -373,7 +373,10 @@
         document.body.dataset.recipe=String(recipe.hero); document.body.dataset.recipeNav=String(recipe.nav);document.body.dataset.recipeCards=String(recipe.cards);
         document.body.style.setProperty('--sf-recipe-display','"'+f.display+'",system-ui,sans-serif');document.body.style.setProperty('--sf-recipe-body','"'+f.body+'",system-ui,sans-serif');
         const link=document.createElement('link');link.rel='stylesheet';link.href=f.link;document.head.append(link);
-        for(const [key,value] of Object.entries({'--sf-bg':c.paper,'--sf-panel':c.surface,'--sf-text':c.ink,'--sf-gold':c.accent}))document.body.style.setProperty(key,value);
+        for(const [key,value] of Object.entries({'--sf-bg':c.paper,'--sf-panel':c.surface,'--sf-text':c.ink,'--sf-gold':c.accent,'--sf-muted':'color-mix(in srgb, '+c.ink+' 72%, '+c.paper+')','--sf-line':'color-mix(in srgb, '+c.ink+' 16%, transparent)'}))document.body.style.setProperty(key,value);
+        // Form fields and native controls follow the palette unless the owner chose a mode below.
+        document.body.dataset.mode=c.ink==='#ffffff'?'dark':'light';
+        document.body.style.setProperty('--sf-on-accent',DS.fg(/^#[0-9a-f]{6}$/i.test(th.accent||'')?th.accent:c.accent));
       }
       if (['luxury','minimal','bold','playful','classic','boutique'].includes(th.style)) document.body.dataset.style = th.style;
       if (['serif','sans','rounded'].includes(th.font)) document.body.dataset.font = th.font;

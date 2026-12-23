@@ -314,3 +314,8 @@ body:is([data-recipe="0"],[data-recipe="3"]) .sf-hero.has-img p{color:white}
 
 /* A store without a hero photo must not show an empty frame (display:block above would override [hidden]). */
 .sf-hero-img[hidden]{display:none!important}
+
+/* Text on a palette colour is chosen by contrast, not by store category. */
+body[data-recipe] .sf-button:not(.sf-ghost){color:var(--sf-on-accent,#17140e)}
+/* The consent panel is always white, so category and mode button colours must not reach it. */
+body .nb-consent .sf-button.sf-button{background:#fff;color:#151515}
