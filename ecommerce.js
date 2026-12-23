@@ -470,6 +470,14 @@
       setStatus('storePublishStatus','לפני פרסום, בחרו בקטלוג מוצר אחד לפחות עם מחיר ומלאי וסמנו אותו כפעיל.',true);
       return;
     }
+    if(next==='published'){
+      const pages=store.content?.pages||{};
+      if(!['privacy','terms','accessibility','contact','shipping','warranty'].every(k=>String(pages[k]||'').trim())||!String(store.return_policy||'').trim()){
+        setStatus('storePublishStatus','לפני פרסום יש להשלים בעיצוב ותוכן את מסמכי הפרטיות, תנאים, נגישות, פרטי העסק, משלוח ואחריות ואת מדיניות ההחזרות בהגדרות החנות.',true);
+        const legal=document.getElementById('storeDesign');if(legal){legal.open=true;legal.scrollIntoView?.({block:'start'});}return;
+      }
+      if(!confirm('האם בדקתם שהפרטים והמדיניות אמיתיים ותואמים את העסק ואת הדין החל, ושמותר לפרסם אותם?'))return;
+    }
     button.disabled=true;
     try {
       store = await auth().updateEcommerceStore({status:next});

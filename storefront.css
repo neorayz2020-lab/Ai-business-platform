@@ -307,3 +307,7 @@ body:is([data-recipe="0"],[data-recipe="3"]) .sf-hero.has-img p{color:white}
  body[data-recipe="7"] .sf-hero-copy{margin:0}
  body[data-recipe="5"] .sf-hero-img{clip-path:none;aspect-ratio:16/10}
 }
+.sf-skip{position:absolute;inset-inline-start:12px;top:-100px;background:#fff;color:#111;padding:14px;z-index:1000}.sf-skip:focus{top:12px}
+.sf-button:focus-visible,.sf-skip:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2378db;outline-offset:3px}
+.nb-consent{padding:16px;background:#fff;color:#151515;border:1px solid #555;border-radius:12px;line-height:1.7;margin:12px 0}
+.nb-consent[hidden]{display:none}.nb-consent .sf-button{background:#fff;color:#151515;border:2px solid #444;margin:6px;white-space:normal;min-height:44px}

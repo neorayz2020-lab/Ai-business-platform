@@ -317,7 +317,7 @@
           if (/^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9_.\/-]{1,80}$/.test(String(c.instagram || ''))) o.instagram = String(c.instagram);
           const why = (Array.isArray(c.why_us) ? c.why_us : []).map(x => String(x || '').trim().slice(0, 120)).filter(Boolean).slice(0, 8); if (why.length) o.why_us = why;
           const pages = {}; const src = c.pages && typeof c.pages === 'object' ? c.pages : {};
-          ['about','shipping','warranty','care','faq','privacy','terms','contact'].forEach(k => { const v = String(src[k] || '').trim().slice(0, 8000); if (v) pages[k] = v; });
+          ['about','shipping','warranty','care','faq','privacy','terms','accessibility','contact'].forEach(k => { const v = String(src[k] || '').trim().slice(0, 8000); if (v) pages[k] = v; });
           if (Object.keys(pages).length) o.pages = pages;
           return o;
         })(),

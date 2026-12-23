@@ -121,14 +121,11 @@
       + '<label>' + t('טלפון או מייל', 'Phone or email') + '<input name="contact" required minlength="5" maxlength="180" autocomplete="tel" inputmode="text" dir="auto"></label></div>'
       + '<label>' + t('במה נוכל לעזור? (לא חובה)', 'How can we help? (optional)') + '<textarea name="message" maxlength="900" rows="3"></textarea></label>'
       + '<div class="hp" aria-hidden="true"><label>Website<input name="company_website" tabindex="-1" autocomplete="off"></label></div>'
-      + '<button class="btn" type="submit">' + t('שליחה', 'Send') + '</button><small>' + t('הפרטים נשלחים רק לבעל העסק כדי לחזור אליכם.', 'Your details go only to the business owner, to get back to you.') + '</small></form></div></div></div>';
+      + '<button class="btn" type="submit">' + t('שליחה', 'Send') + '</button><small>' + t('מסירת הפרטים היא מרצונכם כדי שהעסק יחזור אליכם. ניתן להשתמש גם בפרטי הקשר של העסק.', 'Providing details is voluntary so the business can respond. You can also use its contact channels.') + '</small></form></div></div></div>';
     const contact = '<section class="contact" id="contact"><div class="wrap contact-grid"><div><p class="kicker">' + t('נשמח לשמוע מכם', "We'd love to hear from you") + '</p><h2>' + esc(d.contactHeading) + '</h2><p class="lede">' + esc(d.contactText) + '</p></div>'
       + '<div class="contact-side">' + (d.detailsHtml || '') + infoHtml + socialRow + '<a class="btn btn-light" href="' + href + '"' + ext + '>' + button + '</a></div></div>' + leadForm + '</section>';
 
-    // Accessibility statement (Israeli standard 5568 / WCAG 2.0 AA) — have the wording reviewed before launch.
-    const a11y = '<details class="a11y"><summary>' + t('הצהרת נגישות', 'Accessibility statement') + '</summary><p>' + (he
-      ? 'אנו פועלים להנגיש את האתר לכלל הציבור, כולל אנשים עם מוגבלות, בהתאם לתקן הישראלי 5568 (WCAG 2.0 ברמה AA). באתר: ניווט מלא במקלדת, קישור דילוג לתוכן, כותרות מסודרות, טקסט חלופי לתמונות, טופס עם תוויות ועצירת אנימציות למי שהגדיר הפחתת תנועה. נתקלתם בבעיית נגישות? נשמח לשמוע ולתקן — פנו אלינו דרך פרטי הקשר באתר.'
-      : 'We aim to make this website accessible to everyone, including people with disabilities, following WCAG 2.0 level AA: full keyboard navigation, a skip link, structured headings, image descriptions, a labelled contact form and reduced motion when requested. Found a problem? Please contact us using the details on this page.') + '</p></details>';
+    const a11y = '<details class="a11y"><summary>' + t('מידע על נגישות', 'Accessibility information') + '</summary><p>' + t('ניתן לנווט בעזרת מקלדת ולדלג לתוכן. טרם נערכה בדיקת נגישות מלאה. לפניות בנושא נגישות השתמשו בפרטי הקשר באתר.', 'Keyboard navigation and a skip link are provided. A full accessibility audit has not been performed. For accessibility requests use the contact details on this site.') + '</p></details>';
     // Stock photos under CC BY need a visible credit (name + licence + link to the source).
     const creditsHtml = (Array.isArray(d.credits) ? d.credits : []).filter(c => c && c.license).slice(0, 3).map(c =>
       '<small class="photo-credit">' + t('צילום: ', 'Photo: ') + esc(c.creator || t('לא ידוע', 'unknown')) + ' · '
@@ -295,7 +292,7 @@ body.design--luxury .hero{min-height:100svh}.design--luxury .links{letter-spacin
 @media(max-width:700px){.hero--split.has-split-photo{grid-template-columns:1fr;min-height:0;gap:22px;padding-top:105px}.hero-split-photo img{aspect-ratio:16/11}.shop-hero{padding-bottom:36px}.hero--centered h1{font-size:clamp(36px,9vw,56px)}}
 `;
     const desc = esc(String(d.subheadline || '').slice(0, 170));
-    return '<!doctype html>\n<html lang="' + (he ? 'he' : 'en') + '" dir="' + (he ? 'rtl' : 'ltr') + '">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+    return '<!doctype html>\n<html lang="' + (he ? 'he' : 'en') + '" dir="' + (he ? 'rtl' : 'ltr') + '">\n<head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
       + '<title>' + esc(d.name) + ' | ' + esc(d.headline).slice(0, 70) + '</title><meta name="description" content="' + desc + '"><meta name="theme-color" content="' + esc(v.dark) + '">'
       + '<meta property="og:title" content="' + esc(d.name) + '"><meta property="og:description" content="' + desc + '">' + (img.hero ? '<meta property="og:image" content="' + esc(img.hero) + '">' : '')
       + '<meta name="generator" content="NovaBuild AI · Luxe">'

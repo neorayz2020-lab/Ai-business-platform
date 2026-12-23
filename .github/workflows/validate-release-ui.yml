@@ -32,3 +32,29 @@ jobs:
         with:
           name: novablink-visual-fixture-screenshots
           path: qa-screenshots/
+  site-measurement-postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test website measurement data isolation and aggregation in ephemeral database
+        env:
+          PGPASSWORD: fixture-only
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f tests/sql/supabase-stubs.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f supabase/migrations/20261202_published_sites.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f supabase/migrations/20261223132400_site_measurement.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f tests/sql/site-measurement.sql
