@@ -540,3 +540,7 @@ input.visually-hidden,.visually-hidden{width:1px!important;position:absolute!imp
 html body #businessProfileForm.panel,html body #publishPanel.panel{padding:var(--nb-s5)!important}
 #publishPanel .pub-legal label{display:block}
 #publishPanel .pub-legal textarea{width:100%;margin-top:6px}
+
+.store-stats-panel .ss-carts{list-style:none;margin:10px 0 0;padding:0}
+.store-stats-panel .ss-carts li{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
+.store-stats-panel .ss-carts small{opacity:.75;overflow-wrap:anywhere}

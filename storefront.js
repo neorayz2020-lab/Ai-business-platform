@@ -246,7 +246,7 @@
   }
   function goCatalog() { document.getElementById('sfCatalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   function renderCart() {
-    rememberCart();
+    rememberCart(); trackCart();
     const host = $('cartItems');
     const lines = [...cart.entries()].map(([key, l]) => ({ key, ...l, product: products.find(p => p.id === l.id) })).filter(l => l.product);
     if (!lines.length) host.innerHTML = '<p class="sf-muted">הסל ריק כרגע.</p>';
@@ -302,6 +302,21 @@
         headers: { apikey: config.supabaseAnonKey, Authorization: 'Bearer ' + config.supabaseAnonKey, 'Content-Type': 'application/json' }, body }).catch(() => {});
     } catch (_) {}
   }
+  // Cart contents for the owner's stats, only after consent. Names and prices are filled in by the server.
+  let cartTimer = null, lastCart = '';
+  function sendCart(keepalive) {
+    clearTimeout(cartTimer); cartTimer = null;
+    if (!measurementConsent?.allowed() || !visit.id || !visit.hash || visit.ordered) return;
+    const items = [...cart.values()].slice(0, 30).map(l => ({ id: l.id, variant: l.variant, qty: l.qty })), key = JSON.stringify(items);
+    if (key === lastCart || (!items.length && !lastCart)) return;
+    lastCart = key;
+    try {
+      fetch(config.supabaseUrl + '/rest/v1/rpc/set_store_visit_cart', { method: 'POST', keepalive: Boolean(keepalive),
+        headers: { apikey: config.supabaseAnonKey, Authorization: 'Bearer ' + config.supabaseAnonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_id: visit.id, p_visitor: visit.hash, p_items: items }) }).catch(() => {});
+    } catch (_) {}
+  }
+  function trackCart() { if (!visit.id || cartTimer) return; cartTimer = setTimeout(() => sendCart(false), 1200); }
   async function recordVisit() {
     if(!measurementConsent?.allowed() || visit.id || visit.starting) return;
     visit.starting=true;
@@ -323,12 +338,13 @@
       const { data } = await client.rpc('start_store_visit', { p_slug: slug, p_visitor: visit.hash, p_referrer: referrer, p_device: device });
       if (!data || !measurementConsent?.allowed()) return;
       visit.id = Number(data); visit.since = document.visibilityState === 'visible' ? Date.now() : 0;
+      sendCart(false);
       visit.timer = setInterval(() => { if (document.visibilityState === 'visible') sendVisit('ping'); }, 30000);
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') { if (visit.since) { visit.shownMs += Date.now() - visit.since; visit.since = 0; } sendVisit('ping', true); }
         else if (!visit.ended) visit.since = Date.now();
       });
-      window.addEventListener('pagehide', () => { if (visit.ended) return; visit.ended = true; clearInterval(visit.timer); sendVisit('exit', true); });
+      window.addEventListener('pagehide', () => { if (visit.ended) return; sendCart(true); visit.ended = true; clearInterval(visit.timer); sendVisit('exit', true); });
     } catch (_) { /* tracking must never affect the store */ } finally {visit.starting=false;}
   }
 
@@ -397,7 +413,7 @@
       if (!ownerPreview && window.NovaMeasurementConsent) {
         measurementConsent=window.NovaMeasurementConsent.mount($('sfConsent'),slug,allowed=>{
           if(allowed){if(visit.ended)location.reload();else recordVisit();}
-          else{clearInterval(visit.timer);visit.ended=true;visit.id=null;visit.hash='';try{localStorage.removeItem('nb_sf_vid:'+slug);}catch(_){}}
+          else{clearInterval(visit.timer);visit.ended=true;visit.id=null;visit.hash='';clearTimeout(cartTimer);cartTimer=null;try{localStorage.removeItem('nb_sf_vid:'+slug);}catch(_){}}
         },$('sfFooter'));
         if(measurementConsent.allowed())recordVisit();
       }
@@ -496,7 +512,7 @@
         p_items: entries, p_shipping: 0, p_customer_note: '', p_coupon_code: $('couponCode').value.trim().toUpperCase()
       });
       if (error) throw error;
-      sendVisit('order');
+      sendCart(false); visit.ordered = true; sendVisit('order');
       cart.clear(); $('checkoutForm').reset();
       say('checkoutMessage', 'ההזמנה נקלטה! מספר הזמנה: ' + data.order_number + '. ' + (Number(data.discount) > 0 ? 'הנחה: ' + money(data.discount) + '. ' : '') + 'סך הכול כולל משלוח: ' + money(data.total) + '. ההזמנה ממתינה לאישור העסק; לא בוצע חיוב.', false, true);
       loadProducts().catch(() => renderCart());

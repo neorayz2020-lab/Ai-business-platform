@@ -55,11 +55,27 @@
       '<div class="ss-chart" aria-label="' + t('כניסות לפי יום', 'Visits per day') + '">' + bars + '</div>' +
       '<div class="ss-split"><div><h4>' + t('מאיפה הגיעו', 'Where they came from') + '</h4>' + (refs ? '<ul>' + refs + '</ul>' : '<p class="muted">' + t('עדיין אין נתונים', 'No data yet') + '</p>') + '</div>' +
       '<div><h4>' + t('מכשירים', 'Devices') + '</h4><ul><li><span>📱 ' + t('נייד', 'Mobile') + '</span><strong>' + pct('mobile') + '</strong></li><li><span>💻 ' + t('מחשב', 'Desktop') + '</span><strong>' + pct('desktop') + '</strong></li><li><span>📟 ' + t('טאבלט', 'Tablet') + '</span><strong>' + pct('tablet') + '</strong></li></ul></div></div>' +
-      recentList(s.recent) +
+      cartList(s.cart) + recentList(s.recent) +
       '</article>';
   }
   const dur = sec => { const n = Math.max(0, Number(sec) || 0); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
   const clock = v => { try { return new Date(v).toLocaleString(he() ? 'he-IL' : 'en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (_) { return '—'; } };
+  // Carts come from public.get_my_store_carts(): the latest cart of each shopper who agreed to measurement.
+  function cartList(c) {
+    const title = '<h4 class="ss-recent-title">' + t('סלים של לקוחות', 'Customer carts') + '</h4>';
+    if (!c) return title + '<p class="muted">' + t('נתוני הסלים לא זמינים כרגע.', 'Cart data is not available right now.') + '</p>';
+    if (!Number(c.carts)) return title + '<p class="muted">' + t('עדיין לא נמדדו סלים. נספרים רק לקוחות שאישרו מדידה.', 'No carts measured yet. Only customers who agreed to measurement are counted.') + '</p>';
+    const cash = v => ({ ILS: '₪', USD: '$', EUR: '€', GBP: '£' }[c.currency] || '') + Number(v || 0).toLocaleString(he() ? 'he-IL' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const label = { ordered: t('הזמין', 'Ordered'), active: t('עדיין פעיל', 'Still active'), abandoned: t('ננטש', 'Abandoned') };
+    const top = (c.top_abandoned || []).map(x => '<li><span>' + esc(x.name) + '</span><strong>' + num(x.qty) + '</strong></li>').join('');
+    return title + '<div class="ss-kpis ss-kpis-2">' +
+      '<div><span>' + t('סלים', 'Carts') + '</span><strong>' + num(c.carts) + '</strong></div>' +
+      '<div><span>' + t('ננטשו', 'Abandoned') + '</span><strong>' + num(c.abandoned) + '</strong></div>' +
+      '<div><span>' + t('שווי סלים שננטשו', 'Abandoned value') + '</span><strong>' + esc(cash(c.abandoned_value)) + '</strong></div></div>' +
+      (top ? '<div class="ss-split"><div><h4>' + t('מוצרים שנשארו בסל', 'Products left in carts') + '</h4><ul>' + top + '</ul></div></div>' : '') +
+      '<ul class="ss-carts">' + (c.recent || []).map(r => '<li><div><strong>' + esc(cash(r.total)) + '</strong> <span class="tag' + (r.state === 'ordered' ? ' green-tag' : '') + '">' + esc(label[r.state] || '') + '</span> <small>' + esc(clock(r.at)) + '</small></div>' +
+        '<small>' + (r.items || []).map(i => esc(i.name) + (i.variant ? ' (' + esc(i.variant) + ')' : '') + ' × ' + num(i.qty)).join(' · ') + '</small></li>').join('') + '</ul>';
+  }
   function recentList(rows) {
     rows = Array.isArray(rows) ? rows : [];
     if (!rows.length) return '<h4 class="ss-recent-title">' + t('ביקורים אחרונים', 'Recent visits') + '</h4><p class="muted">' + t('עדיין לא נכנסו לקוחות לחנות.', 'No customers have visited yet.') + '</p>';
@@ -77,8 +93,9 @@
     loading = true; lastLoad = Date.now();
     if (!panel.querySelector('.ss-site')) shell('<p class="muted">' + t('טוען נתונים…', 'Loading…') + '</p>');
     try {
-      const { data, error } = await c.rpc('get_my_store_stats', { p_days: days });
+      const [{ data, error }, carts] = await Promise.all([c.rpc('get_my_store_stats', { p_days: days }), Promise.resolve(c.rpc('get_my_store_carts', { p_days: days })).catch(() => ({}))]);
       if (error) throw error;
+      for (const s of data?.stores || []) s.cart = carts?.data?.[s.slug] || null;
       const stores = Array.isArray(data?.stores) ? data.stores : [];
       if (!stores.length) shell('<p class="muted">' + t('עדיין אין חנות. שמור את פרטי החנות למעלה כדי להתחיל.', 'No store yet. Save your store details above to start.') + '</p>');
       else shell('<div class="ss-list">' + stores.map(card).join('') + '</div><p class="fine-print">' +

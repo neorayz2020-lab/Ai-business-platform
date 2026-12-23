@@ -1,6 +1,6 @@
 /* Versioned, per-store optional analytics. Storage failure is fail closed. */
 (function(root){
- const version=1;
+ const version=2; // 2: the notice also covers cart contents, so earlier choices are asked again
  function create(scope,storage,onChange){
    const key='nb_measurement:'+scope;
    let allowed=false;
@@ -20,7 +20,7 @@
    const consent=create(scope,storage,onChange);
    const doc=parent.ownerDocument;
    const panel=doc.createElement('section');panel.className='nb-consent';panel.setAttribute('aria-label','בחירת מדידה אופציונלית');
-   const text=doc.createElement('p');text.textContent='אפשר לאפשר מדידת כניסות וזמן גלישה כדי לשפר את החנות. אם תאשרו, יישמר מזהה מקומי ויישלחו נתוני ביקור, מקור הגעה וסוג מכשיר לשירות המדידה. אפשר לסרב בלי לפגוע בקנייה.';
+   const text=doc.createElement('p');text.textContent='אפשר לאפשר מדידת כניסות, זמן גלישה ותוכן הסל כדי לשפר את החנות. אם תאשרו, יישמר מזהה מקומי ויישלחו נתוני ביקור, המוצרים שבסל, מקור הגעה וסוג מכשיר לשירות המדידה, בלי שם או טלפון. אפשר לסרב בלי לפגוע בקנייה.';
    const accept=doc.createElement('button'), reject=doc.createElement('button'),change=doc.createElement('button');
    [accept,reject,change].forEach(b=>{b.type='button';b.className='sf-button';});
    accept.textContent='אפשר מדידה';reject.textContent='לא, תודה';change.textContent='העדפות מדידה';change.setAttribute('aria-expanded','false');

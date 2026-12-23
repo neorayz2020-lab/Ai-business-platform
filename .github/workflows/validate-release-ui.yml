@@ -72,3 +72,4 @@ jobs:
             psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d nova_fresh -f "$migration"
           done
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d nova_fresh -f tests/sql/full-schema-check.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d nova_fresh -f tests/sql/store-visit-carts.sql
