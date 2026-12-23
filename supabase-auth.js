@@ -206,8 +206,11 @@
       const record = { user_id: currentUser.id };
       fields.forEach(key => {
         const value = payload && payload[key] !== undefined ? payload[key] : businessProfile?.[key] || '';
-        record[key] = String(value).trim().slice(0, key === 'description' || key === 'services' ? 1800 : key === 'target_audience' ? 500 : key === 'service_area' ? 240 : 500);
+        record[key] = String(value).trim().slice(0, ({ description: 1800, services: 1800, service_area: 240, business_name: 160, industry: 120, public_phone: 40, whatsapp_phone: 40 })[key] || 500);
       });
+      // The database accepts only these values, never an empty one (for example when the owner continues without a business).
+      if (!['friendly','premium','professional','direct','casual'].includes(record.communication_style)) record.communication_style = 'friendly';
+      if (!['auto','he','en'].includes(record.preferred_language)) record.preferred_language = 'auto';
       const safeURL=v=>/^https:\/\/[^\s'"()<>\\]+$/i.test(String(v||''))?String(v).slice(0,2000):'';
       if(payload?.instagram_url!==undefined)record.instagram_url=/^https:\/\/(www\.)?instagram\.com\//.test(String(payload.instagram_url))?String(payload.instagram_url).slice(0,500):'';
       if(payload?.logo_url!==undefined)record.logo_url=safeURL(payload.logo_url);
