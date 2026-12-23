@@ -29,7 +29,7 @@
     button.disabled = true; msg.textContent = 'מוחק את החשבון…';
     try {
       await auth().deleteAccount();
-      msg.textContent = 'החשבון נמחק. תודה שהשתמשת ב-NovaBuild.';
+      msg.textContent = 'החשבון נמחק. תודה שהשתמשת ב-NovaBlink.';
       setTimeout(() => location.reload(), 1800);
     } catch (e) {
       msg.textContent = e?.message || 'המחיקה נכשלה. נסה שוב.';

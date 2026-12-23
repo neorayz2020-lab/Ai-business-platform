@@ -10,6 +10,9 @@ function novaBuildSitePhotos() {
   if (!heroField || !galleryField || document.querySelector('.photo-panel')) return;
   const BUCKET = 'media', MAX_GALLERY = 8;
   const auth = () => window.NovaBuildAuth;
+  let contextEpoch=0;
+  const scope=()=>({id:auth()?.getCurrentUser?.()?.id,epoch:contextEpoch});
+  const sameScope=before=>before.id===auth()?.getCurrentUser?.()?.id&&before.epoch===contextEpoch;
   const el = (tag, props, ...kids) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); }
@@ -59,39 +62,47 @@ function novaBuildSitePhotos() {
     { field: heroField, key: 'hero', label: 'תמונה ראשית', hint: 'החזית, החלל או העבודה הכי יפה שלכם (לרוחב)' },
     { field: document.getElementById('siteImageAbout'), key: 'about', label: 'תמונת "אודות"', hint: 'אתם בעבודה, הצוות או פרט מקרוב (לאורך)' },
     { field: document.getElementById('siteImageAmbience'), key: 'ambience', label: 'תמונת רקע', hint: 'אווירה רגועה לסוף האתר' },
+    ...[1,2,3].map(i => ({field:document.getElementById('siteImageService'+i),key:'service'+i,label:'תמונה לשירות '+i,hint:'העלו תמונה שממחישה רק את השירות הזה.',title:document.getElementById('service'+i+'Title'),assigned:document.getElementById('siteImageService'+i+'For')}))
   ].filter(s => s.field);
 
   function slotCard(s) {
-    const thumb = el('div', { class: 'photo-thumb' });
+    const thumb = el('div', { class: 'photo-thumb' });let slotRun=0,pending=false;
     const input = picker(false, async ([file]) => {
-      btn.disabled = true; say('מעלה את ה' + s.label + '…');
-      try { s.field.value = await upload(file, s.key); fire(s.field); say(s.label + ' נוספה לאתר ✓'); }
-      catch (e) { say(e.message); } finally { btn.disabled = false; render(); }
+      const title=s.title?.value.trim()||'',before=scope(),run=++slotRun;
+      if(s.title&&!title){say('יש להגדיר תחילה את שם השירות.');return;}
+      pending=true;btn.disabled = true; say('מעלה את ה' + s.label + '…');
+      try { const url=await upload(file,s.key);if(!sameScope(before)||run!==slotRun)return;if(s.assigned)s.assigned.value=title;s.field.value=url;fire(s.field);say(s.label+' נוספה לאתר ✓'); }
+      catch (e) { if(run===slotRun&&sameScope(before))say(e.message); } finally { if(run===slotRun){pending=false;render();} }
     });
     const btn = el('button', { class: 'secondary', type: 'button', onclick: () => input.click() });
-    const clear = el('button', { class: 'text-action', type: 'button', text: 'הסר', onclick: () => { s.field.value = ''; fire(s.field); render(); } });
+    const clear = el('button', { class: 'text-action', type: 'button', text: 'הסר', onclick: () => { slotRun++;pending=false;s.field.value = ''; if(s.assigned)s.assigned.value='';fire(s.field); render(); } });
+    const heading=el('strong',{text:s.label}), hint=el('small',{class:'muted',text:s.hint});
     function render() {
-      const url = isHttps(s.field.value) ? s.field.value : '';
-      thumb.replaceChildren(url ? el('img', { src: url, alt: s.label }) : el('span', { text: '📷' }));
-      btn.textContent = url ? 'החלפה' : 'העלאה מהטלפון';
-      clear.hidden = !url;
+      const title=s.title?.value.trim()||'';
+      const match=!s.assigned||window.NovaBuildImagePolicy?.serviceMatch(s.assigned.value,title);
+      const url=isHttps(s.field.value)&&match?s.field.value:'';
+      thumb.replaceChildren(url ? el('img', { src: url, alt: title||s.label }) : el('span', { text: '📷' }));
+      heading.textContent=title?s.label+' — '+title:s.label;
+      hint.textContent=s.title&&!title?'יש להגדיר שם לשירות בהגדרות האתר.':s.assigned&&!match&&s.field.value?'שם השירות השתנה. התמונה הקודמת לא תוצג עד להעלאה מתאימה.':s.hint;
+      btn.textContent = url ? 'החלפה' : 'העלאה מהטלפון';btn.disabled=pending||Boolean(s.title&&!title);
+      clear.hidden = !s.field.value;
     }
-    s.field.addEventListener('input', render); s.render = render; render();
-    return el('div', { class: 'photo-slot' }, thumb, el('div', {}, el('strong', { text: s.label }), el('small', { class: 'muted', text: s.hint }), el('div', { class: 'photo-actions' }, btn, clear)));
+    s.field.addEventListener('input', render); s.title?.addEventListener('input',render);s.render = render; render();
+    return el('div', { class: 'photo-slot' }, thumb, el('div', {}, heading,hint,el('div', { class: 'photo-actions' }, btn, clear)));
   }
 
   const grid = el('div', { class: 'photo-gallery' });
   const galleryInput = picker(true, async files => {
-    const room = MAX_GALLERY - gallery().length;
+    const room = MAX_GALLERY - gallery().length, before=scope();
     if (room <= 0) { say('אפשר עד ' + MAX_GALLERY + ' תמונות בגלריה.'); return; }
     const list = files.slice(0, room); let done = 0;
     addBtn.disabled = true;
     for (const f of list) {
       say('מעלה תמונה ' + (done + 1) + ' מתוך ' + list.length + '…');
-      try { const url = await upload(f, 'gallery'); galleryField.value = JSON.stringify([...gallery(), url]); done++; renderGallery(); }
+      try { const url = await upload(f, 'gallery'); if(!sameScope(before))break;galleryField.value = JSON.stringify([...gallery(), url]); done++; renderGallery(); }
       catch (e) { say(e.message); }
     }
-    addBtn.disabled = false; fire(galleryField);
+    addBtn.disabled = false; if(!sameScope(before))return;fire(galleryField);
     if (done) say(done + ' תמונות נוספו לגלריה ✓' + (files.length > room ? ' (נכנסו רק ' + room + ', המקסימום ' + MAX_GALLERY + ')' : ''));
   });
   const addBtn = el('button', { class: 'secondary', type: 'button', text: 'הוספת תמונות לגלריה', onclick: () => galleryInput.click() });
@@ -121,7 +132,9 @@ function novaBuildSitePhotos() {
   before.parentNode.insertBefore(panel, before);
   renderGallery();
   // When a saved project is opened, the fields are filled by app.js — refresh the thumbnails.
-  window.addEventListener('novabuild:project-loaded', () => { slots.forEach(s => s.render()); renderGallery(); });
+  const refresh=()=>{slots.forEach(s=>s.render());renderGallery();};
+  window.addEventListener('novabuild:project-loaded',()=>{contextEpoch++;refresh();});window.addEventListener('novabuild:site-generated',refresh);
+  window.addEventListener('novabuild:auth-state',()=>{contextEpoch++;refresh();});
 }
 // friendly-mode.js builds the 3-step builder on DOMContentLoaded, so wait for it.
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(novaBuildSitePhotos, 0)); else setTimeout(novaBuildSitePhotos, 0);

@@ -75,7 +75,11 @@ reset();
 const fid = uuid();
 const st = await m.signState(fid);
 assert.equal(await m.readState(st), fid); ok('valid state is accepted');
-assert.equal(await m.readState(st.slice(0, -2) + (st.endsWith('A') ? 'B' : 'A') + st.slice(-1)), null); ok('tampered signature is rejected');
+// Mutate the character actually replaced. Checking the final character could replace
+// an already-'A' penultimate character with 'A', leaving the signature unchanged.
+const tamperedState = st.slice(0, -2) + (st.at(-2) === 'A' ? 'B' : 'A') + st.slice(-1);
+assert.notEqual(tamperedState, st);
+assert.equal(await m.readState(tamperedState), null); ok('tampered signature is rejected');
 assert.equal(await m.readState(await m.signState(fid, Date.now() - 11 * 60 * 1000)), null); ok('expired state is rejected');
 assert.equal(await m.readState('garbage'), null); ok('garbage state is rejected');
 

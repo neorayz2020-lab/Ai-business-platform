@@ -4,7 +4,7 @@
       budget split, audience, ad copy, keywords, image idea and click-by-click setup steps.
    3. Each campaign is saved to the owner's account (table campaigns, RLS: owner only) as a draft.
    4. The owner opens that network's own ads manager (deep link), creates the campaign there and pays from the
-      business's own ad account. NovaBuild never holds or spends money.
+      business's own ad account. NovaBlink never holds or spends money.
    5. Results (spend, clicks, leads) are entered per campaign into ad_metrics and shown as totals.
    All text is set with textContent (no HTML from the AI is ever rendered). */
 (() => {
@@ -33,7 +33,8 @@
   const GOALS = [['leads', 'פניות ולידים', 'Leads and inquiries'], ['messages', 'הודעות בוואטסאפ', 'WhatsApp messages'], ['sales', 'מכירות', 'Sales'], ['awareness', 'חשיפה למותג', 'Brand awareness'], ['traffic', 'כניסות לאתר', 'Website visits']];
   const STATUS = { draft: ['טיוטה', 'Draft'], approved: ['מאושר', 'Approved'], launched: ['באוויר', 'Live'], paused: ['מושהה', 'Paused'], done: ['הסתיים', 'Ended'] };
 
-  const state = { busy: false, error: '', result: null, saved: [], metrics: [], picked: new Set(['Facebook', 'Instagram', 'Google Search', 'TikTok']), images: {}, openResults: null };
+  const state = { busy: false, error: '', result: null, saved: [], metrics: [], picked: new Set(['Facebook', 'Instagram', 'Google Search', 'TikTok']), images: {}, openResults: null, businessName: '', logoUrl: '' };
+  let buildEpoch=0,activeOwner=null;
   const money = n => '₪' + Math.round(Number(n) || 0).toLocaleString('he-IL');
 
   function el(tag, props, ...kids) {
@@ -92,24 +93,28 @@
 
   async function build(event) {
     event.preventDefault();
+    const owner=user()?.id,run=++buildEpoch;const stillCurrent=()=>owner===user()?.id&&run===buildEpoch;
     const f = event.target.elements;
     const form = { business: f.business.value.trim(), offer: f.offer.value.trim(), audience: f.audience.value.trim(), area: f.area.value.trim(), goal: f.goal.value, budget: Number(f.budget.value) || 0 };
     if (!user()) { state.error = t('צריך להתחבר לחשבון כדי לבנות קמפיינים.', 'Sign in to build campaigns.'); render(); return; }
     if (!form.business && !form.offer) { state.error = t('כתוב מה העסק ומה רוצים לקדם.', 'Describe the business and what to promote.'); render(); return; }
     if (!state.picked.size) { state.error = t('בחר לפחות רשת אחת.', 'Pick at least one network.'); render(); return; }
-    state.busy = true; state.error = ''; state.result = null; state.images = {}; render();
+    state.busy = true; state.error = ''; state.result = null; state.images = {};state.logoUrl=''; render();
     try {
-      let profile = null; try { profile = await auth()?.getBusinessProfile?.(); } catch (_) {}
+      let profile = null; try { profile = await auth()?.getGenerationProfile?.(); } catch (_) {}
+      if(!stillCurrent())return;
       const { data, error } = await client().functions.invoke('business-agent', { body: Object.assign({ mode: 'campaign', networks: [...state.picked], businessProfile: profile ? JSON.stringify(profile) : '' }, form) });
+      if(!stillCurrent())return;
       if (error) { let msg = error.message; try { const b = await error.context.json(); msg = b.error || msg; } catch (_) {} throw new Error(msg); }
       if (!data?.campaigns?.length) throw new Error(data?.error || t('לא התקבלו קמפיינים. נסה שוב.', 'No campaigns came back. Try again.'));
-      state.result = data;
+      state.result = data; state.businessName = form.business || profile?.business_name || '';
+      state.logoUrl = profile?.business_name && profile.business_name.trim()===state.businessName.trim() ? profile.logo_url||'' : '';
       await saveDrafts(data, form);
-      await loadSaved();
+      if(!stillCurrent())return;await loadSaved();
     } catch (error) {
-      state.error = t('לא הצלחנו לבנות קמפיינים כרגע: ', 'Could not build campaigns right now: ') + (error.message || '');
+      if(!stillCurrent())return;state.error = t('לא הצלחנו לבנות קמפיינים כרגע: ', 'Could not build campaigns right now: ') + (error.message || '');
     }
-    state.busy = false; render();
+    if(!stillCurrent())return;state.busy = false; render();
     root.querySelector('.pr-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -160,6 +165,8 @@
         cp.ages ? el('span', { text: '🎂 ' + cp.ages }) : null,
         cp.format ? el('span', { text: '🎬 ' + cp.format }) : null),
       (cp.interests?.length ? el('div', { class: 'pr-tags' }, cp.interests.map(x => el('span', { text: x }))) : null),
+      window.NovaBuildCampaignPosts?.mount(cp, lang()==='en'?cp.network:n.he, {lang:lang(),businessName:state.businessName || auth()?.getGenerationProfileCached?.()?.business_name || '',logoUrl:state.logoUrl}),
+      el('details', { class: 'pr-steps' }, el('summary', { text: t('טקסט ותמונה מקוריים (אפשרויות נוספות)', 'Original copy and image (more options)') }),
       copyRow(t('כותרת', 'Headline'), cp.headline),
       copyRow(t('טקסט המודעה', 'Ad text'), cp.primaryText),
       copyRow(t('תיאור', 'Description'), cp.description),
@@ -168,15 +175,15 @@
       el('div', { class: 'pr-image' },
         img ? el('img', { src: img, alt: t('תמונה למודעה', 'Ad image') }) : null,
         img ? el('a', { class: 'secondary', href: img, download: 'ad-' + cp.network.replace(/\W+/g, '-').toLowerCase() + '.jpg', text: t('הורדת התמונה', 'Download image') })
-            : el('button', { class: 'secondary', type: 'button', text: t('🎨 צור תמונה למודעה', '🎨 Create the ad image'), onclick: e => makeImage(cp, e.currentTarget) })),
+            : el('button', { class: 'secondary', type: 'button', text: t('🎨 צור תמונה למודעה', '🎨 Create the ad image'), onclick: e => makeImage(cp, e.currentTarget) }))),
       cp.setupSteps?.length ? el('details', { class: 'pr-steps' }, el('summary', { text: t('איך מקימים את זה ב-', 'How to set it up in ') + cp.network + t(' (צעד אחר צעד)', ' (step by step)') }),
         el('ol', {}, cp.setupSteps.map(s => el('li', { text: s })))) : null,
       cp.kpi ? el('p', { class: 'pr-kpi', text: '🎯 ' + cp.kpi }) : null,
       el('div', { class: 'pr-actions' },
         el('a', { class: 'primary', href: n.url, target: '_blank', rel: 'noopener', text: t('פתח את מנהל המודעות ↗', 'Open the ads manager ↗') }),
         status === 'draft' ? el('button', { class: 'secondary', type: 'button', text: t('✓ אשר קמפיין', '✓ Approve'), onclick: () => setStatus(cp.id, 'approved') }) : null,
-        status !== 'launched' ? el('button', { class: 'secondary', type: 'button', text: t('🚀 סמן שהקמפיין באוויר', '🚀 Mark as live'), onclick: () => setStatus(cp.id, 'launched') }) : el('span', { class: 'pr-live', text: t('● באוויר', '● Live') })),
-      el('p', { class: 'fine-print', text: t('התשלום מתבצע ישירות לרשת, מכרטיס האשראי שמוגדר בחשבון הפרסום של העסק. NovaBuild לא גובה ולא מוציא כסף בשמך.', 'Payment goes directly to the network from the card in the business\'s own ad account. NovaBuild never charges or spends money for you.') }));
+        status !== 'launched' ? el('button', { class: 'secondary', type: 'button', text: t('סמן ידנית: פרסמתי מחוץ לנובה', 'Mark manually: published externally'), onclick: () => setStatus(cp.id, 'launched') }) : el('span', { class: 'pr-live', text: t('● דווח ידנית כפעיל', '● Manually reported live') })),
+      el('p', { class: 'fine-print', text: t('התשלום מתבצע ישירות לרשת, מכרטיס האשראי שמוגדר בחשבון הפרסום של העסק. NovaBlink לא גובה ולא מוציא כסף בשמך.', 'Payment goes directly to the network from the card in the business\'s own ad account. NovaBlink never charges or spends money for you.') }));
   }
 
   function savedList() {
@@ -210,10 +217,19 @@
       })));
   }
 
+  let lastProfileDefaults={};
+  document.getElementById('quickNoBusiness')?.addEventListener('change',()=>{
+    if(auth()?.isIndependentBuild?.()){
+      state.logoUrl='';state.result=null;state.images={};buildEpoch++;state.busy=false;
+      for(const field of root.querySelectorAll('form.pr-form [name]'))if(lastProfileDefaults[field.name]===field.value)field.value='';
+    }
+    render();
+  });
   function render() {
     const keep = {};
     root.querySelectorAll('form.pr-form [name]').forEach(i => { keep[i.name] = i.value; });
-    const profile = auth()?.getBusinessProfileCached?.() || null;
+    const profile = auth()?.getGenerationProfileCached?.() || null;
+    lastProfileDefaults={business:profile?.business_name,offer:profile?.services||profile?.description,audience:profile?.target_audience,area:profile?.service_area};
     const v = (name, fallback) => keep[name] ?? fallback ?? '';
     const form = el('form', { class: 'panel pr-form', onsubmit: build },
       el('h3', { text: t('1. מה מקדמים, ובכמה?', '1. What are we promoting, and with what budget?') }),
@@ -240,7 +256,7 @@
           r.tips?.length ? el('ul', { class: 'pr-tips' }, r.tips.map(x => el('li', { text: x }))) : null),
         el('div', { class: 'pr-split' }, donut(r.campaigns),
           el('ul', {}, r.campaigns.map(cp => el('li', {}, el('i', { style: 'background:' + ((NET[cp.network] || {}).color || '#d4af6a') }), (lang() === 'en' ? cp.network : (NET[cp.network] || {}).he || cp.network) + ' · ' + money(cp.budgetMonthly)))))),
-      el('h3', { class: 'pr-sub', text: t('4. הקמפיינים — מוכנים להעתקה לכל רשת', '4. The campaigns — ready to copy into each network') }),
+      el('h3', { class: 'pr-sub', text: t('4. פוסטים לעריכה, להורדה ולשיתוף', '4. Posts to edit, download and share') }),
       r.campaigns.map(campaignCard)) : null;
 
     const conn = document.getElementById('promoteConnectionsBody'); // grab it before the old content is replaced
@@ -251,12 +267,16 @@
       form, results, savedList(),
       el('div', { class: 'panel pr-how' },
         el('h3', { text: t('איך המימון עובד?', 'How does funding work?') }),
-        el('p', { text: t('כל רשת גובה את התשלום ישירות מחשבון הפרסום של העסק (כרטיס אשראי שמגדירים פעם אחת במנהל המודעות). NovaBuild מכין, מתכנן ומודד — אבל לא מחזיק ולא מוציא כסף בשמך. הפעלה אוטומטית מתוך האפליקציה תיפתח אחרי אישור רשמי מכל רשת.', 'Each network charges the business\'s own ad account directly (a card you add once in the ads manager). NovaBuild prepares, plans and measures — but never holds or spends money for you. Launching automatically from the app opens after each network gives its official approval.') })),
+        el('p', { text: t('כל רשת גובה את התשלום ישירות מחשבון הפרסום של העסק (כרטיס אשראי שמגדירים פעם אחת במנהל המודעות). NovaBlink מכין, מתכנן ומודד — אבל לא מחזיק ולא מוציא כסף בשמך. הפעלה אוטומטית מתוך האפליקציה תיפתח אחרי אישור רשמי מכל רשת.', 'Each network charges the business\'s own ad account directly (a card you add once in the ads manager). NovaBlink prepares, plans and measures — but never holds or spends money for you. Launching automatically from the app opens after each network gives its official approval.') })),
       el('div', { id: 'promoteConnections' }));
     // keep the connections section (moved in by layout.js) at the bottom
     if (conn) { conn.hidden = false; root.querySelector('#promoteConnections').append(conn); }
   }
 
+  window.addEventListener('novabuild:auth-state',event=>{
+    const owner=user()?.id||null;if(owner===activeOwner&&event.detail?.signedIn!==false)return;activeOwner=owner;buildEpoch++;state.busy=false;state.result=null;state.logoUrl='';state.businessName='';state.images={};state.saved=[];state.metrics=[];state.error='';state.openResults=null;
+    root.querySelectorAll('form.pr-form [name]').forEach(field=>{if(['business','offer','audience','area'].includes(field.name))field.value='';});render();
+  });
   window.addEventListener('novabuild:language', render);
   window.addEventListener('novabuild:subscription', async () => { await loadSaved().catch(() => {}); render(); });
   document.querySelectorAll('.nav-item[data-view="promote"]').forEach(b => b.addEventListener('click', async () => { await loadSaved().catch(() => {}); render(); }));

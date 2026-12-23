@@ -1,0 +1,75 @@
+name: NovaBlink release UI fixture checks
+on:
+  pull_request:
+    branches: [main, dot/nova-release-qa, dot/external-site-connect, dot/nova-legal-review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --experimental-strip-types --no-warnings --test tests/*.test.mjs
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Check product uploads and checkout in Chromium
+        run: |
+          export CHROMIUM_PATH="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          python tests/ui/site-and-product-photos-ui.py
+          python tests/ui/storefront-checkout-ui.py
+          python tests/ui/campaign-posts-ui.py
+          python tests/ui/team-dispatch-ui.py
+      - name: Six websites, three stores at 390px and 1440px
+        run: python tests/ui/design-matrix-ui.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: novablink-visual-fixture-screenshots
+          path: qa-screenshots/
+  site-measurement-postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test website measurement data isolation and aggregation in ephemeral database
+        env:
+          PGPASSWORD: fixture-only
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f tests/sql/supabase-stubs.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f supabase/migrations/20261202_published_sites.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f supabase/migrations/20261223132400_site_measurement.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f tests/sql/site-measurement.sql
+      - name: Fresh complete schema installation in separate disposable PostgreSQL database
+        env:
+          PGPASSWORD: fixture-only
+        run: |
+          createdb -h localhost -U postgres nova_fresh
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d nova_fresh -f tests/sql/full-schema-stubs.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d nova_fresh -f supabase/schema.sql
+          for migration in supabase/migrations/*.sql; do
+            echo "Applying $migration"
+            psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d nova_fresh -f "$migration"
+          done
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d nova_fresh -f tests/sql/full-schema-check.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d nova_fresh -f tests/sql/store-visit-carts.sql

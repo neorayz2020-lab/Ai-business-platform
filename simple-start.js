@@ -16,10 +16,10 @@
       kicker:['העסק שלך, צעד אחד בכל פעם','Your business, one step at a time'],
       heading:['מה תרצו להשיג היום?','What do you want to achieve today?'],
       intro:['בחרו מטרה. נראה לכם רק את הצעד הבא.','Choose a goal. We’ll show you the next step.'],
-      leads:['לקבל יותר פניות','Get more inquiries'], leadsSub:['להכין דף לעסק עם דרך ברורה לפנות','Create a page that makes it easy to contact you'],
-      shop:['למכור אונליין','Sell online'], shopSub:['להתחיל טיוטת חנות וקטלוג','Start a store and catalog draft'],
-      ads:['לפרסם את העסק','Promote the business'], adsSub:['להכין תוכנית פרסום בלי להוציא כסף','Plan advertising without spending'],
-      creative:['להכין לוגו או פוסט','Make a logo or post'], creativeSub:['להכין עיצוב, לבדוק ולהוריד','Create, review, and download a design'],
+      leads:['אתר','Website'], leadsSub:['להכין דף לעסק עם דרך ברורה לפנות','Create a page that makes it easy to contact you'],
+      shop:['חנות','Shop'], shopSub:['להתחיל טיוטת חנות וקטלוג','Start a store and catalog draft'],
+      ads:['פוסט / פרסום','Post / advertising'], adsSub:['להכין תוכנית פרסום בלי להוציא כסף','Plan advertising without spending'],
+      creative:['לוגו','Logo'], creativeSub:['צרו לוגו, בחרו והורידו','Create, choose, and download a logo'],
       name:['שם העסק','Business name'], inbox:['פניות','Inquiries'], projects:['האתרים שלי','My websites'],
       advanced:['מעדיפים להתחיל מתיאור חופשי?','Prefer to start with your own description?'],
       siteOptions:['אפשרויות נוספות: עיצוב, תמונות ופרטי קשר','More options: design, photos and contact details'],
@@ -55,11 +55,13 @@
     btns.forEach(btn => btn.addEventListener('click', () => {
       if (selected) drafts[selected] = [name.value,brief.value];
       selected = btn.dataset.nbGoal;
-      [name.value,brief.value] = drafts[selected] || ['',''];
+      const profile=window.NovaBuildAuth?.getGenerationProfileCached?.();
+      [name.value,brief.value] = drafts[selected] || [profile?.business_name||'',[profile?.industry,profile?.services||profile?.description].filter(Boolean).join(' · ')];
       btns.forEach(other => other.setAttribute('aria-pressed', String(other === btn)));
       guide.hidden = false;
       setStatus(); render(); $('nbGuideTitle').focus();
     }));
+    $('quickNoBusiness')?.addEventListener('change',()=>{for(const k of Object.keys(drafts))delete drafts[k];selected='';guide.hidden=true;name.value=brief.value='';btns.forEach(b=>b.setAttribute('aria-pressed','false'));});
     const focus = el => { if (el) requestAnimationFrame(() => el.focus()); };
     const prefill = (id, value) => {
       const input = $(id);
@@ -86,6 +88,7 @@
         }
       }
       go(route.view);
+      if(selected==='creative')document.querySelector('[data-creative-mode="logo"]')?.click();
       if (selected === 'shop') document.dispatchEvent?.(new CustomEvent('novabuild:store-stage', {detail:{stage:'build'}}));
       focus($(route.field));
     });
@@ -107,10 +110,13 @@
     [/אבטחה|סייבר|security/i, 'security'],
     [/וואטסאפ|whatsapp|בוט לקוחות/i, 'leadbot']
   ];
+  // "I have a store, connect it" – but not "build a store for a company (חברת…)" or "connect WhatsApp to my store".
+  const wantsStoreConnection = v => !/(?:^|\s)(?:ת|ל)?(?:בנה|בנות|צור|יצור|build|create)(?=\s|$)/i.test(v) && (/(?:^|\s)(?:ל|ת)?(?:חבר|חיבור|connect)\s+(?:את\s+)?(?:ה)?(?:חנות|my (?:online )?(?:store|shop)|existing (?:store|shop))/i.test(v) || /(?:יש לי|have)\s.{0,12}(?:חנות|store|shop).{0,40}(?:לחבר|חבר|connect)(?![א-ת])/i.test(v) || /חנות קיימת|existing (?:store|shop)/i.test(v));
   const BUILD = /אתר|דף נחיתה|חנות|תיק עבודות|איקומרס|\b(?:website|web site|site|online store|store|shop|landing page|portfolio|e-?commerce)\b/i;
   // Asset and campaign requests can mention a store without asking for a new storefront.
   const assetRequest = /^(?:(?:אני (?:צריך|צריכה|רוצה)|ת(?:כין|כיני|יצור|ייצר|עצב|עצבי|עשה)|אפשר|please|i (?:want|need)|make|create|design|generate)\s+)*(?:(?:לי|a|an|me)\s+)*(?:לוגו|פוסט|תמונה|באנר|עיצוב גרפי|logo\b|post\b|image\b|banner\b)/i;
   const campaignRequest = /^(?:איפה.*(?:לפרסם|כדאי)|(?:איך|האם כדאי)\s+לפרסם|where\b.*\b(?:advertise|promote)|how\s+(?:can i |to )?(?:advertise|promote))/i;
+  const explicitBuild = /^(?:(?:אני (?:צריך|צריכה|רוצה)|please|i (?:want|need))\s+)*(?:(?:תבנה|תבני|בנה|תכין|תעשה|צור|create|build|make)\s+)?(?:(?:לי|a|an|me)\s+)*(?:אתר|דף נחיתה|חנות|website\b|online store\b|site\b|store\b|shop\b|landing page\b)/i;
   const PRESETS = {
     atelier: { type: 'Online store', style: 'luxury', theme: 'bronze', goal: 'sales', he: 'חנות בוטיק יוקרתית: תמונת פתיחה גדולה, רקע אבן בהיר, טיפוגרפיה אלגנטית, צילומי מוצר אחידים, ניווט לפי קולקציה, דפי מוצר ברורים וסל נגיש בנייד. השתמש רק בפרטי מוצר שאספק.', en: 'Luxury boutique online store: large editorial hero, pale stone, elegant typography, consistent product photography, collection navigation, clear product pages and a mobile-friendly cart. Use only the product details I supply.' },
     portfolio: { type: 'Portfolio', style: 'editorial', goal: 'portfolio', he: 'אתר תיק עבודות בסגנון מגזין: פתיחה חזקה, גלריית עבודות נבחרות, עמודי פרויקט עם תמונות גדולות וכפתור יצירת קשר. אל תמציא לקוחות או תוצאות.', en: 'Editorial portfolio website: distinctive hero, selected work gallery, project pages with large photos, and a direct contact button. Do not invent clients or project outcomes.' }
@@ -123,13 +129,24 @@
     event.preventDefault(); event.stopPropagation();
     const value = text.value.trim();
     if (value.length < 3) { say(en() ? 'Describe what you want to create.' : 'כתוב כמה מילים על מה שאתה צריך.', 'error'); return; }
+    if (window.NovaExternalStoreOpen && wantsStoreConnection(value)) { window.NovaExternalStoreOpen(); return; }
+    if (window.NovaExternalOpen && /(?:חבר|לחבר|קיימת|קיים|שינוי|שנה|תחליף|ערוך|connect|existing|change|edit).{0,70}(?:אתר|חנות|website|store|כותרת|title)|(?:אתר|חנות|website|store).{0,40}(?:קיים|קיימת|existing)/i.test(value)) {
+      window.NovaExternalOpen('אפשר לסרוק או לחבר אתר קיים. WordPress ו-Shopify: עריכת תוכן זמינה רק לאחר חיבור רשמי ובסביבת בדיקה, עם הצגת לפני/אחרי ואישור שלך. לא בוצע שינוי.');
+      return;
+    }
     const selected = preset?.options && value.startsWith(preset.text) ? preset.options : null;
     const route = !selected && (assetRequest.test(value) ? 'creative' : campaignRequest.test(value) ? 'adstrategy' : !BUILD.test(value) && ROUTES.find(([re]) => re.test(value))?.[1]);
+    const teamKind=window.NovaBuildTeam?.classify(value);
+    if(teamKind && (route || !BUILD.test(value) || !explicitBuild.test(value))) {window.NovaBuildTeam.handle(value,teamKind);return;}
     if (route) { say('', 'info'); go(route); return; }
     if (selected?.type === 'Online store' || /חנות|איקומרס|e-?commerce|\bonline store\b|\bshop\b/i.test(value)) {
-      const storeBrief = document.getElementById('storeAiBrief');
+      const storeBrief = document.getElementById('storeAiBrief'),storeName=document.getElementById('storeAiName');
+      const generic=/^(?:תבנה|תבני|בנה|תעשה|צור|build|create|make)\s+(?:לי\s+|me\s+)?(?:a\s+|an\s+)?(?:חנות(?: אונליין)?|online store|store|shop)(?:\s+(?:לעסק|for my business))?[.!?]?$/i.test(value);
+      const profile=window.NovaBuildAuth?.getGenerationProfileCached?.();
+      const profileBrief=generic&&profile?.business_name&&!profile.onboarding_skipped?[profile.industry,profile.description,profile.services].filter(Boolean).join(' · '):'';
       if (storeBrief && !storeBrief.value.trim()) {
-        storeBrief.value = value.slice(0, storeBrief.maxLength > 0 ? storeBrief.maxLength : 1500);
+        storeBrief.value = (profileBrief||value).slice(0, storeBrief.maxLength > 0 ? storeBrief.maxLength : 1500);
+        if(profileBrief&&storeName&&!storeName.value.trim()){storeName.value=profile.business_name;storeName.dispatchEvent(new Event('input',{bubbles:true}));}
         storeBrief.dispatchEvent(new Event('input', { bubbles:true }));
       }
       go('store');
@@ -138,7 +155,10 @@
     }
     if (typeof window.NovaBuildEasyBuild !== 'function') { say(en() ? 'Builder is loading. Try again in a moment.' : 'הבונה עדיין נטען. נסה שוב בעוד רגע.', 'error'); return; }
     say('', 'info');
-    if (window.NovaBuildEasyBuild('', value, selected)) { text.value = ''; preset = null; }
+    const profile=window.NovaBuildAuth?.getGenerationProfileCached?.();
+    const generic=/^(?:תבנה|בנה|תכין|צור|תעשה|build|create|make)\s+(?:לי\s+|me\s+)?(?:אתר|website|site)(?:\s+(?:לעסק|for my business))?[.!?]?$/i.test(value);
+    const context=generic&&profile?.business_name&&!profile.onboarding_skipped?[profile.industry,profile.description,profile.services,profile.target_audience].filter(Boolean).join(' · '):'';
+    if (window.NovaBuildEasyBuild(context?profile.business_name:'', context||value, selected)) { text.value = ''; preset = null; }
   }, true);
 
   form.querySelectorAll('.sx-chip').forEach(b => b.addEventListener('click', () => {

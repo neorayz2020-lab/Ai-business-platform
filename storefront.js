@@ -16,7 +16,7 @@
   const slug = String(window.NB_STORE_SLUG || (pathMatch || [])[1] || params.get('slug') || '').toLowerCase().slice(0, 60);
   // Product page: /shop/<store>/p/<id> on the hosted store, ?p=<id> in a downloaded store file or the older link.
   const productId = String((pathMatch || [])[2] || params.get('p') || '').toLowerCase();
-  const PAGES = { about: 'אודות', shipping: 'משלוחים', returns: 'החלפות והחזרות', warranty: 'אחריות', care: 'טיפול בתכשיט', faq: 'שאלות ותשובות', privacy: 'מדיניות פרטיות', terms: 'תנאי שימוש', contact: 'צור קשר' };
+  const PAGES = { about: 'אודות', shipping: 'משלוחים', returns: 'החלפות והחזרות', warranty: 'אחריות', care: 'טיפול בתכשיט', faq: 'שאלות ותשובות', privacy: 'מדיניות פרטיות', terms: 'תנאי שימוש', accessibility: 'מידע נגישות', contact: 'צור קשר' };
   const pageKey = (() => { const k = String((pathMatch || [])[3] || params.get('page') || ''); return PAGES[k] ? k : ''; })();
   const pageHref = k => location.pathname.startsWith('/shop/') ? '/shop/' + encodeURIComponent(slug) + '/page/' + k : localHref(['page', k]);
   const productHref = id => location.pathname.startsWith('/shop/') ? '/shop/' + encodeURIComponent(slug) + '/p/' + id
@@ -246,7 +246,7 @@
   }
   function goCatalog() { document.getElementById('sfCatalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   function renderCart() {
-    rememberCart();
+    rememberCart(); trackCart();
     const host = $('cartItems');
     const lines = [...cart.entries()].map(([key, l]) => ({ key, ...l, product: products.find(p => p.id === l.id) })).filter(l => l.product);
     if (!lines.length) host.innerHTML = '<p class="sf-muted">הסל ריק כרגע.</p>';
@@ -291,24 +291,42 @@
   // Visit tracking for the store owner's stats: entry, time in store, exit, and whether the visit ended in an order.
   // Sends only an anonymous daily hash made from a random id kept in this browser, the referring site's domain and the device type.
   // Skipped for bots and for people signed in to NovaBuild on this browser (the owner checking the store). Never blocks or breaks the store.
+  let measurementConsent=null;
   const visit = { id: null, hash: '', shownMs: 0, since: 0, timer: null, ended: false };
   const visibleSeconds = () => Math.round((visit.shownMs + (visit.since ? Date.now() - visit.since : 0)) / 1000);
   function sendVisit(event, keepalive) {
-    if (!visit.id || !visit.hash) return;
+    if (!measurementConsent?.allowed() || !visit.id || !visit.hash) return;
     const body = JSON.stringify({ p_id: visit.id, p_visitor: visit.hash, p_event: event, p_seconds: visibleSeconds() });
     try {
       fetch(config.supabaseUrl + '/rest/v1/rpc/update_store_visit', { method: 'POST', keepalive: Boolean(keepalive),
         headers: { apikey: config.supabaseAnonKey, Authorization: 'Bearer ' + config.supabaseAnonKey, 'Content-Type': 'application/json' }, body }).catch(() => {});
     } catch (_) {}
   }
+  // Cart contents for the owner's stats, only after consent. Names and prices are filled in by the server.
+  let cartTimer = null, lastCart = '';
+  function sendCart(keepalive) {
+    clearTimeout(cartTimer); cartTimer = null;
+    if (!measurementConsent?.allowed() || !visit.id || !visit.hash || visit.ordered) return;
+    const items = [...cart.values()].slice(0, 30).map(l => ({ id: l.id, variant: l.variant, qty: l.qty })), key = JSON.stringify(items);
+    if (key === lastCart || (!items.length && !lastCart)) return;
+    lastCart = key;
+    try {
+      fetch(config.supabaseUrl + '/rest/v1/rpc/set_store_visit_cart', { method: 'POST', keepalive: Boolean(keepalive),
+        headers: { apikey: config.supabaseAnonKey, Authorization: 'Bearer ' + config.supabaseAnonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_id: visit.id, p_visitor: visit.hash, p_items: items }) }).catch(() => {});
+    } catch (_) {}
+  }
+  function trackCart() { if (!visit.id || cartTimer) return; cartTimer = setTimeout(() => sendCart(false), 1200); }
   async function recordVisit() {
+    if(!measurementConsent?.allowed() || visit.id || visit.starting) return;
+    visit.starting=true;
     try {
       const ua = navigator.userAgent || '';
       if (navigator.webdriver || /bot|crawl|spider|preview|headless|lighthouse/i.test(ua)) return;
       try { if (Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) return; } catch (_) {}
       const rnd = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2,'0')).join('');
       let id = '';
-      try { id = localStorage.getItem('nb_sf_vid') || ''; if (!/^[0-9a-f]{32}$/.test(id)) { id = rnd(); localStorage.setItem('nb_sf_vid', id); } } catch (_) { id = rnd(); }
+      try { id = localStorage.getItem('nb_sf_vid:'+slug) || ''; if (!/^[0-9a-f]{32}$/.test(id)) { id = rnd(); localStorage.setItem('nb_sf_vid:'+slug, id); } } catch (_) { id = rnd(); }
       const day = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10);
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id + '|' + day + '|' + slug));
       visit.hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -316,16 +334,18 @@
       try { const r = new URL(document.referrer); if (r.hostname !== location.hostname) referrer = r.hostname.replace(/^www\./, '').slice(0, 120); } catch (_) {}
       const utm = params.get('utm_source'); if (!referrer && utm && /^[a-z0-9.-]{2,60}$/i.test(utm)) referrer = utm.toLowerCase();
       const device = /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|iphone|android/i.test(ua) ? 'mobile' : 'desktop';
+      if(!measurementConsent?.allowed())return;
       const { data } = await client.rpc('start_store_visit', { p_slug: slug, p_visitor: visit.hash, p_referrer: referrer, p_device: device });
-      if (!data) return;
+      if (!data || !measurementConsent?.allowed()) return;
       visit.id = Number(data); visit.since = document.visibilityState === 'visible' ? Date.now() : 0;
+      sendCart(false);
       visit.timer = setInterval(() => { if (document.visibilityState === 'visible') sendVisit('ping'); }, 30000);
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') { if (visit.since) { visit.shownMs += Date.now() - visit.since; visit.since = 0; } sendVisit('ping', true); }
         else if (!visit.ended) visit.since = Date.now();
       });
-      window.addEventListener('pagehide', () => { if (visit.ended) return; visit.ended = true; clearInterval(visit.timer); sendVisit('exit', true); });
-    } catch (_) { /* tracking must never affect the store */ }
+      window.addEventListener('pagehide', () => { if (visit.ended) return; sendCart(true); visit.ended = true; clearInterval(visit.timer); sendVisit('exit', true); });
+    } catch (_) { /* tracking must never affect the store */ } finally {visit.starting=false;}
   }
 
   function showUnavailable(title, detail) {
@@ -364,6 +384,16 @@
       document.body.dataset.category = store.category || 'custom';
       // Owner's design choices (validated when saved; re-checked here because this page shows them).
       const th = store.theme && typeof store.theme === 'object' ? store.theme : {};
+      if(th.recipe && window.NovaBuildDesignSystem){
+        const DS=window.NovaBuildDesignSystem, recipe=DS.normalize(th.recipe), c=DS.colors(recipe), f=DS.fontSet(recipe,true);
+        document.body.dataset.recipe=String(recipe.hero); document.body.dataset.recipeNav=String(recipe.nav);document.body.dataset.recipeCards=String(recipe.cards);
+        document.body.style.setProperty('--sf-recipe-display','"'+f.display+'",system-ui,sans-serif');document.body.style.setProperty('--sf-recipe-body','"'+f.body+'",system-ui,sans-serif');
+        const link=document.createElement('link');link.rel='stylesheet';link.href=f.link;document.head.append(link);
+        for(const [key,value] of Object.entries({'--sf-bg':c.paper,'--sf-panel':c.surface,'--sf-text':c.ink,'--sf-gold':c.accent,'--sf-muted':'color-mix(in srgb, '+c.ink+' 72%, '+c.paper+')','--sf-line':'color-mix(in srgb, '+c.ink+' 16%, transparent)'}))document.body.style.setProperty(key,value);
+        // Form fields and native controls follow the palette unless the owner chose a mode below.
+        document.body.dataset.mode=c.ink==='#ffffff'?'dark':'light';
+        document.body.style.setProperty('--sf-on-accent',DS.fg(/^#[0-9a-f]{6}$/i.test(th.accent||'')?th.accent:c.accent));
+      }
       if (['luxury','minimal','bold','playful','classic','boutique'].includes(th.style)) document.body.dataset.style = th.style;
       if (['serif','sans','rounded'].includes(th.font)) document.body.dataset.font = th.font;
       if (['grid','large'].includes(th.layout)) document.body.dataset.layout = th.layout;
@@ -379,8 +409,14 @@
       if (store.return_policy) { $('returnPolicy').textContent = store.return_policy; $('returnPolicySection').hidden = false; }
       if (!ownerPreview) await loadBestsellers();
       await loadProducts();
-      say('storeMessage',ownerPreview ? 'המוצרים מוצגים לפי הקטלוג השמור, כולל טיוטות. אי אפשר לשלוח הזמנות מכאן.' : 'הזמנות נשלחות לעסק לאישור. אין תשלום מקוון בשלב זה.');
-      if (!ownerPreview) recordVisit();
+      say('storeMessage',ownerPreview ? 'המוצרים מוצגים לפי הקטלוג השמור, כולל טיוטות. אי אפשר לשלוח הזמנות מכאן.' : 'הזמנה ללא תשלום מקוון — נשלחת לעסק לאישור.');
+      if (!ownerPreview && window.NovaMeasurementConsent) {
+        measurementConsent=window.NovaMeasurementConsent.mount($('sfConsent'),slug,allowed=>{
+          if(allowed){if(visit.ended)location.reload();else recordVisit();}
+          else{clearInterval(visit.timer);visit.ended=true;visit.id=null;visit.hash='';clearTimeout(cartTimer);cartTimer=null;try{localStorage.removeItem('nb_sf_vid:'+slug);}catch(_){}}
+        },$('sfFooter'));
+        if(measurementConsent.allowed())recordVisit();
+      }
     } catch (error) {
       showUnavailable('לא הצלחנו לטעון את החנות', 'רעננו את הדף כדי לנסות שוב.');
     }
@@ -476,7 +512,7 @@
         p_items: entries, p_shipping: 0, p_customer_note: '', p_coupon_code: $('couponCode').value.trim().toUpperCase()
       });
       if (error) throw error;
-      sendVisit('order');
+      sendCart(false); visit.ordered = true; sendVisit('order');
       cart.clear(); $('checkoutForm').reset();
       say('checkoutMessage', 'ההזמנה נקלטה! מספר הזמנה: ' + data.order_number + '. ' + (Number(data.discount) > 0 ? 'הנחה: ' + money(data.discount) + '. ' : '') + 'סך הכול כולל משלוח: ' + money(data.total) + '. ההזמנה ממתינה לאישור העסק; לא בוצע חיוב.', false, true);
       loadProducts().catch(() => renderCart());

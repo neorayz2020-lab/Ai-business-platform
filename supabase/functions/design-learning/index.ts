@@ -12,7 +12,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 //   { action: "plan_change", request, design, siteType, projectKind?, projectId? }
 // Costs the daily "text" quota (image analysis costs 2); refunded if the AI fails.
 
-const APP_ORIGINS = ["https://app.getnovabuild.workers.dev"];
+// A staging deployment sets globalThis.NOVA_APP_ORIGIN before this module loads (see STAGING.md); production uses the default.
+const APP_ORIGINS = [String((globalThis as any).NOVA_APP_ORIGIN || "https://app.getnovabuild.workers.dev")];
 const corsHeaders: Record<string, string> = {
   "Access-Control-Allow-Origin": APP_ORIGINS[0],
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",

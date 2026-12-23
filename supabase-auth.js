@@ -49,7 +49,9 @@
   let profileLoadedFor = null;
   async function loadBusinessProfile() {
     if (!client || !currentUser) { businessProfile = null; profileLoadedFor = null; return null; }
-    const { data, error } = await client.from('business_profiles').select('*').eq('user_id', currentUser.id).maybeSingle();
+    const ownerId=currentUser.id;
+    const { data, error } = await client.from('business_profiles').select('*').eq('user_id', ownerId).maybeSingle();
+    if(currentUser?.id!==ownerId)return null;
     if (error) throw new Error(error.message || 'Could not load the business profile.');
     businessProfile = data || null;
     profileLoadedFor = currentUser.id;
@@ -182,10 +184,20 @@
     getPlan: () => activeSubscription?.plan_key || 'free',
     isPro: () => Boolean(activeSubscription && activeSubscription.status === 'active' && (!activeSubscription.current_period_end || new Date(activeSubscription.current_period_end).getTime() > Date.now())),
     async refreshSubscription() { return loadSubscription(); },
-    getBusinessProfileCached: () => businessProfile,
+    getBusinessProfileCached: () => businessProfile?.user_id === currentUser?.id ? businessProfile : null,
+    isIndependentBuild: () => document.getElementById('quickNoBusiness')?.checked === true,
+    getGenerationProfileCached(noBusiness = false) {
+      const p = this.getBusinessProfileCached();
+      return !noBusiness && !this.isIndependentBuild() && p && !p.onboarding_skipped ? p : null;
+    },
+    async getGenerationProfile(noBusiness = false) {
+      if (noBusiness || this.isIndependentBuild()) return null;
+      const p = await this.getBusinessProfile();
+      return p && !p.onboarding_skipped ? p : null;
+    },
     async getBusinessProfile() {
       if (!currentUser) return null;
-      if (businessProfile || profileLoadedFor === currentUser.id) return businessProfile;
+      if (profileLoadedFor === currentUser.id) return this.getBusinessProfileCached();
       return await loadBusinessProfile();
     },
     async saveBusinessProfile(payload) {
@@ -193,14 +205,30 @@
       const fields = ['business_name','industry','description','services','target_audience','service_area','communication_style','preferred_language','website_url','public_phone','whatsapp_phone'];
       const record = { user_id: currentUser.id };
       fields.forEach(key => {
-        const value = payload && payload[key] !== undefined ? payload[key] : '';
-        record[key] = String(value).trim().slice(0, key === 'description' || key === 'services' ? 1800 : key === 'target_audience' ? 500 : key === 'service_area' ? 240 : 500);
+        const value = payload && payload[key] !== undefined ? payload[key] : businessProfile?.[key] || '';
+        record[key] = String(value).trim().slice(0, ({ description: 1800, services: 1800, service_area: 240, business_name: 160, industry: 120, public_phone: 40, whatsapp_phone: 40 })[key] || 500);
       });
+      // The database accepts only these values, never an empty one (for example when the owner continues without a business).
+      if (!['friendly','premium','professional','direct','casual'].includes(record.communication_style)) record.communication_style = 'friendly';
+      if (!['auto','he','en'].includes(record.preferred_language)) record.preferred_language = 'auto';
+      const safeURL=v=>/^https:\/\/[^\s'"()<>\\]+$/i.test(String(v||''))?String(v).slice(0,2000):'';
+      if(payload?.instagram_url!==undefined)record.instagram_url=/^https:\/\/(www\.)?instagram\.com\//.test(String(payload.instagram_url))?String(payload.instagram_url).slice(0,500):'';
+      if(payload?.logo_url!==undefined)record.logo_url=safeURL(payload.logo_url);
+      if(payload?.image_urls!==undefined)record.image_urls=[...new Set((Array.isArray(payload.image_urls)?payload.image_urls:[]).map(safeURL).filter(Boolean))].slice(0,8);
+      if(payload?.onboarding_skipped!==undefined)record.onboarding_skipped=Boolean(payload.onboarding_skipped);
       const { data, error } = await client.from('business_profiles').upsert(record, {onConflict:'user_id'}).select('*').single();
       if (error) throw new Error(error.message || 'לא הצלחתי לשמור את פרטי העסק.');
-      businessProfile = data;
+      if (currentUser?.id !== record.user_id) throw Error('החשבון השתנה במהלך השמירה.');
+      businessProfile = data; profileLoadedFor = record.user_id;
       window.dispatchEvent(new CustomEvent('novabuild:business-profile', {detail:{profile:businessProfile}}));
       return businessProfile;
+    },
+    async saveLegalDetails(details) {
+      if (!client || !currentUser) return;
+      const owner = currentUser.id;
+      const { error } = await client.from('business_profiles').upsert({ user_id: owner, legal_details: details }, { onConflict: 'user_id' });
+      if (error) throw new Error(error.message);
+      if (businessProfile?.user_id === owner) businessProfile = { ...businessProfile, legal_details: details };
     },
     async saveWebsiteProject(payload) {
       if (!client) throw new Error('Account service is not configured.');
@@ -281,6 +309,7 @@
           if (/^#[0-9a-f]{6}$/i.test(String(t.accent || ''))) o.accent = String(t.accent).toLowerCase();
           if (['serif','sans','rounded'].includes(t.font)) o.font = t.font;
           if (['grid','large'].includes(t.layout)) o.layout = t.layout;
+          if (t.recipe && window.NovaBuildDesignSystem) o.recipe = window.NovaBuildDesignSystem.normalize(t.recipe);
           const title = String(t.hero_title || '').trim().slice(0, 120), sub = String(t.hero_subtitle || '').trim().slice(0, 300);
           if (title) o.hero_title = title; if (sub) o.hero_subtitle = sub;
           const hex = v => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : '';
@@ -298,7 +327,7 @@
           if (/^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9_.\/-]{1,80}$/.test(String(c.instagram || ''))) o.instagram = String(c.instagram);
           const why = (Array.isArray(c.why_us) ? c.why_us : []).map(x => String(x || '').trim().slice(0, 120)).filter(Boolean).slice(0, 8); if (why.length) o.why_us = why;
           const pages = {}; const src = c.pages && typeof c.pages === 'object' ? c.pages : {};
-          ['about','shipping','warranty','care','faq','privacy','terms','contact'].forEach(k => { const v = String(src[k] || '').trim().slice(0, 8000); if (v) pages[k] = v; });
+          ['about','shipping','warranty','care','faq','privacy','terms','accessibility','contact'].forEach(k => { const v = String(src[k] || '').trim().slice(0, 8000); if (v) pages[k] = v; });
           if (Object.keys(pages).length) o.pages = pages;
           return o;
         })(),
@@ -452,8 +481,8 @@
     async runBusinessAgent(mode, payload) {
       if (!client) throw new Error('שירות החשבון אינו מוגדר.');
       if (!currentUser) throw new Error('כדי להשתמש בסוכני AI צריך ליצור חשבון חינמי או להתחבר. לחץ על „חשבון / התחברות” למעלה.');
-      const profile = businessProfile || await loadBusinessProfile();
-      const { data, error } = await client.functions.invoke('business-agent', { body: { mode, businessProfile: profile ? JSON.stringify(profile) : '', ...payload } });
+      const profile = await this.getGenerationProfile(payload?.noBusiness);
+      const { data, error } = await client.functions.invoke('business-agent', { body: { ...payload, mode, businessProfile: profile ? JSON.stringify(profile) : '' } });
       if (error) {
         let message = error.message || 'בקשת הסוכן נכשלה.';
         try {
@@ -471,10 +500,10 @@
     async generateWebsiteWithAI(payload) {
       if (!client) throw new Error('Account service is not configured.');
       if (!currentUser) throw new Error('כדי ליצור אתר באמצעות AI צריך ליצור חשבון חינמי או להתחבר. לחץ על „חשבון / התחברות” למעלה.');
-      const profile = businessProfile || await loadBusinessProfile();
+      const profile = await this.getGenerationProfile(payload.noBusiness);
       // AI Design Learning: which project's/client's saved preferences to use (none unless the owner picked one).
       const target = payload.designProjectId ? {} : (window.NovaBuildDesignLearning?.generationTarget?.() || {});
-      const body = { ...payload, ...target, businessContext: profile ? JSON.stringify(profile) : '' };
+      const body = { ...payload, ...target, businessContext: !payload.noBusiness && profile && !profile.onboarding_skipped ? JSON.stringify(profile) : '' };
       // A long AI request on a phone can lose its connection (Safari: "Load failed"). That is not an AI error:
       // try once more before giving up, so the owner gets the AI site instead of the basic one.
       let { data, error } = await client.functions.invoke('generate-website', { body });
@@ -496,7 +525,7 @@
         throw new Error(message);
       }
       if (!data || !data.website) throw new Error(data?.error || 'The AI service returned an invalid response.');
-      return data.website;
+      return { ...data.website, generationProvider: data.provider || '', generationModel: data.model || '' };
     },
     async generateCreativeWithAI(payload) {
       if (!client) throw new Error('שירות החשבון אינו מוגדר.');
@@ -579,7 +608,7 @@
         }, 900);
       }
       if (event === 'PASSWORD_UPDATED') passwordRecoveryMode = false;
-      if (!currentUser) { businessProfile = null; activeSubscription = null; }
+      if (!currentUser) { businessProfile = null; profileLoadedFor = null; activeSubscription = null; if(document.getElementById('quickNoBusiness'))document.getElementById('quickNoBusiness').checked=false; }
       else Promise.all([loadBusinessProfile(), loadSubscription()]).catch(error => setMessage(error.message || 'Could not load account data.', true));
       refreshControls();
     });

@@ -17,3 +17,9 @@ package-lock.json
 .dev.vars
 worker.js
 tests/
+external-scanner/
+external-sites-worker.js
+external-wordpress-worker.js
+external-shopify-worker.js
+scripts/
+.staging/

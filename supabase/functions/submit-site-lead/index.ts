@@ -5,7 +5,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 // honeypot field, size limits, only published sites, and per-site hourly + daily caps against spam.
 // After saving it redirects the visitor back to the site's thank-you page (served by worker.js).
 // The app lives at https://app.getnovabuild.workers.dev; the visitor is sent back there after a lead.
-const APP_ORIGINS = ["https://app.getnovabuild.workers.dev"];
+// A staging deployment sets globalThis.NOVA_APP_ORIGIN before this module loads (see STAGING.md); production uses the default.
+const APP_ORIGINS = [String((globalThis as any).NOVA_APP_ORIGIN || "https://app.getnovabuild.workers.dev")];
 let SITE = APP_ORIGINS[0];
 function useCallerSite(req: Request) {
   const from = req.headers.get("origin") || req.headers.get("referer") || "";

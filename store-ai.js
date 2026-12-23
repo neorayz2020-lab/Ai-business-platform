@@ -1,6 +1,5 @@
 /* NovaBuild AI: "בוט החנות" — builds the online store from a description, right inside the store screen.
-   Uses the existing engines only:
-   - generate-website (Supabase, Gemini with backups) in "Online store" mode → store copy + as many products as the owner asks for (up to 60)
+   Uses the dedicated store-catalog Worker agent → store copy + as many products as the owner asks for (up to 60)
    - /api/ai-image (Workers AI) → a product photo, saved to the owner's media folder (https URL)
    - NovaBuildAuth.updateEcommerceStore / saveEcommerceProduct → saved under the owner's RLS
    Products are saved INACTIVE with stock 0 and the store stays a draft: nothing is sold before the owner checks
@@ -21,12 +20,12 @@
     '<span class="tag">AI</span></div>' +
     '<form id="storeAiForm" class="ecommerce-settings-form">' +
     '<label>שם החנות<input id="storeAiName" maxlength="120" placeholder="למשל: AVERA"></label>' +
-    '<label class="ecommerce-wide" style="order:1">מה תרצו למכור?<textarea id="storeAiBrief" rows="4" maxlength="1500" required placeholder="למשל: חנות לתכשיטי כסף, בעיקר טבעות ושרשראות"></textarea></label>' +
+    '<label class="ecommerce-wide" style="order:1">מה תרצו למכור?<textarea id="storeAiBrief" rows="4" maxlength="1500" placeholder="למשל: חנות לתכשיטי כסף, בעיקר טבעות ושרשראות"></textarea></label>' +
     '<details class="store-build-options ecommerce-wide" style="order:2"><summary>אפשרויות נוספות</summary><div class="ecommerce-settings-form">' +
     '<label>קטגוריה מרכזית<input id="storeAiCategory" maxlength="120" placeholder="למשל: תכשיטים"></label>' +
     '<label>סוג החנות<select id="storeAiType"><option value="auto">זיהוי אוטומטי לפי התיאור</option><option value="jewelry">תכשיטים ואקססוריז</option><option value="fashion">אופנה וביגוד</option><option value="food">מזון ומשקאות</option><option value="home">בית וריהוט</option><option value="electronics">אלקטרוניקה וגאדג׳טים</option><option value="beauty">יופי וטיפוח</option><option value="sports">ספורט ופנאי</option><option value="pets">חיות מחמד</option><option value="kids">ילדים ותינוקות</option><option value="auto-vehicles">רכב ותחבורה</option><option value="special">מוצרים מיוחדים ומתנות</option><option value="custom">נישה אחרת</option></select></label>' +
     '<label>כמה מוצרים ליצור?<input id="storeAiCount" type="number" min="1" max="' + MAX_PRODUCTS + '" step="1" value="3" inputmode="numeric"></label>' +
-    '<label class="ecommerce-check"><input id="storeAiImages" type="checkbox"> להוסיף תמונות AI להמחשה</label></div></details>' +
+    '<label class="ecommerce-check"><input id="storeAiNoBusiness" type="checkbox"> ללא עסק – בנייה ללא הפרופיל השמור</label><label class="ecommerce-check"><input id="storeAiImages" type="checkbox"> להוסיף תמונות AI להמחשה</label></div></details>' +
     '<div class="ecommerce-settings-actions ecommerce-wide" style="order:3"><button class="primary" type="submit" id="storeAiGo">הכנת טיוטת חנות</button></div>' +
     '</form>' +
     '<button class="secondary" type="button" id="storeAiReview" hidden>בדקו את המוצרים בקטלוג</button>' +
@@ -90,90 +89,34 @@
     beauty: 'volume or shade (e.g. "50 מ״ל")', sports: 'size or colour', pets: 'size or flavour', kids: 'age range or size', auto: 'model fit or colour', special: 'variant if relevant', custom: 'variant if relevant'
   };
 
-  // More products when the owner asks for more than the website engine returns (it returns up to 8).
-  // Uses the app's own Workers AI text route (/api/ai-text, signed-in users only), 10 products per request.
-  async function moreProducts(list, wanted, ctx) {
-    const c = auth()?.getClient?.(); const token = c ? (await c.auth.getSession()).data?.session?.access_token : '';
-    if (!token) return list;
-    const out = [...list]; let tries = 0;
-    while (out.length < wanted && tries < Math.ceil(wanted / 10) + 2) {
-      tries++;
-      const n = Math.min(10, wanted - out.length);
-      const have = out.map(p => clean(p.name, 60)).join(' | ');
-      const prompt = 'Online store: ' + (ctx.name || '') + (ctx.category ? ' (' + ctx.category + ')' : '') + '. Owner brief: ' + ctx.brief.slice(0, 1200) +
-        '\nAlready created products: ' + (have || 'none') +
-        '\nWrite up to ' + n + ' NEW, different products for this store, in Hebrew. If the owner gave an explicit catalog, use only its unlisted products; return [] if all are listed. Never pad an explicit catalog with invented products. Return ONLY a JSON array, no other text. Each item: ' +
-        '{"name": string (Hebrew, max 60 chars), "description": string (Hebrew, 1-2 sentences, no invented materials, sizes, certifications, reviews, awards or stock claims), "category": string (Hebrew sub-category inside the store), "variants": array of up to 6 short Hebrew option names explicitly supplied by the owner for this product (' + (TYPE_HINT[ctx.type] || TYPE_HINT.custom) + '), or [] if not relevant, ' +
-        '"price": number in ILS (only use an owner-supplied price mapped to this product; otherwise 0), "imagePrompt": string (English product photo description, no text or logos), "featured": boolean}.';
-      try {
-        const r = await fetch('/api/ai-text', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-          body: JSON.stringify({ system: 'You write product catalogues for online stores. Reply with valid JSON only.', messages: [{ role: 'user', content: prompt }], max_tokens: 3500, temperature: 0.7 }) });
-        const body = await r.json().catch(() => ({}));
-        if (!r.ok || !body.text) break;
-        const m = String(body.text).match(/\[[\s\S]*\]/);
-        const arr = m ? JSON.parse(m[0]) : [];
-        if (Array.isArray(arr) && !arr.length) break;
-        const names = new Set(out.map(p => clean(p.name, 180)));
-        for (const p of Array.isArray(arr) ? arr : []) {
-          const nm = clean(p?.name, 180);
-          if (nm && !names.has(nm) && out.length < wanted) { names.add(nm); out.push(p); }
-        }
-      } catch (_) { /* try the next batch */ }
+  // Dedicated commerce endpoint: server owns prompt and validation. No website-builder fallback.
+  async function generateStoreCatalog(ctx, existing = []) {
+    const c=auth()?.getClient?.(), session=c?await c.auth.getSession():null, token=session?.data?.session?.access_token||'';
+    if(!token)throw new Error('צריך להתחבר כדי לבנות חנות.');
+    const profile=ctx.noBusiness?null:await auth()?.getGenerationProfile?.().catch(()=>null);
+    const response=await fetch('/api/store-catalog',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({ ...ctx,wanted:Math.min(10,ctx.wanted),existing,businessContext:profile&&!profile.onboarding_skipped?JSON.stringify(profile):''})});
+    const body=await response.json().catch(()=>({}));
+    if(!response.ok||!Array.isArray(body.store?.products))throw new Error(body.error||'מנוע החנויות לא זמין.');
+    return {...body.store, model:body.model,provider:body.provider};
+  }
+  async function moreProducts(list,wanted,ctx) {
+    const out=[...list], keys=new Set(out.map(p=>clean(p.name,180).toLocaleLowerCase()));
+    for(let tries=0;out.length<wanted && tries<Math.ceil(wanted/10)+1;tries++){
+      const batch=await generateStoreCatalog({...ctx,wanted:wanted-out.length},out.map(p=>p.name)).catch(()=>null);
+      if(!batch?.products?.length)break;
+      for(const p of batch.products){const key=clean(p.name,180).toLocaleLowerCase();if(!key||keys.has(key))continue;keys.add(key);out.push(p);if(out.length===wanted)break;}
     }
     return out;
   }
 
-  // Fallback: build a real store catalogue with the Worker's text model when generate-website is unavailable.
-  // This uses the signed-in user's token and the existing /api/ai-text route; no provider secret is exposed.
-  async function generateStoreWithWorkerAI(ctx) {
-    const c = auth()?.getClient?.();
-    const session = c ? await c.auth.getSession() : null;
-    const token = session?.data?.session?.access_token || '';
-    if (!token) throw new Error('צריך להתחבר כדי להפעיל את מנוע הגיבוי.');
-    const count = Math.min(10, ctx.wanted);
-    const prompt = 'Create the initial catalogue for a real online store. Store name: ' + (ctx.name || 'החנות שלי') +
-      '. Category: ' + (ctx.category || ctx.type) + '. Store type key: ' + ctx.type +
-      '. Owner brief: ' + ctx.brief.slice(0, 1200) +
-      '\nReturn ONLY one valid JSON object in Hebrew, no markdown, with this schema: ' +
-      '{"name":"store name","subheadline":"short Hebrew store description","aboutText":"short Hebrew about text","products":[' +
-      '{"name":"unique product name","description":"honest 1-2 sentence Hebrew description","category":"Hebrew subcategory",' +
-      '"price":number,"imagePrompt":"English photo prompt describing only the product, no text/logos","featured":boolean,' +
-      '"variants":["short option"]}]}.' +
-      '\nCreate up to ' + count + ' distinct products. If the owner listed an explicit catalog, use only its products and do not pad it with invented ones, even if only one remains. Use an owner-supplied product price in Israeli shekels only; otherwise use 0. Do not invent materials, certifications, guarantees, reviews, awards, ingredients, or claims. ' +
-      'Return only options explicitly provided by the owner, or [] if none. Interpret product options appropriate to this type: ' + (TYPE_HINT[ctx.type] || TYPE_HINT.custom) +
-      '. Do not include stock claims. Use diverse, specific products rather than generic placeholders.';
-    const response = await fetch('/api/ai-text', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({
-        system: 'You are NovaBuild AI, a professional Hebrew e-commerce store and product catalogue generator. Return valid JSON only. Do not invent factual product claims.',
-        messages: [{ role: 'user', content: prompt }],
-        max_tokens: 5000,
-        temperature: 0.55,
-        quality: 'high' // the whole catalogue in one call: the Worker uses its premium Claude model when configured
-      })
-    });
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok || !body.text) throw new Error(body.detail || body.error || 'מנוע הגיבוי לא זמין.');
-    const raw = String(body.text).replace(/^`{3}(?:json)?/i, '').replace(/`{3}$/i, '').trim();
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('מנוע הגיבוי לא החזיר קטלוג תקין.');
-    const data = JSON.parse(match[0]);
-    const products = (Array.isArray(data.products) ? data.products : []).filter(p => clean(p?.name, 180));
-    if (!products.length) throw new Error('מנוע הגיבוי לא החזיר מוצרים.');
-    return {
-      name: clean(data.name || ctx.name || 'החנות שלי', 160),
-      subheadline: clean(data.subheadline || data.aboutText || ctx.brief, 500),
-      aboutText: clean(data.aboutText || data.subheadline || ctx.brief, 2000),
-      products: products.slice(0, count)
-    };
-  }
-
   $('storeAiForm').addEventListener('submit', async event => {
     event.preventDefault();
-    const brief = $('storeAiBrief').value.trim();
-    const name = $('storeAiName').value.trim();
-    const category = $('storeAiCategory').value.trim();
+    const noBusiness=$('storeAiNoBusiness')?.checked===true||auth()?.isIndependentBuild?.()===true;
+    const profile=noBusiness?null:await auth()?.getGenerationProfile?.().catch(()=>null);
+    const p=profile&&!profile.onboarding_skipped?profile:{};
+    const brief = $('storeAiBrief').value.trim() || [p.industry,p.description,p.services].filter(Boolean).join(' · ');
+    const name = $('storeAiName').value.trim() || p.business_name || '';
+    const category = $('storeAiCategory').value.trim() || p.industry || '';
     const wantImages = $('storeAiImages').checked;
     const wanted = Math.min(MAX_PRODUCTS, Math.max(1, Math.round(Number($('storeAiCount').value) || 3)));
     const chosen = $('storeAiType').value; const storeType = chosen === 'auto' ? detectType(name + ' ' + category + ' ' + brief) : chosen === 'auto-vehicles' ? 'auto' : chosen;
@@ -183,48 +126,20 @@
     steps.replaceChildren(); setStatus('');
     if (review) review.hidden = true;
     try {
-      // 1. Store copy + products from the existing website engine (online-store mode).
-      let s = step('כותב את החנות והמוצרים עם AI… (עד דקה)');
-      const request = {
-        businessName: name || 'החנות שלי', siteType: 'Online store', siteStyle: 'luxury', conversionGoal: 'sales',
-        brief: ('חנות אונליין' + (category ? ' של ' + category : '') + '. ' + brief).slice(0, 1800), contactUrl: ''
-      };
-      // AI Design Learning: the store's own saved preferences (project scope "store") plus the owner's personal ones.
-      try { const st = await auth().getOrCreateEcommerceStore?.(); if (st?.id) Object.assign(request, { designProjectKind: 'store', designProjectId: st.id }); } catch (_) { /* preferences are optional */ }
-      // The AI providers are sometimes briefly overloaded ("high demand"). Wait and try again (3 tries) instead of failing.
-      let site = null, lastError = null, usedTextFallback = false;
-      for (let attempt = 1; attempt <= 3 && !site; attempt++) {
-        try { site = await auth().generateWebsiteWithAI(request); }
-        catch (e) {
-          lastError = e;
-          const busy = /זמין|unavailable|demand|overload|503|429|timeout|load failed|failed to fetch|edge function returned a non-2xx/i.test(String(e?.message || ''));
-          if (!busy || attempt === 3) break;
-          // Do not leave the owner waiting through repeated long retries if the independent Worker AI is available.
-          if (attempt === 1) {
-            s.update('המנוע הראשי עמוס — מנסה מנוע גיבוי לחנות…');
-            try {
-              site = await generateStoreWithWorkerAI({ name, category, brief, type: storeType, wanted });
-              usedTextFallback = true;
-              break;
-            } catch (fallbackError) {
-              lastError = fallbackError;
-            }
-          }
-          const wait = attempt * 10;
-          for (let left = wait; left > 0; left--) { s.update('מנועי ה-AI עמוסים כרגע. מנסה שוב בעוד ' + left + ' שניות (ניסיון ' + (attempt + 1) + ' מתוך 3)'); await new Promise(r => setTimeout(r, 1000)); }
-          s.update('כותב את החנות והמוצרים עם AI… (ניסיון ' + (attempt + 1) + ' מתוך 3)');
-        }
-      }
-      if (!site) { s.fail('מנוע ה-AI הראשי ומנוע הגיבוי לא זמינים כרגע'); throw new Error('ai-busy|' + String(lastError?.message || '')); }
+      // 1. Dedicated server-side commerce bot with explicit product count, no website engine.
+      let s = step('בוט החנויות מכין קטלוג…');
+      let site;
+      try { site=await generateStoreCatalog({name,category,brief,type:storeType,wanted,noBusiness}); }
+      catch(e) {s.fail('יצירת הקטלוג נכשלה, ניתן לנסות שוב.');throw e;}
       let products = (Array.isArray(site?.products) ? site.products : []).filter(p => clean(p?.name, 180));
       if (products.length < wanted) {
         s.done(products.length ? 'נכתבו ' + products.length + ' מוצרים ראשונים' : 'החנות נכתבה; המוצרים נכתבים בשלב נפרד');
         s = step('כותב עוד ' + (wanted - products.length) + ' מוצרים…');
-        products = await moreProducts(products, wanted, { name: name || site.name || '', category, brief, type: storeType });
+        products = await moreProducts(products, wanted, { name: name || site.name || '', category, brief, type: storeType, noBusiness });
       }
       products = products.slice(0, wanted);
       if (!products.length) { s.fail('ה-AI לא החזיר מוצרים. נסה לתאר בפירוט מה מוכרים.'); throw new Error('no-products'); }
-      s.done('נכתבו ' + products.length + ' מוצרים' + (usedTextFallback ? ' באמצעות מנוע הגיבוי' : '') + (products.length < wanted ? ' (ה-AI החזיר פחות ממה שביקשת)' : ''));
+      s.done('נכתבו ' + products.length + ' מוצרים' + (site.provider ? ' · '+site.provider : '') + (products.length < wanted ? ' (ה-AI החזיר פחות ממה שביקשת)' : ''));
 
       // 2. Store details (name/description only; currency, shipping and status stay as the owner set them).
       s = step('שומר את פרטי החנות…');
@@ -239,6 +154,8 @@
         storeContent = existingStore?.content && typeof existingStore.content === 'object' ? { ...existingStore.content } : {};
       } catch (_) { throw new Error('store-load'); }
       if (!existingStore) throw new Error('store-load');
+      if(p.logo_url&&!storeTheme.logo_url)storeTheme.logo_url=p.logo_url;
+      if (site.recipe && window.NovaBuildDesignSystem && !['style','mode','bg','surface','text','accent','font','recipe'].some(k=>storeTheme[k])) storeTheme.recipe=window.NovaBuildDesignSystem.normalize(site.recipe);
       if (storeType === 'jewelry' && existingStore) {
         const visualDefaults = ['style', 'mode', 'bg', 'surface', 'text', 'accent', 'font'].some(key => storeTheme[key]) ? {} : {
           style: 'luxury', mode: 'light', bg: '#f7f4ec', surface: '#fffcf5',

@@ -61,41 +61,98 @@
   });
   for (const id of ['productImage','productImages']) $(id)?.addEventListener('input',renderProductPhotos);
 
+  // Keep the original for already compatible photos; convert larger or HEIC photos on-device.
+  // Storage allows only JPEG/PNG/WebP, up to 5 MiB. Do not send the original HEIC to a third party.
+  const PRODUCT_PHOTO_LIMIT=5*1024*1024, PRODUCT_PHOTO_SOURCE_LIMIT=40*1024*1024;
+  const PRODUCT_PHOTO_TYPES=Object.freeze({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'});
+  async function prepareProductPhoto(file) {
+    const type=(file.type||'').toLowerCase();
+    const extension=(file.name||'').split('.').pop().toLowerCase();
+    const heic=/^image\/hei[cf](?:-sequence)?$/.test(type) || ((!type || type==='application/octet-stream') && /^(heic|heif)$/.test(extension));
+    const unknownRaster=(!type || type==='application/octet-stream') && /^(jpe?g|png|webp)$/.test(extension);
+    const supported=Object.hasOwn(PRODUCT_PHOTO_TYPES,type);
+    if (!file.size || (!supported && !heic && !unknownRaster)) throw new Error('photo-format');
+    if (file.size>PRODUCT_PHOTO_SOURCE_LIMIT) throw new Error('photo-size');
+    if (supported && file.size<=PRODUCT_PHOTO_LIMIT) return {blob:file,type,ext:PRODUCT_PHOTO_TYPES[type],converted:false};
+    const url=URL.createObjectURL(file);
+    let canvas;
+    try {
+      const img=await new Promise((resolve,reject)=>{
+        const image=new Image();
+        image.onload=()=>resolve(image);
+        image.onerror=()=>reject(new Error(heic?'photo-heic':'photo-decode'));
+        image.src=url;
+      });
+      const width=img.naturalWidth,height=img.naturalHeight;
+      if (!width || !height || width*height>64e6) throw new Error('photo-size');
+      // Preserve transparent backgrounds when converting PNG/WebP photos.
+      const target=(type==='image/png'||type==='image/webp'||unknownRaster&&/^(png|webp)$/.test(extension))?'image/webp':'image/jpeg';
+      canvas=document.createElement('canvas');
+      const context=canvas.getContext('2d');
+      if (!context) throw new Error('photo-decode');
+      for (const [edge,quality] of [[2400,0.9],[2000,0.85],[1600,0.8],[1200,0.75]]) {
+        const scale=Math.min(1,edge/Math.max(width,height));
+        canvas.width=Math.max(1,Math.round(width*scale));
+        canvas.height=Math.max(1,Math.round(height*scale));
+        context.drawImage(img,0,0,canvas.width,canvas.height);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,target,quality));
+        if (blob?.size && blob.size<=PRODUCT_PHOTO_LIMIT && Object.hasOwn(PRODUCT_PHOTO_TYPES,blob.type)) {
+          return {blob,type:blob.type,ext:PRODUCT_PHOTO_TYPES[blob.type],converted:true};
+        }
+      }
+      throw new Error('photo-size');
+    } finally {
+      URL.revokeObjectURL(url);
+      if(canvas){canvas.width=0;canvas.height=0;}
+    }
+  }
   // Use the media bucket's actual formats and size limit. Its URLs are public for storefront images.
   async function uploadProductImages(files) {
     const c = auth()?.getClient?.(), u = auth()?.getCurrentUser?.();
     if (!c || !u) { setStatus('productUploadStatus','צריך להתחבר כדי להעלות תמונות.',true); return; }
     if (uploadBusy || $('saveProductButton')?.disabled || !files.length) return;
-    const typeExt = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
     const version = productFormVersion;
     const current = () => version === productFormVersion && auth()?.getCurrentUser?.()?.id === u.id;
     const room = 13 - photoList().length;
     if (!room) { setStatus('productUploadStatus','אפשר לשמור תמונה ראשית ו-12 תמונות גלריה. הסירו תמונה לפני העלאה.',true); return; }
     const input = $('productUpload'), save = $('saveProductButton');
     const urls = [];
-    let rejected = 0, failed = 0;
+    let rejected = 0, failed = 0, converted = 0, heicFailed = 0, tooLarge = 0;
     uploadBusy=true; input.disabled=true; save.disabled=true;
     try {
       const bucket = c.storage.from('media');
       for (const f of files) {
         if (!current()) break;
-        const ext = Object.hasOwn(typeExt,f.type) ? typeExt[f.type] : '';
-        if (!ext || !f.size || f.size > 5 * 1024 * 1024 || urls.length >= room) { rejected++; continue; }
+        if (urls.length >= room) { rejected++; continue; }
+        setStatus('productUploadStatus','מכין תמונה: ' + f.name + '…');
+        let photo;
+        try { photo=await prepareProductPhoto(f); }
+        catch (error) {
+          rejected++;
+          if(error.message==='photo-heic') heicFailed++;
+          if(error.message==='photo-size') tooLarge++;
+          continue;
+        }
+        if (!current()) break; // The owner or edited product may have changed during decoding.
         setStatus('productUploadStatus','מעלה: ' + f.name + '…');
         try {
-          const path = u.id + '/product-' + crypto.randomUUID() + '.' + ext;
-          const { error } = await bucket.upload(path,f,{contentType:f.type,upsert:false,cacheControl:'31536000'});
+          const path = u.id + '/product-' + crypto.randomUUID() + '.' + photo.ext;
+          const { error } = await bucket.upload(path,photo.blob,{contentType:photo.type,upsert:false,cacheControl:'31536000'});
           if (error) throw error;
           const url = bucket.getPublicUrl(path).data?.publicUrl;
           if (!url || !validImageUrl(url)) throw new Error('invalid-public-url');
           urls.push(url);
+          if(photo.converted) converted++;
         } catch (_) { failed++; }
       }
       if (!current()) return;
       if (urls.length) setPhotoList([...new Set([...photoList(),...urls])]);
       const summary = [
         urls.length ? 'הועלו ' + urls.length + ' תמונות. לחצו על שמירת המוצר.' : '',
-        rejected ? rejected + ' לא נוספו: בדקו את הפורמט, מגבלת 5 MB והמקום בגלריה.' : '',
+        converted ? converted + ' הותאמו אוטומטית לתצוגה בחנות.' : '',
+        rejected ? rejected + ' לא נוספו: בדקו שקובץ התמונה תקין ושיש מקום בגלריה.' : '',
+        heicFailed ? 'הדפדפן לא קורא HEIC. נסו Safari עדכני באייפון או ייצאו את התמונה כ-JPG.' : '',
+        tooLarge ? 'תמונה גדולה מדי גם לאחר התאמה או חורגת מ-40 MB לקובץ מקור. נסו תמונה קטנה יותר.' : '',
         failed ? failed + ' לא הועלו. נסו שוב.' : ''
       ].filter(Boolean).join(' ');
       setStatus('productUploadStatus',summary,Boolean(rejected || failed));
@@ -248,7 +305,7 @@
       const detail = items.map(item => item.product_name+(item.variant?' ('+item.variant+')':'')+' × '+item.quantity).join(' · ');
       const address = String(o.shipping_address?.text || '').trim(), note = String(o.customer_note || '').trim();
       const contact = [o.customer_phone, o.customer_email].filter(Boolean).join(' · ');
-      return '<tr><td><strong>'+escapeHtml(o.order_number)+'</strong><small>'+escapeHtml(detail)+'</small>'+(o.coupon_code?'<small>קופון: '+escapeHtml(o.coupon_code)+'</small>':'')+'</td><td>'+escapeHtml(o.customer_name)+'<small>'+escapeHtml(contact)+'</small>'+(address?'<small>כתובת: '+escapeHtml(address)+'</small>':'')+(note?'<small>הערה: '+escapeHtml(note)+'</small>':'')+'</td><td>'+money(o.total,o.currency)+'</td><td><span class="tag">'+escapeHtml(statusText(o.payment_status))+'</span></td><td><select class="ecommerce-order-status" data-order-status="'+escapeHtml(o.id)+'" aria-label="סטטוס הזמנה">'+options.map(s=>'<option value="'+s+'" '+(o.status===s?'selected':'')+'>'+statusText(s)+'</option>').join('')+'</select></td><td>'+dateText(o.created_at)+'</td></tr>';
+      return '<tr><td data-label="מספר"><strong>'+escapeHtml(o.order_number)+'</strong><small>'+escapeHtml(detail)+'</small>'+(o.coupon_code?'<small>קופון: '+escapeHtml(o.coupon_code)+'</small>':'')+'</td><td data-label="לקוח">'+escapeHtml(o.customer_name)+'<small>'+escapeHtml(contact)+'</small>'+(address?'<small>כתובת: '+escapeHtml(address)+'</small>':'')+(note?'<small>הערה: '+escapeHtml(note)+'</small>':'')+'</td><td data-label="סכום">'+money(o.total,o.currency)+'</td><td data-label="תשלום"><span class="tag">'+escapeHtml(statusText(o.payment_status))+'</span></td><td data-label="סטטוס"><select class="ecommerce-order-status" data-order-status="'+escapeHtml(o.id)+'" aria-label="סטטוס הזמנה">'+options.map(s=>'<option value="'+s+'" '+(o.status===s?'selected':'')+'>'+statusText(s)+'</option>').join('')+'</select></td><td data-label="נוצרה">'+dateText(o.created_at)+'</td></tr>';
     }).join('');
   }
   async function loadDashboard() {
@@ -258,7 +315,7 @@
       ++linkCheck;
       $('storePublicLink')?.replaceChildren('התחברו כדי לראות את מצב החנות ואת הקישור.');
       if ($('storeStatusBadge')) $('storeStatusBadge').textContent = 'לא מחובר';
-      setStatus('productListStatus','כדי לנהל מוצרים והזמנות צריך להתחבר לחשבון NovaBuild.',true);
+      setStatus('productListStatus','כדי לנהל מוצרים והזמנות צריך להתחבר לחשבון NovaBlink.',true);
       $('productRows').innerHTML = '<tr><td colspan="5">התחבר לחשבון כדי לטעון מוצרים.</td></tr>';
       $('orderRows').innerHTML = '<tr><td colspan="6">התחבר לחשבון כדי לטעון הזמנות.</td></tr>';
       return;
@@ -325,7 +382,7 @@
       a.href = url; a.download = store.slug + '.html'; document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       setStatus('storePublishStatus', store.status === 'published'
-        ? 'קובץ החנות הורד. אפשר להעלות אותו לכל אחסון אתרים — המוצרים, המלאי וההזמנות ממשיכים להגיע ל-NovaBuild.'
+        ? 'קובץ החנות הורד. אפשר להעלות אותו לכל אחסון אתרים — המוצרים, המלאי וההזמנות ממשיכים להגיע ל-NovaBlink.'
         : 'קובץ החנות הורד, אבל החנות עדיין בטיוטה. סמן אותה כמפורסמת כדי שלקוחות יראו מוצרים ויוכלו להזמין.');
     } catch (_) { setStatus('storePublishStatus','לא הצלחנו להכין את קובץ החנות. נסה שוב.',true); }
     finally { button.disabled = false; }
@@ -412,6 +469,14 @@
     if (next === 'published' && (!catalogLoaded || !products.some(canOrder))) {
       setStatus('storePublishStatus','לפני פרסום, בחרו בקטלוג מוצר אחד לפחות עם מחיר ומלאי וסמנו אותו כפעיל.',true);
       return;
+    }
+    if(next==='published'){
+      const pages=store.content?.pages||{};
+      if(!['privacy','terms','accessibility','contact','shipping','warranty'].every(k=>String(pages[k]||'').trim())||!String(store.return_policy||'').trim()){
+        setStatus('storePublishStatus','לפני פרסום יש להשלים בעיצוב ותוכן את מסמכי הפרטיות, תנאים, נגישות, פרטי העסק, משלוח ואחריות ואת מדיניות ההחזרות בהגדרות החנות.',true);
+        const legal=document.getElementById('storeDesign');if(legal){legal.open=true;legal.scrollIntoView?.({block:'start'});}return;
+      }
+      if(!confirm('האם בדקתם שהפרטים והמדיניות אמיתיים ותואמים את העסק ואת הדין החל, ושמותר לפרסם אותם?'))return;
     }
     button.disabled=true;
     try {
