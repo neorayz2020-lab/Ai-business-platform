@@ -25,13 +25,14 @@ export async function resolvePinned(url,resolve=lookup) {
   if(!ipv4.length||ipv4.some(x=>!publicIPv4(x.address)))throw Error('Address not allowed');
   return ipv4[0].address;
 }
-export async function safeFetch(value,{resolve=lookup,requester,deadline=Date.now()+10000,limit=512*1024,method='GET'}={}) {
+export async function safeFetch(value,{resolve=lookup,requester,deadline=Date.now()+10000,limit=512*1024,method='GET',maxRedirects=3}={}) {
   let u=validatedURL(value);
-  for(let i=0;i<4;i++){
+  for(let i=0;i<=maxRedirects;i++){
     if(Date.now()>=deadline)throw Error('Scan timed out');
     const ip=await Promise.race([resolvePinned(u,resolve),new Promise((_,reject)=>{const t=setTimeout(()=>reject(Error('DNS timed out')),Math.max(1,deadline-Date.now()));t.unref();})]);
     const response=await (requester||requestPinned)(u,ip,{deadline,limit,method});
     if([301,302,303,307,308].includes(response.status)){
+      if(i===maxRedirects)throw Error('Redirect limit reached');
       if(!response.headers.location)throw Error('Invalid redirect');
       const next=validatedURL(new URL(response.headers.location,u));
       if(u.protocol==='https:'&&next.protocol!=='https:')throw Error('HTTPS downgrade denied');

@@ -40,3 +40,15 @@ do $$ begin
  begin perform state_hash from public.external_shopify_states;raise exception 'OAuth state read allowed';exception when insufficient_privilege then null;end;
 end $$;
 reset role;
+-- Funnel: one completed/inactive cart without observed handoff, another with WhatsApp click.
+do $$ declare f jsonb; begin
+ if not public.external_shop_event('11111111-0000-0000-0000-000000000001','https://a.example.com','33333333-0000-0000-0000-000000000003','exit','',0,0,'ILS') then raise exception 'exit failed';end if;
+ perform public.external_shop_event('11111111-0000-0000-0000-000000000001','https://a.example.com','44444444-0000-0000-0000-000000000004','entry','',0,0,'ILS');
+ perform public.external_shop_event('11111111-0000-0000-0000-000000000001','https://a.example.com','44444444-0000-0000-0000-000000000004','add','SKU2',1,900,'ILS');
+ perform public.external_shop_event('11111111-0000-0000-0000-000000000001','https://a.example.com','44444444-0000-0000-0000-000000000004','whatsapp_click','',0,0,'ILS');
+ perform public.external_shop_event('11111111-0000-0000-0000-000000000001','https://a.example.com','44444444-0000-0000-0000-000000000004','exit','',0,0,'ILS');
+ f:=public.external_shop_funnel('11111111-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001');
+ if (f->>'cart_sessions')::integer<>2 or (f->>'inactive_cart_no_handoff')::integer<>1 or (f->>'whatsapp_click_sessions')::integer<>1 or f->>'confirmed_orders' is not null then raise exception 'Funnel misclassified: %',f;end if;
+ f:=public.external_shop_funnel('11111111-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002');
+ if (f->>'sessions')::integer<>0 then raise exception 'Funnel tenant leak';end if;
+end $$;

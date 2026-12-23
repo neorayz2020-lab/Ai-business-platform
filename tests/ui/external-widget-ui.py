@@ -1,0 +1,62 @@
+"""Actual widget and Worker in Chromium. DB RPC backed by disposable Postgres in CI."""
+import json, os, subprocess, time, urllib.request
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+repo=Path(__file__).resolve().parents[2]
+server=subprocess.Popen(["node","tests/fixtures/external-widget-server.mjs"],cwd=repo)
+def results():
+    return json.loads(urllib.request.urlopen("http://127.0.0.1:8792/fixture-results",timeout=4).read())
+try:
+    for _ in range(40):
+        try:
+            results();break
+        except Exception:time.sleep(.2)
+    with sync_playwright() as p:
+        browser=p.chromium.launch()
+        page=browser.new_page(viewport={"width":390,"height":844})
+        errors=[]
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        # Keep production closed Shadow DOM unchanged. Capture test reference only in this disposable page.
+        page.add_init_script("""const orig=Element.prototype.attachShadow; Element.prototype.attachShadow=function(opts){const root=orig.call(this,opts);if(this.hasAttribute('data-nova-widget'))window.qaShadow=root;return root;};""")
+        page.goto("http://127.0.0.1:8791/")
+        page.wait_for_function("window.qaShadow && window.qaShadow.querySelector('form')")
+        page.click("#add")
+        page.evaluate("""()=>{const form=qaShadow.querySelector('form');form.querySelectorAll('input')[0].value='Widget QA';form.querySelectorAll('input')[1].value='qa-widget@example.test';form.dispatchEvent(new Event('submit',{cancelable:true}));}""")
+        page.wait_for_timeout(300)
+        assert not results()["events"],"pre-consent lead/cart leaked"
+        page.evaluate("""()=>[...qaShadow.querySelectorAll('button')].find(x=>x.textContent==='אפשר').click()""")
+        page.wait_for_function("""[...qaShadow.querySelectorAll('button')].some(x=>x.textContent==='בטל הסכמת מדידה')""")
+        page.click("#add")
+        page.evaluate("""()=>{const f=qaShadow.querySelector('form');f.querySelector('input[type=checkbox]').checked=true;f.dispatchEvent(new Event('submit',{cancelable:true}));}""")
+        page.wait_for_function("""qaShadow.querySelector('[role=status]').textContent==='הפנייה נשלחה'""")
+        # Don't actually navigate to WhatsApp. The widget click listener is exercised with navigation prevented.
+        page.evaluate("""()=>{const a=[...qaShadow.querySelectorAll('a')].find(x=>x.textContent==='וואטסאפ');a.addEventListener('click',e=>e.preventDefault(),{once:true});a.click();}""")
+        for _ in range(20):
+            events=results()["events"]
+            if any(x.get("p_kind")=="whatsapp_click" for x in events):break
+            time.sleep(.1)
+        assert sum(x.get("p_kind")=="entry" for x in events)==1
+        assert sum(x.get("p_kind")=="add" for x in events)==1
+        assert sum(x.get("p_kind")=="lead" for x in events)==1
+        assert sum(x.get("p_kind")=="whatsapp_click" for x in events)==1
+        assert not any(x.get("p_kind") in ("order","purchase") for x in events)
+        page.evaluate("""()=>[...qaShadow.querySelectorAll('button')].find(x=>x.textContent==='בטל הסכמת מדידה').click()""")
+        page.click("#add")
+        page.wait_for_timeout(350)
+        r=results();assert sum(x.get("p_kind")=="add" for x in r["events"])==1,"cart transmitted after withdrawal"
+        assert not errors,errors
+        if r["db"] is not None:
+            assert r["db"]["leads"]==1
+            assert r["db"]["funnel"]["cart_sessions"]==1
+            assert r["db"]["funnel"]["whatsapp_click_sessions"]==1
+            assert r["db"]["funnel"]["confirmed_orders"] is None
+            assert r["db"]["funnel"]["inactive_cart_no_handoff"]==0
+        out=repo/"qa-external"
+        out.mkdir(exist_ok=True)
+        (out/"widget-result.json").write_text(json.dumps(r,indent=2))
+        page.screenshot(path=str(out/"widget-fixture.png"),full_page=True)
+        print("PASS",r["mode"])
+        browser.close()
+finally:
+    server.terminate()
+    server.wait(timeout=5)

@@ -40,7 +40,7 @@ export async function externalRoute(request,env,{supabaseURL,publishableKey,fetc
   if(action==='external-widget-config'&&request.method==='GET')return reply(widgetSettings(site.settings),200,cors(origin));
   if(action==='external-widget-event'&&request.method==='POST'){
    const b=await body(request);
-   if(b.consent===true&&['entry','heartbeat','exit','product_view','add','remove','cart_summary','checkout'].includes(b.kind)){
+   if(b.consent===true&&['entry','heartbeat','exit','product_view','add','remove','cart_summary','checkout','whatsapp_click'].includes(b.kind)){
     if(!uuid(b.session))return reply({error:'Invalid session'},400,cors(origin));
     const product=typeof b.product==='string'&&/^[a-zA-Z0-9_.-]{1,80}$/.test(b.product)?b.product:'';
     const quantity=Number.isInteger(b.quantity)&&b.quantity>=0&&b.quantity<=10000?b.quantity:0;
@@ -99,7 +99,7 @@ export async function externalRoute(request,env,{supabaseURL,publishableKey,fetc
   return reply({site:(await db(path+'&select='+PUBLIC_FIELDS))[0]});
  }
  if(b.action==='revisions')return reply({revisions:await db('external_site_revisions?site_id=eq.'+site.id+'&select=id,before_settings,after_settings,created_at&order=created_at.desc&limit=20')});
- if(b.action==='stats'){const [days,sessions,events]=await Promise.all([db('external_site_daily?select=day,visits,leads&site_id=eq.'+site.id+'&order=day.desc&limit=30'),db('external_shop_sessions?select=entered_at,last_seen,exited_at&site_id=eq.'+site.id+'&order=entered_at.desc&limit=100'),db('external_shop_events?select=kind,product_id,quantity,amount_minor,currency,created_at&site_id=eq.'+site.id+'&order=created_at.desc&limit=100')]);return reply({days,sessions,events});}
+ if(b.action==='stats'){const [days,sessions,events,funnel]=await Promise.all([db('external_site_daily?select=day,visits,leads&site_id=eq.'+site.id+'&order=day.desc&limit=30'),db('external_shop_sessions?select=entered_at,last_seen,exited_at&site_id=eq.'+site.id+'&order=entered_at.desc&limit=100'),db('external_shop_events?select=kind,product_id,quantity,amount_minor,currency,created_at&site_id=eq.'+site.id+'&order=created_at.desc&limit=100'),db('rpc/external_shop_funnel',{method:'POST',body:JSON.stringify({p_id:site.id,p_owner:user.id})})]);return reply({days,sessions,events,funnel});}
  return err('פעולה לא נתמכת',400);
  }catch{return err('הבקשה נכשלה או נחסמה על ידי הגנת האבטחה.',400);}
 }

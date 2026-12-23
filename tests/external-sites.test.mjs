@@ -59,3 +59,8 @@ test('owner verification and explicit settings approval, wrong account denied, o
  assert.equal((await externalRoute(request('external-sites','POST',{action:'scan',url:'https://shop.com'},{Authorization:'Bearer owner'}),{}, {supabaseURL:'https://db.example.com',publishableKey:'p',fetcher})).status,503);
  assert.deepEqual(widgetSettings({whatsapp:'0500000000',instagram:'@shop',banner:'<script>alert(1)</script>',code:'evil',analytics:'true'}),{whatsapp:'972500000000',instagram:'shop',banner:'<script>alert(1)</script>',leads:false,analytics:false,commerce:false,privacyURL:''});
 });
+test('public navigation audit avoids actions and query strings; smoke redirects remain bounded',async()=>{
+ const html='<title>QA</title><a href="/cart">Cart</a><a href="/account/logout">Logout</a><a href="/checkout">Checkout</a><a href="/product?add=1">Add</a><a href="/about">About</a><a href="/shipping">Shipping</a>';
+ const result=inspectHTML(html,'https://public.com/');assert.deepEqual(result.links,['https://public.com/about','https://public.com/shipping']);
+ let calls=0;await assert.rejects(safeFetch('https://public.com/',{maxRedirects:0,resolve:async()=>[{family:4,address:'93.184.216.34'}],requester:async()=>{calls++;return {status:301,headers:{location:'https://public.com/next'}};}}));assert.equal(calls,1);
+});

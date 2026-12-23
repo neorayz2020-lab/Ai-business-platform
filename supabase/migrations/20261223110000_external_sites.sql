@@ -85,7 +85,7 @@ create table public.external_shop_events (
  id bigint generated always as identity primary key,
  site_id uuid not null references public.external_sites(id) on delete cascade,
  session_id uuid not null,
- kind text not null check(kind in ('product_view','add','remove','cart_summary','checkout')),
+ kind text not null check(kind in ('product_view','add','remove','cart_summary','checkout','whatsapp_click')),
  product_id text not null default '' check(length(product_id)<=80),
  quantity integer not null default 0 check(quantity between 0 and 10000),
  amount_minor integer not null default 0 check(amount_minor between 0 and 100000000),
@@ -113,7 +113,7 @@ begin
   insert into public.external_shop_sessions(site_id,session_id) values(p_id,p_session) on conflict(site_id,session_id) do nothing;
  elsif p_kind in ('heartbeat','exit') then
   update public.external_shop_sessions set last_seen=now(),exited_at=case when p_kind='exit' then now() else null end where site_id=p_id and session_id=p_session;
- elsif p_kind in ('product_view','add','remove','cart_summary','checkout') and site.settings->>'commerce'='true' then
+ elsif p_kind in ('product_view','add','remove','cart_summary','checkout','whatsapp_click') and site.settings->>'commerce'='true' then
   if not exists(select 1 from public.external_shop_sessions where site_id=p_id and session_id=p_session) then return false;end if;
   if (select count(*) from public.external_shop_events where site_id=p_id and session_id=p_session)>=200 then return false;end if;
   insert into public.external_shop_events(site_id,session_id,kind,product_id,quantity,amount_minor,currency)
@@ -124,4 +124,25 @@ begin
 end; $$;
 revoke all on function public.external_shop_event(uuid,text,uuid,text,text,integer,integer,text) from public,anon,authenticated;
 grant execute on function public.external_shop_event(uuid,text,uuid,text,text,integer,integer,text) to service_role;
+create function public.external_shop_funnel(p_id uuid,p_owner uuid)
+returns jsonb language sql security definer set search_path=pg_catalog,public as $$
+ with flags as (
+  select s.session_id,s.exited_at is not null or s.last_seen < now()-interval '90 seconds' as inactive,
+   coalesce(bool_or(e.kind in ('add','cart_summary') and e.quantity>0),false) as had_cart,
+   coalesce(bool_or(e.kind='checkout'),false) as checkout,
+   coalesce(bool_or(e.kind='whatsapp_click'),false) as whatsapp
+  from public.external_shop_sessions s
+  join public.external_sites t on t.id=s.site_id and t.user_id=p_owner
+  left join public.external_shop_events e on e.site_id=s.site_id and e.session_id=s.session_id
+  where s.site_id=p_id and s.entered_at>=now()-interval '30 days'
+  group by s.session_id,s.exited_at,s.last_seen
+ )
+ select jsonb_build_object('sessions',count(*),'cart_sessions',count(*) filter(where had_cart),
+  'inactive_cart_no_handoff',count(*) filter(where had_cart and inactive and not checkout and not whatsapp),
+  'checkout_click_sessions',count(*) filter(where checkout),
+  'whatsapp_click_sessions',count(*) filter(where whatsapp),'confirmed_orders',null)
+ from flags;
+$$;
+revoke all on function public.external_shop_funnel(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.external_shop_funnel(uuid,uuid) to service_role;
 commit;

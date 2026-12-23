@@ -12,7 +12,7 @@
  const panel=document.createElement('section');root.append(panel);const add=(tag,text,parent=panel)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e;};
  const link=(text,url,parent=panel)=>{const e=add('a',text,parent);e.href=url;e.target='_blank';e.rel='noopener noreferrer';return e;};
  if(cfg.banner)add('p',cfg.banner);
- if(cfg.whatsapp&&/^[1-9]\d{7,14}$/.test(cfg.whatsapp))link('וואטסאפ','https://wa.me/'+cfg.whatsapp);
+ const wa=cfg.whatsapp&&/^[1-9]\d{7,14}$/.test(cfg.whatsapp)?link('וואטסאפ','https://wa.me/'+cfg.whatsapp):null;
  if(cfg.instagram&&/^[\w.]{1,30}$/.test(cfg.instagram))link('אינסטגרם','https://www.instagram.com/'+cfg.instagram+'/');
  let privacy='';try{const p=new URL(cfg.privacyURL);if(p.protocol==='https:')privacy=p.href;}catch{}
  if(cfg.leads&&privacy){
@@ -29,9 +29,10 @@
   heartbeat=setInterval(()=>{if(!document.hidden)event('heartbeat');},30000);
   const visibility=()=>event(document.hidden?'exit':'heartbeat'),leave=()=>event('exit');
   document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',leave);
-  const cart=e=>{const d=e.detail||{};if(cfg.commerce&&['product_view','add','remove','cart_summary','checkout'].includes(d.kind)){event(d.kind,{product:d.product,quantity:d.quantity,amountMinor:d.amountMinor,currency:d.currency});}};
+  const cart=e=>{const d=e.detail||{};if(cfg.commerce&&['product_view','add','remove','cart_summary','checkout','whatsapp_click'].includes(d.kind)){event(d.kind,{product:d.product,quantity:d.quantity,amountMinor:d.amountMinor,currency:d.currency});}};
   window.addEventListener('novablink:commerce',cart);
-  stop.onclick=()=>{event('exit');enabled=false;clearInterval(heartbeat);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',leave);window.removeEventListener('novablink:commerce',cart);box.remove();};
+  const clickedWA=()=>{if(cfg.commerce)event('whatsapp_click');};wa?.addEventListener('click',clickedWA);
+  stop.onclick=()=>{event('exit');enabled=false;clearInterval(heartbeat);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',leave);window.removeEventListener('novablink:commerce',cart);wa?.removeEventListener('click',clickedWA);box.remove();};
  }catch{sent=false;}};no.onclick=()=>box.remove();}
  if(!panel.children.length)return;
  document.body.append(host);
