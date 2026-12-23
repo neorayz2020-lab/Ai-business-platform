@@ -17,3 +17,5 @@ package-lock.json
 .dev.vars
 worker.js
 tests/
+external-scanner/
+external-sites-worker.js
