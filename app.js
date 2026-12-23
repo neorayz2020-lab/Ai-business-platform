@@ -273,9 +273,13 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
   const services = Array.isArray(ai?.sections) && ai.sections.length >= 3 ? ai.sections.slice(0,3) : [];
   const cards = [0,1,2].map(i => ({
     title: sectionEdits?.[i]?.title?.trim() || services[i]?.title || [t('תכנון מדויק','Clear strategy'),t('ביצוע מקצועי','Professional delivery'),t('ליווי אישי','Personal guidance')][i],
-    text: sectionEdits?.[i]?.text?.trim() || services[i]?.text || brief
+    text: sectionEdits?.[i]?.text?.trim() || services[i]?.text || [t('ספרו לנו מה אתם צריכים, ונציע את הדרך המתאימה.','Tell us what you need and we will suggest the right option.'),t('הפרטים, המועד והמחיר נקבעים ישירות מול העסק.','Details, timing and price are agreed directly with the business.'),t('יש שאלה? אפשר לפנות אלינו לפני שמחליטים.','Have a question? Contact us before you decide.')][i]
   }));
-  const benefits = Array.isArray(ai?.benefits) && ai.benefits.length >= 3 ? ai.benefits.slice(0,3) : cards;
+  const benefits = Array.isArray(ai?.benefits) && ai.benefits.length >= 3 ? ai.benefits.slice(0,3) : [
+    {title:t('פנייה ישירה','Direct contact'),text:t('מדברים ישירות עם העסק, בטלפון או בהודעה.','Talk to the business directly, by phone or message.')},
+    {title:t('התאמה לצורך','Fitted to your need'),text:t('מספרים מה חשוב לכם, והעסק מציע פתרון מתאים.','Say what matters to you and the business suggests a suitable option.')},
+    {title:t('סיכום ברור','Clear agreement'),text:t('מסכמים את הפרטים לפני שמתחילים.','Agree the details before starting.')}
+  ];
   const faqs = Array.isArray(ai?.faqs) && ai.faqs.length >= 4 ? ai.faqs.slice(0,4) : [
     {question:t('מה כולל השירות?','What does the service include?'),answer:t('היקף השירות יוגדר בהתאם לצורך ולפרטים שיסוכמו מראש.','The scope will be defined based on your needs and the details agreed in advance.')},
     {question:t('איך מתחילים?','How do we get started?'),answer:t('פנו לעסק דרך פרטי הקשר כדי לתאם שיחה ולהבין את הצורך.','Contact the business to arrange a conversation and clarify your needs.')},
@@ -451,16 +455,23 @@ liveEditIds.forEach(id => {
 });
 
 
+// "cut, beard trim; care" -> up to three short service names.
+function starterServices(text) {
+  return [...new Set(String(text || '').split(/[,،;\n•·|]+/).map(v => v.trim()).filter(v => v.length >= 2 && v.length <= 60))].slice(0, 3);
+}
+// Saved business facts fill only empty fields; anything the owner typed always wins.
+function fillSiteFromProfile(profile) {
+  if (!profile || profile.onboarding_skipped) return;
+  const fill=(id,v)=>{const e=$('#'+id);if(e&&!e.value.trim()&&v){e.value=v;autofilledProfileFields.set(id,v);}};
+  fill('siteName',profile.business_name);fill('siteBrief',[profile.industry,profile.description,profile.services,profile.target_audience,profile.service_area].filter(Boolean).join(' · '));fill('siteContact',profile.whatsapp_phone||profile.public_phone);fill('siteWhatsapp',profile.whatsapp_phone);fill('siteInstagram',profile.instagram_url);
+  const assets=Array.isArray(profile.image_urls)?profile.image_urls:[];fill('siteImage',assets[0]);fill('siteImageAbout',assets[1]);fill('siteImageAmbience',assets[2]);if ($('#siteGallery')?.value==='[]'&&assets.length>3){$('#siteGallery').value=JSON.stringify(assets.slice(3));autofilledProfileFields.set('siteGallery',$('#siteGallery').value);}
+}
 $('#makeAIWebsite').addEventListener('click', async () => {
   const status = $('#aiWebsiteStatus');
   const button = $('#makeAIWebsite');
   const noBusiness=$('#siteNoBusiness')?.checked===true||window.NovaBuildAuth?.isIndependentBuild?.()===true;
   const profile=!noBusiness ? await window.NovaBuildAuth?.getGenerationProfile?.().catch(()=>null) : null;
-  if(profile&&!profile.onboarding_skipped){
-    const fill=(id,v)=>{const e=$('#'+id);if(e&&!e.value.trim()&&v){e.value=v;autofilledProfileFields.set(id,v);}};
-    fill('siteName',profile.business_name);fill('siteBrief',[profile.industry,profile.description,profile.services,profile.target_audience,profile.service_area].filter(Boolean).join(' · '));fill('siteContact',profile.whatsapp_phone||profile.public_phone);fill('siteWhatsapp',profile.whatsapp_phone);fill('siteInstagram',profile.instagram_url);
-    const assets=Array.isArray(profile.image_urls)?profile.image_urls:[];fill('siteImage',assets[0]);fill('siteImageAbout',assets[1]);fill('siteImageAmbience',assets[2]);if ($('#siteGallery')?.value==='[]'&&assets.length>3){$('#siteGallery').value=JSON.stringify(assets.slice(3));autofilledProfileFields.set('siteGallery',$('#siteGallery').value);}
-  }
+  fillSiteFromProfile(profile);
   const brief = $('#siteBrief').value.trim();
   if (!brief && !$('#siteName').value.trim()) { status.textContent = 'כתבו כמה מילים על העסק (שם או תחום) ולחצו שוב.'; $('#siteBrief').focus(); return; }
   button.disabled = true;
@@ -614,7 +625,12 @@ async function addSiteImages(website, status) {
   autoSaveProject();
   status.textContent = ['hero','about','ambience'].some(k => !images[k] && !selected[k]) ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות. בדקו וערכו לפני פרסום.';
 }
-$('#makeBrief').addEventListener('click', () => {
+$('#makeBrief').addEventListener('click', async () => {
+  const noBusiness = $('#siteNoBusiness')?.checked === true || window.NovaBuildAuth?.isIndependentBuild?.() === true;
+  const profile = noBusiness ? null : await window.NovaBuildAuth?.getGenerationProfile?.().catch(() => null);
+  fillSiteFromProfile(profile);
+  // Without AI the service cards show the owner's own saved services instead of generic titles.
+  if (profile) starterServices(profile.services).forEach((title, i) => { const f = $('#service' + (i + 1) + 'Title'); if (f && !f.value.trim()) { f.value = title; autofilledProfileFields.set(f.id, title); } });
   if (!($('#siteBrief').value.trim() || $('#siteName').value.trim())) { generateWebsite(); return; }
   startNewProject(); resetWebsiteResult(); generateWebsite(); autoSaveProject(600);
   // The basic version gets photos too (AI image engines, then free stock photos), so a site is never left without images.

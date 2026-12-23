@@ -311,3 +311,6 @@ body:is([data-recipe="0"],[data-recipe="3"]) .sf-hero.has-img p{color:white}
 .sf-button:focus-visible,.sf-skip:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2378db;outline-offset:3px}
 .nb-consent{padding:16px;background:#fff;color:#151515;border:1px solid #555;border-radius:12px;line-height:1.7;margin:12px 0}
 .nb-consent[hidden]{display:none}.nb-consent .sf-button{background:#fff;color:#151515;border:2px solid #444;margin:6px;white-space:normal;min-height:44px}
+
+/* A store without a hero photo must not show an empty frame (display:block above would override [hidden]). */
+.sf-hero-img[hidden]{display:none!important}

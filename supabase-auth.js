@@ -220,6 +220,13 @@
       window.dispatchEvent(new CustomEvent('novabuild:business-profile', {detail:{profile:businessProfile}}));
       return businessProfile;
     },
+    async saveLegalDetails(details) {
+      if (!client || !currentUser) return;
+      const owner = currentUser.id;
+      const { error } = await client.from('business_profiles').upsert({ user_id: owner, legal_details: details }, { onConflict: 'user_id' });
+      if (error) throw new Error(error.message);
+      if (businessProfile?.user_id === owner) businessProfile = { ...businessProfile, legal_details: details };
+    },
     async saveWebsiteProject(payload) {
       if (!client) throw new Error('Account service is not configured.');
       if (!currentUser) throw new Error('Sign in to save this website to your account.');

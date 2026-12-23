@@ -10,6 +10,7 @@
     kids.flat().forEach(c => c != null && c !== false && n.append(c.nodeType ? c : document.createTextNode(String(c))));
     return n;
   };
+  const heUI = () => document.documentElement.lang !== 'en';
   const link = slug => location.origin + '/s/' + slug;
   const slugOf = (name) => { const base = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24); return (base.length >= 3 ? base : 'site') + '-' + Math.random().toString(36).slice(2, 6); };
   const state = { sites: [], msg: '', kind: 'info', busy: false, slug: '', project: '', done: '', legal:{}, reviewed:false,analytics:false,stats:[] };
@@ -30,7 +31,11 @@
     const project = window.NovaBuildSite.getProjectId?.() || '';
     const published = window.NovaBuildSite.getPublishedSlug?.() || '';
     if (!state.slug || state.project !== project || state.slug !== published) { state.slug = published || slugOf(window.NovaBuildSite.getName()); state.done = ''; }
-    if(state.project!==project){state.legal={};state.reviewed=false;state.analytics=false;}
+    const firstOpen=!Object.values(state.legal).some(Boolean);
+    if(state.project!==project||firstOpen){
+      const profile=window.NovaBuildAuth?.isIndependentBuild?.()||document.getElementById('siteNoBusiness')?.checked?null:await auth().getBusinessProfile?.().catch(()=>null);
+      state.legal=window.NovaSiteLegal?.prefill?.(profile?.legal_details,profile,document.getElementById('siteAddress')?.value,heUI())||{};state.reviewed=false;state.analytics=false;
+    }
     state.project = project;
     await loadSites(); say('בחר כתובת לאתר ולחץ "קבל קישור".', 'info');
   }
@@ -85,7 +90,7 @@
       const unlabeled = [...doc.querySelectorAll('input:not([type=hidden]),textarea,select')].filter(f => !(f.id && doc.querySelector('label[for="' + f.id + '"]')) && !f.closest('label') && !f.getAttribute('aria-label')).length;
       if (unlabeled) issues.push(unlabeled + ' שדות בטופס בלי תווית');
       if (!/href="#main"|skip/i.test(html)) issues.push('אין קישור "דילוג לתוכן"');
-      if (!/הצהרת נגישות|Accessibility statement/i.test(html)) issues.push('אין הצהרת נגישות');
+      if (!/id="nb-accessibility"|הצהרת נגישות|Accessibility statement/i.test(html)) issues.push('אין מידע על נגישות');
     } catch (_) {}
     return issues;
   }
@@ -109,6 +114,8 @@
         const m = res.error.message || '';
         throw new Error(/duplicate|unique/i.test(m) ? 'הכתובת הזו תפוסה. נסה כתובת אחרת.' : /limit/i.test(m) ? 'אפשר לפרסם עד 10 אתרים. הסר אחד קודם.' : 'הפרסום נכשל. נסה שוב.');
       }
+      // Reused for the next site. Failing to remember the text must not block a valid publication.
+      if(!document.getElementById('siteNoBusiness')?.checked&&!auth().isIndependentBuild?.())await auth().saveLegalDetails?.(window.NovaSiteLegal.normalize(state.legal)).catch(error=>console.warn('Legal details were not saved for reuse',error?.message));
       // A database success is not sufficient: use a public Worker response, with no signed-in cookies or auth.
       window.NovaBuildSite.setPublishedSlug?.(slug); // retain draft linkage for a retry, never expose URL until verified
       const probe = await fetch(link(slug), { method: 'HEAD', credentials:'omit', cache:'no-store', redirect:'error', signal: AbortSignal.timeout(15000) });
@@ -131,8 +138,8 @@
     const input = el('input', { value: state.slug, maxlength: '40', dir: 'ltr', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'כתובת האתר', oninput: e => { state.slug = e.target.value; } });
     panel.append(...[el('h3', { text: 'קבל קישור לאתר' }),
       el('p', { class: 'muted', text: 'ניצור קישור ציבורי בכתובת NovaBuild ונבדוק אותו ללא התחברות. חיבור דומיין אישי – בקרוב.' }),
-      el('details',{open:true},el('summary',{text:'פרטי עסק ומסמכים לפני פרסום · חובה לבדוק'}),el('p',{text:'מלאו מידע אמיתי וודאו שלעסק מותר לפרסם אותו. אין כאן אישור משפטי או אישור נגישות.'}),
-        ...Object.entries(window.NovaSiteLegal?.fields||{}).map(([key,label])=>{const field=el('textarea',{rows:'2',maxlength:'4000',placeholder:label,oninput:e=>{state.legal[key]=e.target.value;state.reviewed=false;const check=document.getElementById('nb-legal-check');if(check)check.checked=false;}});field.value=state.legal[key]||'';return el('label',{},label,field);}),
+      el('details',{open:!state.reviewed,class:'pub-legal'},el('summary',{text:'פרטי עסק ומסמכים לפני פרסום · חובה לבדוק'}),el('p',{text:'מלאו מידע אמיתי וודאו שלעסק מותר לפרסם אותו. אין כאן אישור משפטי או אישור נגישות.'}),
+        ...Object.entries(window.NovaSiteLegal?.labels?.[heUI()?'he':'en']||{}).map(([key,label])=>{const field=el('textarea',{rows:'2',maxlength:'4000','aria-label':label,oninput:e=>{state.legal[key]=e.target.value;state.reviewed=false;const check=document.getElementById('nb-legal-check');if(check)check.checked=false;}});field.value=state.legal[key]||'';return el('label',{},label,field);}),
         el('label',{},el('input',{type:'checkbox',checked:state.analytics,onchange:e=>{state.analytics=e.target.checked;state.reviewed=false;const check=document.getElementById('nb-legal-check');if(check)check.checked=false;}}),' אפשר מדידה אופציונלית באתר לאחר הסכמת המבקר. ללא מזהה קבוע. הביקורים והיציאות משוערים; עדכנו את מדיניות השמירה והנמענים.'),
         el('label',{},el('input',{id:'nb-legal-check',type:'checkbox',checked:state.reviewed,onchange:e=>state.reviewed=e.target.checked}), ' בדקתי את הפרטים והמדיניות, והם משקפים את העסק בפועל; אני מאשר לפרסם אותם.')),
       el('div', { class: 'pub-row' }, el('span', { class: 'pub-prefix', dir: 'ltr', text: location.host + '/s/' }), input,

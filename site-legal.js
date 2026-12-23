@@ -7,7 +7,20 @@
   access:'הסדרי נגישות בפועל, מגבלות מוכרות ודרך לפנות לרכז/איש קשר (אם נדרש) / Actual accessibility arrangements, known limitations, and contact'
  };
  const required=Object.keys(fields).filter(k=>k!=='registration');
- function normalize(raw={}){return Object.fromEntries(Object.keys(fields).map(k=>[k,String(raw[k]||'').trim().slice(0,4000)]));}
+ // Short on-screen labels: one language at a time. `fields` keeps the full bilingual meaning.
+ const labels={
+  he:{legalName:'שם משפטי של העסק',registration:'מספר עוסק / ח״פ (אם יש)',address:'כתובת העסק',contact:'טלפון ודוא״ל לפניות',jurisdiction:'המדינה שבה העסק פועל',recipients:'למי מועבר המידע ולמה',retention:'כמה זמן שומרים פניות ומתי מוחקים',terms:'תנאי שירות, מחיר, אספקה, אחריות וביטולים',access:'הסדרי נגישות ואיש קשר לנושא'},
+  en:{legalName:'Legal business name',registration:'Registration number (if any)',address:'Business address',contact:'Phone and email for enquiries',jurisdiction:'Country where the business operates',recipients:'Who receives the data and why',retention:'How long enquiries are kept and when they are deleted',terms:'Service, price, delivery, warranty and cancellation terms',access:'Accessibility arrangements and contact person'}
+ };
+ // Fills only what is already known: saved owner text, profile facts and how this platform handles the form.
+ // Address, retention, terms and accessibility are never guessed; the owner must write them.
+ function prefill(saved,profile,siteAddress,he=true){
+  const s=normalize(saved),p=profile||{},phone=String(p.public_phone||p.whatsapp_phone||'').trim();
+  const known={legalName:p.business_name,address:siteAddress,contact:phone,jurisdiction:/^(0|\+?972)/.test(phone.replace(/[\s-]/g,''))?(he?'ישראל':'Israel'):'',
+   recipients:he?'פרטי הפנייה מהטופס מועברים לבעל העסק לצורך מענה. הם נשמרים במערכת שבה נבנה האתר, אצל ספקי אחסון ומסד נתונים (Cloudflare ו-Supabase).':'Form details go to the business so it can reply. They are stored in the system this site was built with, at hosting and database providers (Cloudflare and Supabase).'};
+  return Object.fromEntries(Object.keys(fields).map(k=>[k,s[k]||String(known[k]||'').trim()]));
+ }
+ function normalize(raw){raw=raw||{};return Object.fromEntries(Object.keys(fields).map(k=>[k,String(raw[k]||'').trim().slice(0,4000)]));}
  function missing(raw){const p=normalize(raw);return required.filter(k=>!p[k]);}
  const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  function render(raw,he=true,analytics=false){
@@ -27,5 +40,5 @@
    const withSection=/<\/main>/i.test(html)?html.replace(/<\/main>/i,()=>section+'</main>'):html.replace(/<\/body>/i,()=>section+'</body>');
    return /<\/footer>/i.test(withSection)?withSection.replace(/<\/footer>/i,links+'</footer>'):withSection.replace(/<\/body>/i,links+'</body>');
  }
- root.NovaSiteLegal={fields,normalize,missing,render,attach};
+ root.NovaSiteLegal={fields,labels,prefill,normalize,missing,render,attach};
 })(typeof window==='object'?window:globalThis);

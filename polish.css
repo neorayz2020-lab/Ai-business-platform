@@ -535,3 +535,8 @@ input.visually-hidden,.visually-hidden{width:1px!important;position:absolute!imp
 #view-overview .nb-guide-shortcuts{display:none}
 #view-overview #homeDash{display:none}
 @media(max-width:700px){#view-overview #quickPrompt{grid-template-columns:minmax(0,1fr) auto}#view-overview #quickPrompt button{padding-inline:13px}#view-overview #nbGoalChoices button{min-height:90px}}
+
+/* These two forms sit inside another panel, where nested panels lose their padding, but they keep a visible border. */
+html body #businessProfileForm.panel,html body #publishPanel.panel{padding:var(--nb-s5)!important}
+#publishPanel .pub-legal label{display:block}
+#publishPanel .pub-legal textarea{width:100%;margin-top:6px}

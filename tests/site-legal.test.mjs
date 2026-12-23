@@ -11,3 +11,16 @@ test('publication explicitly requires completed and reviewed owner details',()=>
  const p=fs.readFileSync(new URL('../publish-site.js',import.meta.url),'utf8');
  assert.match(p,/missing.length\|\|!state.reviewed/);assert.match(p,/NovaSiteLegal.attach/);assert.match(p,/state.reviewed=false/);
 });
+test('prefill uses known facts only and keeps text the owner already reviewed',()=>{
+ const p=legal.prefill({terms:'שלי'},{business_name:'מספרה',public_phone:'050-1234567'},'',true);
+ assert.equal(p.legalName,'מספרה');assert.equal(p.contact,'050-1234567');assert.equal(p.jurisdiction,'ישראל');assert.equal(p.terms,'שלי');
+ assert.equal(legal.missing(p).join(),'address,retention,access');
+ assert.equal(legal.prefill(null,null,'',true).legalName,'');
+ for(const l of ['he','en'])assert.equal(Object.keys(legal.labels[l]).join(),Object.keys(legal.fields).join());
+});
+test('onboarding opens the profile only from the entry screens',()=>{
+ const src=fs.readFileSync(new URL('../business-onboarding.js',import.meta.url),'utf8');
+ const run=active=>{const h={};let clicks=0;const w={addEventListener:(n,f)=>h[n]=f,NovaBuildAuth:{getCurrentUser:()=>({id:'u'})}};
+  vm.runInNewContext(src,{window:w,document:{getElementById:()=>null,querySelector:s=>s==='.view.active'?{id:active}:{click:()=>clicks++}}});h['novabuild:business-profile']({detail:{profile:null}});return clicks;};
+ assert.equal(run('view-account'),1);assert.equal(run('view-store'),0);assert.equal(run('view-builder'),0);
+});

@@ -10,7 +10,7 @@ Staging is fully separate from the live app: its own Worker (`novablink-staging`
 
 ## Order for a production release (owner approval required)
 
-1. Apply the `20261223*` migrations. The new profile screen reads columns that do not exist before this step.
+1. Apply the `20261223*` and `20261224*` migrations. The new profile screen saves to columns that do not exist before this step.
 2. Deploy the changed edge functions. The GitHub workflow skips this unless `SUPABASE_ACCESS_TOKEN` is set.
 3. Merge to `main`, which publishes the website.
 

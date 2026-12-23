@@ -89,3 +89,13 @@
 .store-build-options summary,#storeSettingsPanel summary{cursor:pointer;font-weight:700;padding:10px 0}
 .store-build-options[open]>div,#storeSettingsPanel[open] form{padding-top:10px}
 @media(max-width:640px){.store-workflow-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.store-link-result{width:100%}.store-share-panel .section-heading{align-items:flex-start}}
+
+/* Phones: each order is a card, so the amount, payment and status are visible without sideways scrolling. */
+@media (max-width:700px) {
+  #view-store #storeOrdersPanel thead { display:none; }
+  #view-store #storeOrdersPanel :is(table,tbody,tr) { display:block; width:100%; min-width:0; }
+  #view-store #orderRows tr { padding:10px 0; border-bottom:1px solid var(--nb-line,#2a3348); }
+  #view-store #orderRows td { display:block; border:0; padding:5px 0; }
+  #view-store #orderRows td[data-label]::before { content:attr(data-label) ": "; opacity:.7; font-size:12px; }
+  #view-store #orderRows td small { max-width:none; }
+}
