@@ -32,10 +32,20 @@
   }
   const autoCart = s => ['Shopify', 'WordPress'].includes(s.platform) || /^(www\.)?liamavera\.com$/.test(host(s));
 
+  // Once a store is connected the connect form gives way to its data; it returns only after disconnecting.
+  let connected = false;
+  const HOME = [['יש לי כבר חנות – לחבר אותה', 'רואים כניסות, יציאות ומה הלקוחות השאירו בסל'], ['החנות המחוברת שלי – נתונים', 'כניסות, ביקורים וסלים בחנות שלך']];
+  function setConnected(on) {
+    connected = on;
+    by('externalStoreForm').hidden = on; box.querySelector('.external-store-help').hidden = on;
+    const put = (e, text) => { if (e && e.dataset.text !== text) { e.dataset.text = text; e.textContent = text; } };
+    put(box.querySelector('summary strong'), on ? HOME[1][0] : 'כבר יש לי חנות – חיבור ומעקב');
+    const home = by('homeConnectStore'); put(home?.querySelector('strong'), HOME[+on][0]); put(home?.querySelector('small'), HOME[+on][1]);
+  }
   async function refresh(openId) {
     const { sites } = await call({ action: 'list' });
-    listBox.replaceChildren(); const intro = box.querySelector('.external-store-steps'); if (intro) intro.hidden = sites.some(measuring);
-    if (sites.length > 1 || (sites.length && !openId)) for (const s of sites) action(host(s) + (measuring(s) ? ' · מחוברת' : ' · לא הושלם'), listBox, async () => show(s));
+    listBox.replaceChildren(); setConnected(sites.some(s => s.verified_at));
+    if (sites.length > 1) for (const s of sites) action(host(s) + (measuring(s) ? ' · מחוברת' : ' · לא הושלם'), listBox, async () => show(s));
     const chosen = sites.find(s => s.id === openId) || (sites.length === 1 ? sites[0] : null);
     if (chosen) await show(chosen);
   }
@@ -45,7 +55,7 @@
     if (measuring(s)) await showStats(s); else if (s.verified_at) showConsent(s); else showInstall(s);
     action('נתק את החנות', detail, async () => {
       if (!confirm('לנתק את ' + host(s) + '? נתוני הכניסות והסלים שלה יימחקו.')) return;
-      await call({ action: 'disconnect', id: s.id }); detail.replaceChildren(); await refresh(); say('החנות נותקה. אפשר להסיר גם את שורת הקוד מהחנות.');
+      await call({ action: 'disconnect', id: s.id }); detail.replaceChildren(); address.value = ''; await refresh(); say('החנות נותקה. אפשר להסיר גם את שורת הקוד מהחנות.');
     });
   }
   function showInstall(s) {
@@ -114,8 +124,10 @@
     await refresh(site.id); say('נמצאה חנות ' + (site.platform === 'Other' ? '' : site.platform + ' ') + 'בכתובת ' + host(site) + '.');
   });
   box.addEventListener('toggle', () => { if (box.open && window.NovaBuildAuth?.getCurrentUser?.()) refresh().catch(e => say(e.message, 'error')); });
-  window.NovaExternalStoreOpen = () => { document.querySelector('.nav-item[data-view="store"]')?.click(); box.open = true; window.scrollTo(0, 0); say('כתבו את כתובת החנות שלכם, ונתחיל בחיבור.'); };
+  window.NovaExternalStoreOpen = () => { document.querySelector('.nav-item[data-view="store"]')?.click(); box.open = true; window.scrollTo(0, 0); if (!connected) say('כתבו את כתובת החנות שלכם, ונתחיל בחיבור.'); };
   by('homeConnectStore')?.addEventListener('click', () => window.NovaExternalStoreOpen());
-  const reset = () => { const u = window.NovaBuildAuth?.getCurrentUser?.()?.id || ''; if (u === account) return; account = u; listBox.replaceChildren(); detail.replaceChildren(); address.value = ''; say(''); };
+  const reset = () => { const u = window.NovaBuildAuth?.getCurrentUser?.()?.id || ''; if (u === account) return; account = u; listBox.replaceChildren(); detail.replaceChildren(); address.value = ''; say(''); setConnected(false);
+    if (u) call({ action: 'list' }).then(({ sites }) => { if (account === u) setConnected(sites.some(s => s.verified_at)); }).catch(() => {}); };
   window.addEventListener('novabuild:auth-state', reset); window.addEventListener('novabuild:business-profile', reset);
+  reset();
 })();
