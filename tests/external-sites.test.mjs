@@ -136,3 +136,8 @@ test('server-function transport: HTTPS only, every redirect is checked again, si
  const cut=await get('https://shop.com/',web({'https://shop.com/':()=>html('x'.repeat(2000))}),{limit:1000,allowPartial:true});assert.equal(cut.partial,true);assert.equal(cut.body.length,1000);
  await assert.rejects(get('https://shop.com/',web({'https://shop.com/':()=>new Response('{}',{headers:{'content-type':'application/json'}})})),/format/);
 });
+
+test('Worker code avoids fetch redirect "error": the Workers runtime throws on it',async()=>{
+ const fs=await import('node:fs/promises');
+ for(const f of ['worker.js','external-sites-worker.js','external-shopify-worker.js','external-wordpress-worker.js'])assert.doesNotMatch(await fs.readFile(new URL('../'+f,import.meta.url),'utf8'),/redirect:\s*['"]error['"]/,f);
+});

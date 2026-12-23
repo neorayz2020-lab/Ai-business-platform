@@ -18,7 +18,7 @@ test('OAuth state browser and owner binding, one-time claim and encrypted token,
  const fetcher=async(url,opts)=>{const u=new URL(url);
   if(u.pathname.endsWith('/external_shopify_states')){if(used)return Response.json([]);used=true;return Response.json([{site_id:site,owner_id:owner,shop}]);}
   if(u.pathname.endsWith('/external_shopify_connections')){assert.equal(u.searchParams.get('owner_id'),'eq.'+owner);const b=JSON.parse(opts.body);if(b.status==='exchanging')return Response.json([{site_id:site,owner_id:owner,shop}]);stored=b;return Response.json([{site_id:site,owner_id:owner,shop,...b}]);}
-  if(u.pathname==='/admin/oauth/access_token'){tokenCalls++;assert.equal(u.hostname,shop);assert.equal(opts.redirect,'error');assert.equal(opts.body.get('expiring'),'1');return Response.json({access_token:'access-token',refresh_token:'refresh-token',scope:SHOPIFY_SCOPES.join(','),expires_in:3600,refresh_token_expires_in:7776000});}
+  if(u.pathname==='/admin/oauth/access_token'){tokenCalls++;assert.equal(u.hostname,shop);assert.equal(opts.redirect,'manual');assert.equal(opts.body.get('expiring'),'1');return Response.json({access_token:'access-token',refresh_token:'refresh-token',scope:SHOPIFY_SCOPES.join(','),expires_in:3600,refresh_token_expires_in:7776000});}
   if(u.pathname.endsWith('/graphql.json'))return Response.json({data:{shop:{id:'gid://shopify/Shop/1',myshopifyDomain:shop},currentAppInstallation:{accessScopes:SHOPIFY_SCOPES.map(handle=>({handle}))}}});
   throw Error('unexpected '+url);
  };
@@ -39,7 +39,7 @@ test('Shopify start validates shop, scopes, tenant and no secret in browser; dis
 test('reviewed product/page edits and undo, only allowed fields, version conflict',async()=>{
  let product={id:'gid://shopify/Product/1',title:'Before',descriptionHtml:'Original',updatedAt:'1',status:'ACTIVE'};
  let page={id:'gid://shopify/Page/2',title:'Page',body:'Original',updatedAt:'1',isPublished:true};
- const fetcher=async(url,opts)=>{assert.equal(new URL(url).hostname,shop);assert.equal(opts.redirect,'error');const {query,variables}=JSON.parse(opts.body);
+ const fetcher=async(url,opts)=>{assert.equal(new URL(url).hostname,shop);assert.equal(opts.redirect,'manual');const {query,variables}=JSON.parse(opts.body);
   if(query.includes('NovaProductUpdate')){assert.ok(Object.keys(variables.product).every(k=>['id','title','descriptionHtml'].includes(k)));product={...product,...variables.product,updatedAt:String(Number(product.updatedAt)+1)};return Response.json({data:{productUpdate:{product,userErrors:[]}}});}
   if(query.includes('NovaPageUpdate')){assert.ok(Object.keys(variables.page).every(k=>['title','body'].includes(k)));page={...page,...variables.page,updatedAt:String(Number(page.updatedAt)+1)};return Response.json({data:{pageUpdate:{page,userErrors:[]}}});}
   return Response.json({data:query.includes('NovaProduct')?{product}:{page}});
