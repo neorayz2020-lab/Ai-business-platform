@@ -126,7 +126,7 @@ function whatsappDigits(value) {
   return digits.replace(/^0(?=5\d{8}$)/, '972').replace(/^0(?=[2-9]\d{7}$)/, '972');
 }
 window.addEventListener('novabuild:business-profile', event => fillBusinessProfile(event.detail?.profile));
-window.addEventListener('novabuild:auth-state',event=>{if(!event.detail?.signedIn){for(const id of Object.values(businessProfileFields))if($('#'+id))$('#'+id).value='';if($('#profileImages'))$('#profileImages').value='';for(const id of ['siteContact','siteWhatsapp','siteInstagram','siteImage','siteImageAbout','siteImageAmbience','siteGallery'])if($('#'+id))$('#'+id).value='';}});
+window.addEventListener('novabuild:auth-state',event=>{if(!event.detail?.signedIn){for(const id of Object.values(businessProfileFields))if($('#'+id))$('#'+id).value='';if($('#profileImages'))$('#profileImages').value='';for(const id of ['siteContact','siteWhatsapp','siteInstagram','siteImage','siteImageAbout','siteImageAmbience','siteImageService1','siteImageService2','siteImageService3','siteImageService1For','siteImageService2For','siteImageService3For','siteGallery'])if($('#'+id))$('#'+id).value='';}});
 $('#businessProfileForm')?.addEventListener('submit', async event => {
   event.preventDefault();
   const button = $('#saveBusinessProfile'), status = $('#businessProfileStatus');
@@ -271,9 +271,9 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
   const waText = document.getElementById('siteWaMessage')?.value.trim() || t('היי, אני מתעניין ב','Hi, I am interested in ') + text(name,'');
   const waBtn = waDigits ? '<a class="wa-float" href="'+esc('https://wa.me/'+waDigits+'?text='+encodeURIComponent(waText))+'" target="_blank" rel="noopener" aria-label="WhatsApp">WA</a>' : '';
   const services = Array.isArray(ai?.sections) && ai.sections.length >= 3 ? ai.sections.slice(0,3) : [];
-  const cards = services.length ? services : [0,1,2].map(i => ({
-    title: sectionEdits?.[i]?.title || [t('תכנון מדויק','Clear strategy'),t('ביצוע מקצועי','Professional delivery'),t('ליווי אישי','Personal guidance')][i],
-    text: sectionEdits?.[i]?.text || brief
+  const cards = [0,1,2].map(i => ({
+    title: sectionEdits?.[i]?.title?.trim() || services[i]?.title || [t('תכנון מדויק','Clear strategy'),t('ביצוע מקצועי','Professional delivery'),t('ליווי אישי','Personal guidance')][i],
+    text: sectionEdits?.[i]?.text?.trim() || services[i]?.text || brief
   }));
   const benefits = Array.isArray(ai?.benefits) && ai.benefits.length >= 3 ? ai.benefits.slice(0,3) : cards;
   const faqs = Array.isArray(ai?.faqs) && ai.faqs.length >= 4 ? ai.faqs.slice(0,4) : [
@@ -314,10 +314,14 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
   if (window.NovaBuildLuxe && !window.NOVABUILD_CLASSIC_SITES) {
     try {
       const theme = (TH && TH.THEMES[themeKey]) || null;
-      const aiImages = ai && ai.images && typeof ai.images === 'object' ? ai.images : {};
+      const aiImages = ai && ai.images && typeof ai.images === 'object' ? {...ai.images} : {};
+      const imagePolicy = window.NovaBuildImagePolicy;
+      // Old stored drafts remain compatible via their original AI section title.
+      for (let i=1;i<=3;i++) if (aiImages['service'+i] && !imagePolicy?.serviceMatch(ai?.imageServiceTitles?.[i-1] || ai?.sections?.[i-1]?.title,cards[i-1].title)) delete aiImages['service'+i];
       const safe = TH ? TH.safeImage : (u => /^https:\/\/[^\s'"()<>\\]+$/i.test(String(u || '')) ? String(u) : '');
       let ownGallery = []; try { ownGallery = JSON.parse(document.getElementById('siteGallery')?.value || '[]'); } catch (_) {}
       const ownerImages = { hero: heroImg, about: safe(document.getElementById('siteImageAbout')?.value), ambience: safe(document.getElementById('siteImageAmbience')?.value), gallery: ownGallery };
+      for(let i=1;i<=3;i++) if(imagePolicy?.serviceMatch(document.getElementById('siteImageService'+i+'For')?.value,cards[i-1].title)) ownerImages['service'+i]=safe(document.getElementById('siteImageService'+i)?.value);
       const chosenImages = window.NovaBuildImagePolicy?.select(ownerImages, aiImages) || { ...aiImages, ...ownerImages };
       return window.NovaBuildLuxe.build({
         lang, logoUrl: ai?.logoUrl || '', recipe: ai?.recipe && document.getElementById('siteTheme')?.value && theme ? {...ai.recipe, customPalette:{dark:theme.v.dark,accent:theme.v.accent,paper:theme.v.paper}} : ai?.recipe || null, layout: choices.includes(preferredStyle) ? ({luxury:'editorial',editorial:'split',minimal:'centered',corporate:'split',architectural:'editorial'})[designStyle] : layout, designStyle, siteType: type, products: Array.isArray(ai?.products) ? ai.products.slice(0, 8) : [], name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
@@ -425,7 +429,7 @@ function generateWebsite(silent = false) {
   if (!silent) output.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
-const liveEditIds = ['siteStyle','siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteGallery','siteName','siteType','siteBrief','siteContact','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
+const liveEditIds = ['siteStyle','siteTheme','siteImage','siteImageAbout','siteImageAmbience','siteImageService1','siteImageService2','siteImageService3','siteImageService1For','siteImageService2For','siteImageService3For','siteGallery','siteName','siteType','siteBrief','siteContact','siteHeadline','siteButton','siteAccent','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'];
 let previewEditTimer = null;
 liveEditIds.forEach(id => {
   const field = $('#' + id);
@@ -552,11 +556,17 @@ async function addSiteImages(website, status) {
   if (!window.NovaBuildAuth?.generateSiteImages) { status.textContent = 'האתר מוכן. בדקו וערכו לפני פרסום.'; return; }
   const name = $('#siteName').value.trim(), brief = $('#siteBrief').value.trim() || name;
   const policy = window.NovaBuildImagePolicy;
-  const roles = policy.roles(website, name, brief);
+  const sectionEdits = [1,2,3].map(i=>({title:$('#service'+i+'Title')?.value.trim()||website.sections?.[i-1]?.title||'',text:$('#service'+i+'Text')?.value.trim()||website.sections?.[i-1]?.text||''}));
+  const roles = policy.roles({...website,sections:sectionEdits}, name, brief);
   let ownGallery = []; try { ownGallery = JSON.parse($('#siteGallery')?.value || '[]'); } catch (_) {}
   const owner = { hero: $('#siteImage')?.value, about: $('#siteImageAbout')?.value, ambience: $('#siteImageAmbience')?.value, gallery: ownGallery };
-  for (const key of ['hero','about','ambience']) {
-    if (owner[key] && !(await policy.check(owner[key]))) { owner[key] = ''; const field = {hero:'siteImage',about:'siteImageAbout',ambience:'siteImageAmbience'}[key]; if (run === siteImagesRun) $('#' + field).value = ''; }
+  for(let i=1;i<=3;i++)if(policy.serviceMatch($('#siteImageService'+i+'For')?.value,sectionEdits[i-1].title))owner['service'+i]=$('#siteImageService'+i)?.value;
+  const fields = {hero:'siteImage',about:'siteImageAbout',ambience:'siteImageAmbience',service1:'siteImageService1',service2:'siteImageService2',service3:'siteImageService3'};
+  for (const key of Object.keys(fields)) {
+    if (owner[key] && !(await policy.check(owner[key]))) {
+      const original=owner[key];owner[key]='';const field=$('#'+fields[key]);
+      if(run===siteImagesRun&&field?.value===original){field.value='';field.dispatchEvent(new Event('input',{bubbles:true}));}
+    }
   }
   if (run !== siteImagesRun || generatedSiteDesign !== website) return;
   owner.gallery=(await Promise.all(owner.gallery.map(async u=>await policy.check(u)?u:''))).filter(Boolean);
@@ -598,6 +608,7 @@ async function addSiteImages(website, status) {
   const count = Object.keys(images).length + Object.keys(selected).filter(k => k !== "gallery").length;
   if (!count) { status.textContent = 'האתר מוכן, אבל התמונות לא נוצרו כרגע. נסו שוב בעוד דקה, או הדביקו קישור לתמונה משלכם בהגדרות.'; return; }
   website.images = images;
+  website.imageServiceTitles=sectionEdits.map(s=>s.title);
   website.imageCredits = Object.fromEntries(Object.entries(credits).filter(([key]) => images[key]));
   generateWebsite(true);
   autoSaveProject();
@@ -646,7 +657,7 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
         contactText: $('#contactText').value.trim(),
         design: generatedSiteDesign || null,
         publishedSlug: currentPublishedSlug || '',
-        images: { hero: $('#siteImage')?.value.trim() || '', about: $('#siteImageAbout')?.value.trim() || '', ambience: $('#siteImageAmbience')?.value.trim() || '', gallery: (() => { try { return JSON.parse($('#siteGallery')?.value || '[]'); } catch (_) { return []; } })() }
+        images: { hero: $('#siteImage')?.value.trim() || '', about: $('#siteImageAbout')?.value.trim() || '', ambience: $('#siteImageAmbience')?.value.trim() || '', servicePhotos:[1,2,3].map(i=>({url:$('#siteImageService'+i)?.value||'',service:$('#siteImageService'+i+'For')?.value||''})), gallery: (() => { try { return JSON.parse($('#siteGallery')?.value || '[]'); } catch (_) { return []; } })() }
       },
       html: generatedSiteHtml
     });
@@ -728,6 +739,7 @@ window.NovaBuildSite = {
     currentPublishedSlug = typeof st.publishedSlug === 'string' ? st.publishedSlug : '';
     set('siteImageAbout', st.images?.about || ''); set('siteImageAmbience', st.images?.ambience || ''); set('siteImage', st.images?.hero || '');
     set('siteGallery', JSON.stringify(Array.isArray(st.images?.gallery) ? st.images.gallery : []));
+    for(let i=1;i<=3;i++){set('siteImageService'+i,st.images?.servicePhotos?.[i-1]?.url||'');set('siteImageService'+i+'For',st.images?.servicePhotos?.[i-1]?.service||'');}
     set('siteStyle', st.design?.designStyle || 'ai');
     currentProjectId = project.id || '';
     window.dispatchEvent(new Event('novabuild:project-loaded'));
@@ -973,7 +985,7 @@ updateSeoProgress();
 // External audit data stays out of AI prompts. A user explicitly reviews these fields before creating a separate local draft.
 window.NovaExternalDraft = ({name,description,services,phone}) => {
   startNewProject();resetWebsiteResult();
-  ['siteImage','siteImageAbout','siteImageAmbience','siteHeadline','siteButton','siteWhatsapp','siteInstagram','siteWaMessage','siteAddress','siteHours','siteTestimonials','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'].forEach(id=>{const el=$('#'+id);if(el)el.value='';});
+  ['siteImage','siteImageAbout','siteImageAmbience','siteImageService1','siteImageService2','siteImageService3','siteImageService1For','siteImageService2For','siteImageService3For','siteHeadline','siteButton','siteWhatsapp','siteInstagram','siteWaMessage','siteAddress','siteHours','siteTestimonials','service1Title','service1Text','service2Title','service2Text','service3Title','service3Text','contactHeadline','contactText'].forEach(id=>{const el=$('#'+id);if(el)el.value='';});
   $('#siteGallery').value='[]';$('#siteType').value='Business website';$('#siteStyle').value='ai';$('#siteTheme').value='';
   $('#siteName').value=String(name||'').slice(0,80);
   $('#siteBrief').value=[description,services].filter(Boolean).join(' · ').slice(0,1800);

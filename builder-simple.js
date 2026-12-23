@@ -48,7 +48,7 @@
     const set = (id, v) => { const e = $(id); if (e) e.value = v; };
     set('siteName', name || guessName(idea) || (he() ? 'העסק שלי' : 'My business'));
     set('siteBrief', idea || name); set('siteHeadline', ''); set('siteButton', '');
-    for (const id of ['siteImage','siteImageAbout','siteImageAmbience','siteContact','siteWhatsapp','siteWaMessage','siteInstagram','siteAddress','siteHours','siteTestimonials']) set(id,''); set('siteGallery','[]');
+    for (const id of ['siteImage','siteImageAbout','siteImageAmbience','siteImageService1','siteImageService2','siteImageService3','siteImageService1For','siteImageService2For','siteImageService3For','siteContact','siteWhatsapp','siteWaMessage','siteInstagram','siteAddress','siteHours','siteTestimonials']) set(id,''); set('siteGallery','[]');
     const type = design?.type || guessType(idea), sel = $('siteType');
     set('siteStyle', 'ai'); set('siteTheme','');
     if (design?.style && [...($('siteStyle')?.options ?? [])].some(o => o.value === design.style)) {
