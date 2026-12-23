@@ -550,3 +550,17 @@ html body #businessProfileForm.panel,html body #publishPanel.panel{padding:var(-
 .store-stats-panel .table-wrap{overflow-x:auto}
 /* The chat button must not cover the publish button. */
 body:has(#view-builder.active #publishPanel:not(.hidden)) #nb-help-launcher{display:none!important}
+
+/* Connecting an existing store */
+#externalStorePanel{scroll-margin-top:72px}
+#externalStorePanel summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+#externalStorePanel button{margin:8px 0 8px 8px;min-height:44px}
+#externalStoreDetail{scroll-margin-top:72px}
+#externalStoreDetail:not(:empty){margin-top:14px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}
+#externalStoreDetail textarea{min-height:118px;font-size:13px}
+#externalStoreDetail input+p{margin-top:10px}
+#externalStoreDetail .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px;margin:12px 0 18px}
+#externalStoreDetail .metric{padding:12px 14px}
+#externalStoreDetail .metric strong{margin:4px 0}
+#externalStoreDetail ul{list-style:none;margin:8px 0 14px;padding:0}
+#externalStoreDetail li{padding:6px 0;overflow-wrap:anywhere}

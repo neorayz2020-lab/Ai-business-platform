@@ -4,7 +4,8 @@ import {publicIPv4,validatedURL,safeFetch,resolvePinned} from '../external-scann
 import {audit,inspectHTML} from '../external-scanner/audit.mjs';
 import {externalRoute,widgetSettings} from '../external-sites-worker.js';
 test('reject SSRF special addresses, obscure numeric URLs, private DNS, redirects, mixed DNS and IPv6-only',async()=>{
- for(const ip of ['127.0.0.1','10.2.3.4','169.254.169.254','100.64.0.1','192.168.1.1','172.31.0.1','0.0.0.0','192.0.2.1','198.18.0.5','224.0.0.1','::1','::ffff:127.0.0.1'])assert.equal(publicIPv4(ip),false,ip);
+ for(const ip of ['127.0.0.1','10.2.3.4','169.254.169.254','100.64.0.1','192.168.1.1','172.31.0.1','0.0.0.0','192.0.2.1','192.0.0.8','192.88.99.1','198.18.0.5','224.0.0.1','::1','::ffff:127.0.0.1'])assert.equal(publicIPv4(ip),false,ip);
+ for(const ip of ['192.0.66.2','192.0.78.24','23.227.38.74'])assert.equal(publicIPv4(ip),true,ip+' hosts real stores');
  for(const url of ['file:///etc/passwd','http://2130706433','http://0x7f000001','https://127.1','https://localhost','http://foo.local','https://user:pass@public.com','https://public.com:8080','http://[::1]'])assert.throws(()=>validatedURL(url),undefined,url);
  const publicDNS=async()=>[{family:4,address:'93.184.216.34'}];
  await assert.rejects(resolvePinned(validatedURL('https://public.com'),async()=>[{family:4,address:'93.184.216.34'},{family:4,address:'10.0.0.1'}]));
