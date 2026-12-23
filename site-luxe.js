@@ -6,7 +6,7 @@
    All text passed in is escaped here. Images must be https URLs (checked by NovaBuildThemes.safeImage). */
 (() => {
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const cssUrl = u => String(u || '').replace(/["'()\\\s<>]/g, '');
+  const cssUrl = u => /^https:\/\/[^\s'"()<>\\]+$/i.test(String(u || '')) ? String(u) : '';
   const two = i => String(i + 1).padStart(2, '0');
 
   function build(d) {
@@ -66,7 +66,7 @@
       + '<div class="about-copy"><p class="kicker dark">' + t('הסיפור שלנו', 'Our story') + '</p><h2>' + esc(d.aboutTitle) + '</h2><p class="big">' + esc(d.aboutText) + '</p>' + hl + '</div></div></section>';
 
     const servicesHtml = services.length ? '<section class="services" id="services"><div class="wrap"><div class="head"><p class="kicker dark">' + t('מה אנחנו עושים', 'What we do') + '</p><h2>' + esc(d.servicesTitle) + '</h2></div>'
-      + '<div class="cards">' + services.map((s, i) => { const si = (Array.isArray(img.services) ? img.services : [])[i]; const ok = /^https:\/\//i.test(String(si || '')); return '<article class="card' + (ok ? ' has-img' : '') + '">' + (ok ? '<div class="card-img"><img src="' + esc(si) + '" alt="' + esc(s.title) + '" loading="lazy" decoding="async"></div>' : '') + '<span class="num">' + two(i) + '</span><h3>' + esc(s.title) + '</h3><p>' + esc(s.text) + '</p><a href="' + href + '"' + ext + ' class="more">' + t('לפרטים', 'Enquire') + ' <span aria-hidden="true">' + (he ? '←' : '→') + '</span></a></article>'; }).join('') + '</div></div></section>' : '';
+      + '<div class="cards">' + services.map((s, i) => { const si = cssUrl((Array.isArray(img.services) ? img.services : [])[i]); return '<article class="card' + (si ? ' has-img' : '') + '"' + (si ? ' style="background-image:linear-gradient(180deg,rgba(8,8,12,.60),rgba(8,8,12,.92)),url(\'' + esc(si) + '\')"' : '') + '>'  + '<span class="num">' + two(i) + '</span><h3>' + esc(s.title) + '</h3><p>' + esc(s.text) + '</p><a href="' + href + '"' + ext + ' class="more">' + t('לפרטים', 'Enquire') + ' <span aria-hidden="true">' + (he ? '←' : '→') + '</span></a></article>'; }).join('') + '</div></div></section>' : '';
 
     const productsHtml = products.length ? '<section class="products" id="products"><div class="wrap"><div class="head"><p class="kicker dark">' + t('הקולקציה שלנו', 'Our collection') + '</p><h2>' + t('מוצרים נבחרים', 'Featured products') + '</h2><p class="muted">' + t('מוצרי הדגמה — יש לאשר מחירים, מלאי ותמונות לפני פרסום.', 'Demo products — confirm prices, inventory and imagery before publishing.') + '</p></div><div class="product-grid">' + products.map((p, i) => { const price = Number(p.price); const priceText = price > 0 ? (String(p.currency || 'ILS').toUpperCase() === 'ILS' ? '₪' + price.toLocaleString('he-IL') : price.toLocaleString('en-US') + ' ' + esc(p.currency || '')) : t('מחיר בבירור', 'Price on request'); const photo = /^https:\/\//i.test(String(p.image || '')) ? '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async">' : '<div class="product-placeholder" aria-hidden="true">' + esc(String(p.category || 'NB').slice(0, 2)) + '</div>'; return '<article class="product-card">' + photo + '<div class="product-info"><span class="product-category">' + esc(p.category || t('מוצר נבחר', 'Featured')) + '</span><h3>' + esc(p.name) + '</h3><p>' + esc(p.description) + '</p><div class="product-buy"><strong>' + priceText + '</strong><a class="btn btn-sm" href="' + href + '"' + ext + '>' + t('לפרטים ולהזמנה', 'Enquire / order') + '</a></div><small class="product-sku">' + t('מק״ט הדגמה: ', 'Demo SKU: ') + esc(p.sku || ('DEMO-' + (i + 1))) + '</small></div></article>'; }).join('') + '</div></div></section>' : '';
 
@@ -263,6 +263,10 @@ section{position:relative}.about,.services,.process,.faq{padding:clamp(88px,12vw
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 `;
     const layoutCss = `
+.card.has-img{padding:clamp(30px,5vw,52px);min-height:360px;background-position:center;background-size:cover;border:0;border-radius:0;box-shadow:none;color:#fff;isolation:isolate}
+.card.has-img h3,.card.has-img p,.card.has-img .more{color:#fff}.card.has-img .num{-webkit-text-stroke-color:#fff}
+.card.has-img:hover{transform:none;box-shadow:none}
+
 .hero--centered{text-align:center;align-items:center;justify-content:center}
 .hero--centered .actions,.hero--centered .hero-badges{justify-content:center}
 .hero--centered.has-photo{background-blend-mode:multiply,normal,normal}

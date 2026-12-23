@@ -324,6 +324,9 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
       const theme = (TH && TH.THEMES[themeKey]) || null;
       const aiImages = ai && ai.images && typeof ai.images === 'object' ? ai.images : {};
       const safe = TH ? TH.safeImage : (u => /^https:\/\/[^\s'"()<>\\]+$/i.test(String(u || '')) ? String(u) : '');
+      let ownGallery = []; try { ownGallery = JSON.parse(document.getElementById('siteGallery')?.value || '[]'); } catch (_) {}
+      const ownerImages = { hero: heroImg, about: safe(document.getElementById('siteImageAbout')?.value), ambience: safe(document.getElementById('siteImageAmbience')?.value), gallery: ownGallery };
+      const chosenImages = window.NovaBuildImagePolicy?.select(ownerImages, aiImages) || { ...aiImages, ...ownerImages };
       return window.NovaBuildLuxe.build({
         lang, layout: ai ? layout : undefined, designStyle: ai ? designStyle : undefined, siteType: type, products: Array.isArray(ai?.products) ? ai.products.slice(0, 8) : [], name: text(name, t('העסק שלך','Your Business')), monogram: TH ? TH.monogram(name) : 'NB',
         colors: theme ? theme.v : palette, serif: theme ? theme.serif : '',
@@ -345,7 +348,7 @@ function buildPremiumBusinessWebsite(name, type, brief, contactUrl, headline, bu
         contactHeading: text(ai?.contactHeading, contactHeading || t('בואו נדבר על הצעד הבא','Let’s discuss your next step')), contactText: text(ai?.contactText, contactCopy || brief),
         ctaTitle: text(ai?.ctaTitle, t('מוכנים לצעד הבא?','Ready for the next step?')), ctaText: text(ai?.ctaText, ''),
         credits: ai && ai.imageCredits && typeof ai.imageCredits === 'object' ? Object.values(ai.imageCredits) : [],
-        images: { hero: heroImg || safe(aiImages.hero), about: safe(document.getElementById('siteImageAbout')?.value) || safe(aiImages.about), ambience: safe(document.getElementById('siteImageAmbience')?.value) || safe(aiImages.ambience), services: [1, 2, 3].map(n => safe(aiImages['service' + n])), gallery: (() => { let own = []; try { own = JSON.parse(document.getElementById('siteGallery')?.value || '[]').map(safe).filter(Boolean); } catch (_) {} const aiGallery = Array.isArray(aiImages.gallery) ? aiImages.gallery.map(safe).filter(Boolean) : []; return [...own, ...aiGallery].slice(0, 8); })() }
+        images: { hero: safe(chosenImages.hero), about: safe(chosenImages.about), ambience: safe(chosenImages.ambience), services: [1,2,3].map(n => safe(chosenImages['service' + n])), gallery: chosenImages.gallery || [] }
       });
     } catch (error) { console.warn('Luxe renderer failed; using the classic template.', error); }
   }
@@ -534,52 +537,54 @@ async function addSiteImages(website, status) {
   const run = ++siteImagesRun;
   if (!window.NovaBuildAuth?.generateSiteImages) { status.textContent = 'האתר מוכן. בדקו וערכו לפני פרסום.'; return; }
   const name = $('#siteName').value.trim(), brief = $('#siteBrief').value.trim() || name;
-  let result = { images: {}, credits: {}, stock: [] };
-  try {
-    result = await window.NovaBuildAuth.generateSiteImages({
-      businessName: name, brief, palette: website?.palette || '', prompts: website?.imagePrompts || {}, keywords: website?.imageKeywords || '', mode: 'ai-only'
-    });
-  } catch (error) { console.warn('Supabase site images failed; trying Cloudflare Workers AI', error); }
-  if (run !== siteImagesRun || generatedSiteDesign !== website) return; // a newer site was generated meanwhile
-  // Any photo still missing is made by Cloudflare Workers AI through the app's own Worker, then stored in the user's media.
-  const images = Object.assign({}, result.images || {});
-  const roles = {
-    hero: 'Wide cinematic opening photograph for the website, calm darker area on one side for a headline',
-    about: 'Vertical, intimate detail photograph for the about section',
-    ambience: 'Calm atmospheric wide photograph behind a closing call to action, soft even areas'
-  };
-  // One photo per service card too, so the whole site feels alive and matches the business (AI images, not "our work").
-  (Array.isArray(website?.sections) ? website.sections.slice(0, 3) : []).forEach((sec, i) => {
-    if (sec?.title) roles['service' + (i + 1)] = 'Close-up photograph that shows this service: ' + String(sec.title).slice(0, 80) + (sec.text ? ' — ' + String(sec.text).slice(0, 120) : '');
-  });
-  const missing = Object.keys(roles).filter(k => !images[k]);
-  if (missing.length && window.NovaBuildAuth.imageViaWorker) {
-    status.textContent = 'מצלמים לאתר תמונות מקוריות (עוד רגע)…';
-    const made = await Promise.allSettled(missing.map(async key => {
-      const brief2 = (website?.imagePrompts || {})[key] || ('A real scene from the world of this business: ' + (website?.imageKeywords || brief));
-      const prompt = 'Photorealistic, editorial, magazine-quality photograph. ' + roles[key] + '. ' + brief2 + ' Business: ' + (website?.imageKeywords || '') + '.';
-      const img = await window.NovaBuildAuth.imageViaWorker(prompt);
-      return [key, await window.NovaBuildAuth.saveImageToMedia(img.imageBase64, img.mimeType, key)];
-    }));
-    made.forEach(r => { if (r.status === 'fulfilled') images[r.value[0]] = r.value[1]; else console.warn('Worker image failed', r.reason); });
+  const policy = window.NovaBuildImagePolicy;
+  const roles = policy.roles(website, name, brief);
+  let ownGallery = []; try { ownGallery = JSON.parse($('#siteGallery')?.value || '[]'); } catch (_) {}
+  const owner = { hero: $('#siteImage')?.value, about: $('#siteImageAbout')?.value, ambience: $('#siteImageAmbience')?.value, gallery: ownGallery };
+  for (const key of ['hero','about','ambience']) {
+    if (owner[key] && !(await policy.check(owner[key]))) { owner[key] = ''; const field = {hero:'siteImage',about:'siteImageAbout',ambience:'siteImageAmbience'}[key]; if (run === siteImagesRun) $('#' + field).value = ''; }
   }
-  // Last resort: real, freely licensed stock photos for whatever is still missing.
-  const stillMissing = ['hero', 'about', 'ambience'].filter(k => !images[k]); // stock photos only for the three main slots
+  if (run !== siteImagesRun || generatedSiteDesign !== website) return;
+  const selected = policy.select(owner, {});
+  const wanted = Object.keys(roles).filter(k => !selected[k]);
+  let result = { images: {}, credits: {}, stock: [] };
+  if (wanted.length) try {
+    result = await window.NovaBuildAuth.generateSiteImages({ businessName: name, brief, palette: website?.palette || '', prompts: roles, mode: 'ai-only', slots: wanted });
+  } catch (error) { console.warn('Supabase site images failed; trying Workers AI', error); }
+  if (run !== siteImagesRun || generatedSiteDesign !== website) return;
+  const images = {};
+  const used = new Set(Object.values(selected).flat());
+  async function accept(key, url) {
+    if (!wanted.includes(key) || used.has(url) || !(await policy.check(url)) || used.has(url)) return;
+    used.add(url); images[key] = url;
+  }
+  await Promise.all(Object.entries(result.images || {}).map(([k,u]) => accept(k,u)));
+  const missing = wanted.filter(k => !images[k]);
+  if (missing.length && window.NovaBuildAuth.imageViaWorker) {
+    status.textContent = 'יוצרים תמונות בהתאם לשירותים של העסק…';
+    const made = await Promise.allSettled(missing.map(async key => {
+      const img = await window.NovaBuildAuth.imageViaWorker(roles[key]);
+      await accept(key, await window.NovaBuildAuth.saveImageToMedia(img.imageBase64, img.mimeType, key));
+    }));
+    made.forEach(r => { if (r.status === 'rejected') console.warn('Worker image failed', r.reason); });
+  }
+  const stillMissing = wanted.filter(k => !images[k]);
   let credits = result.credits && typeof result.credits === 'object' ? result.credits : {};
   if (stillMissing.length) {
     try {
-      const stock = await window.NovaBuildAuth.generateSiteImages({ businessName: name, brief, prompts: website?.imagePrompts || {}, keywords: website?.imageKeywords || '', mode: 'stock-only', slots: stillMissing });
-      Object.assign(images, stock.images || {}); credits = Object.assign({}, credits, stock.credits || {});
-    } catch (error) { console.warn('Stock photos failed', error); }
+      const stock = await window.NovaBuildAuth.generateSiteImages({ businessName: name, brief, prompts: roles, mode: 'stock-only', slots: stillMissing });
+      await Promise.all(Object.entries(stock.images || {}).map(([k,u]) => accept(k,u)));
+      credits = { ...credits, ...(stock.credits || {}) };
+    } catch (error) { console.warn('Relevant stock photos unavailable', error); }
   }
   if (run !== siteImagesRun || generatedSiteDesign !== website) return;
-  const count = Object.keys(images).length;
+  const count = Object.keys(images).length + Object.keys(selected).filter(k => k !== "gallery").length;
   if (!count) { status.textContent = 'האתר מוכן, אבל התמונות לא נוצרו כרגע. נסו שוב בעוד דקה, או הדביקו קישור לתמונה משלכם בהגדרות.'; return; }
   website.images = images;
-  website.imageCredits = credits;
+  website.imageCredits = Object.fromEntries(Object.entries(credits).filter(([key]) => images[key]));
   generateWebsite(true);
   autoSaveProject();
-  status.textContent = ['hero','about','ambience'].some(k => !images[k]) ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות. בדקו וערכו לפני פרסום.';
+  status.textContent = ['hero','about','ambience'].some(k => !images[k] && !selected[k]) ? 'האתר מוכן עם חלק מהתמונות. בדקו וערכו לפני פרסום.' : 'האתר מוכן עם תמונות. בדקו וערכו לפני פרסום.';
 }
 $('#makeBrief').addEventListener('click', () => {
   if (!($('#siteBrief').value.trim() || $('#siteName').value.trim())) { generateWebsite(); return; }
