@@ -5,13 +5,14 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { externalRoute } from "../../../external-sites-worker.js";
 import { audit } from "../../../external-scanner/audit.mjs";
 import { verifyInstall } from "../../../external-scanner/verify.mjs";
+import { webFetch } from "../../../external-scanner/web-requester.mjs";
 
 const APP_ORIGIN = (globalThis as any).NOVA_APP_ORIGIN || "https://app.getnovabuild.workers.dev";
 const env = { NOVA_EXTERNAL_SERVICE_ROLE_KEY: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "" };
 
 async function localScan(path: string, data: any) {
-  if (path === "/audit") return await audit(data.url);
-  if (path === "/verify") return await verifyInstall(data);
+  if (path === "/audit") return await audit(data.url, webFetch);
+  if (path === "/verify") return await verifyInstall(data, webFetch);
   throw new Error("Unsupported scan");
 }
 

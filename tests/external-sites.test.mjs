@@ -121,3 +121,17 @@ test('without a local key the Worker passes connection requests to the server fu
   globalThis.fetch=async()=>{throw Error('down');};assert.equal((await worker.fetch(request('external-sites','POST',{action:'list'}),{})).status,502);
  }finally{globalThis.fetch=real;}
 });
+
+test('server-function transport: HTTPS only, every redirect is checked again, size limits hold, no cookies',async()=>{
+ const {webRequester}=await import('../external-scanner/web-requester.mjs');
+ const html=(body,init={})=>new Response(body,{headers:{'content-type':'text/html'},...init});
+ const get=(url,web,options={})=>safeFetch(url,{resolve:async host=>[{family:4,address:host.startsWith('inside')?'10.0.0.5':'93.184.216.34'}],requester:(u,ip,o)=>webRequester(u,ip,o,web),...options});
+ let seen=[];const web=pages=>async(url,o)=>{seen.push(url);assert.equal(o.redirect,'manual');assert.equal(o.credentials,'omit');return pages[url]();};
+ const ok=await get('https://shop.com/',web({'https://shop.com/':()=>new Response(null,{status:301,headers:{location:'https://www.shop.com/'}}),'https://www.shop.com/':()=>html('hello')}));
+ assert.equal(ok.url,'https://www.shop.com/');assert.equal(ok.body,'hello');
+ seen=[];await assert.rejects(get('https://shop.com/',web({'https://shop.com/':()=>new Response(null,{status:302,headers:{location:'https://inside.shop.com/'}})})));assert.deepEqual(seen,['https://shop.com/']);
+ await assert.rejects(get('http://shop.com/',web({})),/HTTPS/);
+ await assert.rejects(get('https://shop.com/',web({'https://shop.com/':()=>html('x'.repeat(2000))}),{limit:1000}),/too large/);
+ const cut=await get('https://shop.com/',web({'https://shop.com/':()=>html('x'.repeat(2000))}),{limit:1000,allowPartial:true});assert.equal(cut.partial,true);assert.equal(cut.body.length,1000);
+ await assert.rejects(get('https://shop.com/',web({'https://shop.com/':()=>new Response('{}',{headers:{'content-type':'application/json'}})})),/format/);
+});

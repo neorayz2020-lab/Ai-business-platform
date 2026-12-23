@@ -110,6 +110,8 @@
     [/אבטחה|סייבר|security/i, 'security'],
     [/וואטסאפ|whatsapp|בוט לקוחות/i, 'leadbot']
   ];
+  // "I have a store, connect it" – but not "build a store for a company (חברת…)" or "connect WhatsApp to my store".
+  const wantsStoreConnection = v => !/(?:^|\s)(?:ת|ל)?(?:בנה|בנות|צור|יצור|build|create)(?=\s|$)/i.test(v) && (/(?:^|\s)(?:ל|ת)?(?:חבר|חיבור|connect)\s+(?:את\s+)?(?:ה)?(?:חנות|my (?:online )?(?:store|shop)|existing (?:store|shop))/i.test(v) || /(?:יש לי|have)\s.{0,12}(?:חנות|store|shop).{0,40}(?:לחבר|חבר|connect)(?![א-ת])/i.test(v) || /חנות קיימת|existing (?:store|shop)/i.test(v));
   const BUILD = /אתר|דף נחיתה|חנות|תיק עבודות|איקומרס|\b(?:website|web site|site|online store|store|shop|landing page|portfolio|e-?commerce)\b/i;
   // Asset and campaign requests can mention a store without asking for a new storefront.
   const assetRequest = /^(?:(?:אני (?:צריך|צריכה|רוצה)|ת(?:כין|כיני|יצור|ייצר|עצב|עצבי|עשה)|אפשר|please|i (?:want|need)|make|create|design|generate)\s+)*(?:(?:לי|a|an|me)\s+)*(?:לוגו|פוסט|תמונה|באנר|עיצוב גרפי|logo\b|post\b|image\b|banner\b)/i;
@@ -127,7 +129,7 @@
     event.preventDefault(); event.stopPropagation();
     const value = text.value.trim();
     if (value.length < 3) { say(en() ? 'Describe what you want to create.' : 'כתוב כמה מילים על מה שאתה צריך.', 'error'); return; }
-    if (window.NovaExternalStoreOpen && (/(?:חבר|לחבר|חיבור|connect).{0,40}(?:חנות|store|shop)/i.test(value) || /(?:יש לי|קיימת|existing).{0,20}(?:חנות|store)|(?:חנות|store).{0,20}(?:קיימת|existing)/i.test(value) && !BUILD.test(value))) { window.NovaExternalStoreOpen(); return; }
+    if (window.NovaExternalStoreOpen && wantsStoreConnection(value)) { window.NovaExternalStoreOpen(); return; }
     if (window.NovaExternalOpen && /(?:חבר|לחבר|קיימת|קיים|שינוי|שנה|תחליף|ערוך|connect|existing|change|edit).{0,70}(?:אתר|חנות|website|store|כותרת|title)|(?:אתר|חנות|website|store).{0,40}(?:קיים|קיימת|existing)/i.test(value)) {
       window.NovaExternalOpen('אפשר לסרוק או לחבר אתר קיים. WordPress ו-Shopify: עריכת תוכן זמינה רק לאחר חיבור רשמי ובסביבת בדיקה, עם הצגת לפני/אחרי ואישור שלך. לא בוצע שינוי.');
       return;
