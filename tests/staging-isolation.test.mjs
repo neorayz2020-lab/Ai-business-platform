@@ -10,6 +10,7 @@ test('staging build uses only the staging Worker, database and origin', async ()
   for (const f of files) assert.equal(hasLive(await readFile((f.parentPath || f.path) + '/' + f.name, 'utf8')), false, f.name);
   assert.match(await readFile(out + '/wrangler.toml', 'utf8'), /^name = "novablink-staging"$/m);
   assert.match(await readFile(out + '/public/config.js', 'utf8'), new RegExp(STAGING.ref));
+  assert.match(await readFile(out + '/public/config.js', 'utf8'), /turnstileSiteKey: '1x00000000000000000000AA'/);
   assert.match(await readFile(out + '/public/publish-site.js', 'utf8'), new RegExp(STAGING.ref + '.*submit-site-lead'));
   const pub = await readdir(out + '/public');
   for (const secret of ['worker.js', 'supabase', 'tests', 'external-shopify-worker.js']) assert.ok(!pub.includes(secret), secret);

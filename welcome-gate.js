@@ -23,6 +23,7 @@
 
   const translate = text => {
     const s = String(text || '');
+    if (window.NovaCaptcha?.isMessage(s)) return [s, 'error'];
     if (/invalid login credentials/i.test(s)) return ['המייל או הסיסמה שגויים. אם עוד אין לך חשבון, לחץ "יצירת חשבון".', 'error'];
     if (/email not confirmed/i.test(s)) return ['צריך לאשר את המייל. חפש את המייל מאיתנו (גם בספאם) ולחץ על הקישור.', 'error'];
     if (/rate limit|too many/i.test(s)) return ['נשלחו יותר מדי בקשות. נסה שוב בעוד כשעה.', 'error'];
@@ -84,8 +85,12 @@
     const c = window.NovaBuildAuth?.getClient?.();
     if (!c) { say('שירות החשבונות עוד נטען. נסה שוב בעוד רגע.', 'error'); return; }
     say('שולח קוד למייל…');
-    const { error } = await c.auth.resetPasswordForEmail(e, { redirectTo: window.location.origin });
-    if (error) { say(error.message || 'לא הצלחנו לשלוח קוד. נסה שוב בעוד דקה.', 'error'); return; }
+    let error;
+    try {
+      const captchaToken = await window.NovaCaptcha?.getToken('recovery');
+      ({ error } = await c.auth.resetPasswordForEmail(e, { redirectTo: window.location.origin, captchaToken }));
+    } catch (failure) { error = failure; }
+    if (error) { say(window.NovaCaptcha?.explain(error) || error.message || 'לא הצלחנו לשלוח קוד. נסה שוב בעוד דקה.', 'error'); return; }
     resetBox.hidden = false; code.focus();
     say('שלחנו מייל ל-' + e + '. אם יש בו קוד, הקלד אותו כאן ובחר סיסמה חדשה; אם יש בו קישור, לחץ עליו ותבחר סיסמה חדשה באפליקציה (בדוק גם בספאם).');
   }
@@ -146,7 +151,7 @@
       el('div', { class: 'gate-actions' },
         el('button', { class: 'primary', type: 'submit', text: 'התחברות' }),
         el('button', { class: 'secondary', type: 'button', onclick: () => submit('signup'), text: 'יצירת חשבון' })),
-      el('button', { class: 'gate-link', type: 'button', onclick: forgot, text: 'שכחתי סיסמה' }), resetBox, msg,
+      el('button', { class: 'gate-link', type: 'button', onclick: forgot, text: 'שכחתי סיסמה' }), el('div', { class: 'captcha-slot', 'data-captcha-slot': true }), resetBox, msg,
       el('p', { class: 'gate-legal' }, 'ביצירת חשבון אתה מסכים ל', el('a', { href: '/terms.html', target: '_blank', rel: 'noopener', text: 'תנאי השימוש' }), ' ול', el('a', { href: '/privacy.html', target: '_blank', rel: 'noopener', text: 'מדיניות הפרטיות' }), '. ', el('a', { href: '/data-deletion.html', target: '_blank', rel: 'noopener', text: 'מחיקת נתונים' }), ' · ', el('a', { href: '/accessibility.html', target: '_blank', rel: 'noopener', text: 'הצהרת נגישות' })),
       // Small language switch so a visitor can sign in in English; the full setting lives in Account → App settings.
       el('div', { class: 'gate-lang' },

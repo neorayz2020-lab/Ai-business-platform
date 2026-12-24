@@ -369,6 +369,7 @@ body.gate-open{overflow:hidden}
 .welcome-gate .secondary{background:transparent;color:#f6efe2;border:1px solid rgba(201,164,92,.6)}
 .gate-link,.gate-guest{background:none;border:0;color:#e2c98e;cursor:pointer;text-decoration:underline;padding:10px 4px;font-size:14px}
 .gate-guest{display:block;margin:10px auto 0;text-decoration:none;opacity:.9}
+.captcha-slot{margin-top:12px;min-width:0}.captcha-slot:empty{display:none}.welcome-gate .captcha-slot{margin-inline:-15px}
 .gate-msg{margin:4px 0 0;min-height:20px;font-size:13px}.gate-msg[data-kind="error"]{color:#ffb4a8}
 /* connected indicator */
 .tag.status-ok,.status-text.status-ok{background:rgba(22,163,74,.14)!important;color:#0b7a3b!important;border:1px solid rgba(22,163,74,.55)!important;font-weight:700}

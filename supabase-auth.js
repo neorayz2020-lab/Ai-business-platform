@@ -97,15 +97,16 @@
     if (!emailValue || passwordValue.length < 8) { setMessage('כתוב כתובת מייל וסיסמה של לפחות 8 תווים.', true); return; }
     setBusy(true);
     try {
+      const captchaToken = await window.NovaCaptcha?.getToken(mode);
       const result = mode === 'signup'
-        ? await client.auth.signUp({email: emailValue, password: passwordValue, options: {emailRedirectTo: window.location.origin}})
-        : await client.auth.signInWithPassword({email: emailValue, password: passwordValue});
+        ? await client.auth.signUp({email: emailValue, password: passwordValue, options: {emailRedirectTo: window.location.origin, captchaToken}})
+        : await client.auth.signInWithPassword({email: emailValue, password: passwordValue, options: {captchaToken}});
       if (result.error) throw result.error;
       if (mode === 'signup' && !result.data.session) setMessage('שלחנו לך מייל אישור. אשר אותו (בדוק גם בספאם) ואז התחבר.');
       else { currentUser = result.data.user || result.data.session?.user || null; setMessage(mode === 'signup' ? 'החשבון נוצר.' : 'התחברת בהצלחה.'); }
       password.value = '';
       await loadSession();
-    } catch (error) { setMessage(error?.message || 'ההתחברות נכשלה. נסה שוב.', true); }
+    } catch (error) { setMessage(window.NovaCaptcha?.explain(error) || error?.message || 'ההתחברות נכשלה. נסה שוב.', true); }
     finally { setBusy(false); }
   }
   async function saveLatestPlan() {
@@ -152,10 +153,11 @@
     if (!emailValue) { setMessage('הזן כתובת מייל כדי לשלוח קישור לאיפוס סיסמה.', true); email.focus(); return; }
     forgotPassword.disabled = true;
     try {
-      const { error } = await client.auth.resetPasswordForEmail(emailValue, { redirectTo: window.location.origin });
+      const captchaToken = await window.NovaCaptcha?.getToken('recovery');
+      const { error } = await client.auth.resetPasswordForEmail(emailValue, { redirectTo: window.location.origin, captchaToken });
       if (error) throw error;
       setMessage('שלחנו קישור לאיפוס סיסמה לכתובת המייל שהזנת. בדוק גם את תיקיית הספאם.');
-    } catch (error) { setMessage(error?.message || 'לא הצלחנו לשלוח קישור לאיפוס סיסמה.', true); }
+    } catch (error) { setMessage(window.NovaCaptcha?.explain(error) || error?.message || 'לא הצלחנו לשלוח קישור לאיפוס סיסמה.', true); }
     finally { forgotPassword.disabled = false; }
   });
   signIn.addEventListener('click', () => authenticate('signin'));

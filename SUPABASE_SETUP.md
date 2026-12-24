@@ -119,3 +119,14 @@ To switch every generated site back to the previous template, set `window.NOVABU
    for 30 days), sites & bots (take a site offline / back online, recent agent runs), AI usage (30-day chart, providers,
    top users), subscriptions & leads (lead COUNTS per business only — never names or contact details), and a log of
    every admin action plus app errors (`public.admin_actions`).
+
+## Bot protection (Cloudflare Turnstile)
+
+Order matters. Turning Supabase protection on before the site sends tokens blocks every sign-in.
+
+1. Cloudflare dashboard → Turnstile → Add widget. Hostname `app.getnovabuild.workers.dev`, mode Managed.
+2. Put the **Site key** (public) in `turnstileSiteKey` in `config.js` and release. Confirm the check appears when signing in on the live site.
+3. Only then: Supabase → Authentication → Attack Protection → Enable Captcha protection → Turnstile, and paste the **Secret key** there. Never put it in this repository.
+4. In a private window test sign-up, sign-in and password reset. If anything is stuck, turn the same switch off.
+
+Staging uses Cloudflare's public test key; its Supabase project would need the matching test secret `1x0000000000000000000000000000000AA`.

@@ -42,6 +42,11 @@ export async function build() {
     await put(path.join(root, f), path.join(out, f));
     for (const m of (await readFile(path.join(root, f), 'utf8')).matchAll(/(?:from|import)\s*['"]\.\/([^'"]+)['"]/g)) server.add(m[1]);
   }
+  // The live Turnstile key works only on the live address. Staging uses Cloudflare's public always-passes test key.
+  const cfg = path.join(out, 'public', 'config.js'), key = /turnstileSiteKey: '[^']*'/;
+  const cfgText = await readFile(cfg, 'utf8');
+  if (!key.test(cfgText)) throw new Error('turnstileSiteKey is missing from config.js');
+  await writeFile(cfg, cfgText.replace(key, "turnstileSiteKey: '1x00000000000000000000AA'"));
   const headers = toStaging(await readFile(path.join(root, '_headers'), 'utf8'));
   if (hasLive(headers)) throw new Error('Production address left in _headers');
   await writeFile(path.join(out, 'public', '_headers'), headers + '\n/*\n  X-Robots-Tag: noindex, nofollow\n');

@@ -503,6 +503,8 @@ window.NOVABUILD_HE_EN = {
 "שדרוג ל־Pro": "Upgrade to Pro",
 "כתובת מייל": "Email address",
 "שכחתי סיסמה": "Forgot password",
+"בדיקת האבטחה לא הושלמה. רענן את הדף ונסה שוב. אם יש לך חוסם פרסומות או VPN, כבה אותו לרגע.": "The security check failed. Refresh the page and try again. If you use an ad blocker or VPN, turn it off for a moment.",
+"בדיקת האבטחה עדיין רצה. חכה רגע.": "The security check is still running. Please wait a moment.",
 "סיסמה חדשה (לפחות 8 תווים)": "New password (at least 8 characters)",
 "שמור סיסמה חדשה": "Save new password",
 "מחיקת החשבון": "Delete account",

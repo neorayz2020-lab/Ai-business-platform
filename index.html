@@ -24,7 +24,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://app.getnovabuild.workers.dev/">
   <title>NovaBlink AI — סביבת עבודה עסקית</title>
-  <link rel="stylesheet" href="styles.css?v=20261209-1">
+  <link rel="stylesheet" href="styles.css?v=20261224-captcha">
   <link rel="stylesheet" href="help-bot.css?v=20261209-1">
   <link rel="stylesheet" href="i18n.css?v=20261209-1">
   <link rel="stylesheet" href="friendly-mode.css?v=20261209-1">
@@ -524,6 +524,7 @@
               <label for="accountPassword">סיסמה (לפחות 8 תווים)</label><input id="accountPassword" type="password" autocomplete="current-password" minlength="8" placeholder="בחר סיסמה">
               <div class="auth-actions"><button class="primary" id="signInButton" type="button">התחברות</button><button class="secondary" id="signUpButton" type="button">יצירת חשבון</button></div>
               <button class="text-action forgot-password" id="forgotPasswordButton" type="button">שכחתי סיסמה</button>
+              <div class="captcha-slot" data-captcha-slot></div>
             </div>
             <div id="passwordRecoveryForm" class="hidden">
               <label for="newAccountPassword">סיסמה חדשה (לפחות 8 תווים)</label><input id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" placeholder="בחר סיסמה חדשה">
@@ -581,10 +582,10 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="splash.js?v=20261209-1"></script>
-  <script src="config.js?v=20261209-1"></script><script src="error-monitor.js?v=20261209-1"></script>
+  <script src="config.js?v=20261224-captcha"></script><script src="error-monitor.js?v=20261209-1"></script>
   <script src="design-system.js?v=1"></script><script src="site-image-policy.js?v=2"></script><script src="site-luxe.js?v=20261224-blink"></script><script src="site-themes.js?v=20261211-1"></script>
   <script src="app.js?v=20261224-entry"></script>
-  <script src="supabase-auth.js?v=20261224-blink"></script><script src="business-onboarding.js?v=20261224-home"></script><script src="external-wordpress-ui.js?v=1"></script><script src="external-shopify-ui.js?v=1"></script><script src="external-sites.js?v=20261224-store"></script><script src="external-store.js?v=20261224-storebot"></script><script src="store-bot.js?v=20261224-botfix"></script>
+  <script src="turnstile.js?v=1"></script><script src="supabase-auth.js?v=20261224-captcha"></script><script src="business-onboarding.js?v=20261224-home"></script><script src="external-wordpress-ui.js?v=1"></script><script src="external-shopify-ui.js?v=1"></script><script src="external-sites.js?v=20261224-store"></script><script src="external-store.js?v=20261224-storebot"></script><script src="store-bot.js?v=20261224-botfix"></script>
   <script src="ecommerce.js?v=20261224-blink"></script>
   <script src="store-ai.js?v=20261223-releaseqa"></script>
   <script src="store-ai-editor.js?v=20261224-storebot"></script>
@@ -596,13 +597,13 @@
   <script src="home-center.js?v=20261223-releaseqa"></script>
   <script src="editor-bar.js?v=20261210-1"></script>
   <script src="agents.js?v=20261209-1"></script>
-  <script src="i18n-he-en.js?v=20261224-storebot"></script>
+  <script src="i18n-he-en.js?v=20261224-captcha"></script>
   <script src="i18n.js?v=20261224-blink"></script>
   <script src="help-bot.js?v=20261224-blink"></script>
   <script src="friendly-mode.js?v=20261209-1"></script>
   <script src="vector-logos.js?v=20261223-bilingual"></script><script src="creative-studio.js?v=20261223-vector"></script>
   <script src="growth-hub.js?v=20261209-1"></script>
-  <script src="welcome-gate.js?v=20261224-blink"></script>
+  <script src="welcome-gate.js?v=20261224-captcha"></script>
   <script src="team-dispatch.js?v=3"></script><script src="simple-start.js?v=20261224-store"></script>
   <script src="ad-strategist.js?v=20261209-1"></script>
   <script src="home-dashboard.js?v=20261209-1"></script>
