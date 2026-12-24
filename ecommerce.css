@@ -99,3 +99,17 @@
   #view-store #orderRows td[data-label]::before { content:attr(data-label) ": "; opacity:.7; font-size:12px; }
   #view-store #orderRows td small { max-width:none; }
 }
+
+#view-store .store-bot-log{display:grid;gap:10px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding:4px 2px}
+#view-store .store-bot-msg{max-width:92%;padding:10px 14px;border-radius:16px;background:var(--nb-surface-2,#171a1f);border:1px solid var(--nb-line-strong,rgba(255,255,255,.14));justify-self:start}
+#view-store .store-bot-msg.me{justify-self:end;background:rgba(215,184,121,.14);border-color:rgba(215,184,121,.4)}
+#view-store .store-bot-msg p{margin:0;white-space:pre-line;overflow-wrap:anywhere;font-size:14px;line-height:1.6}
+#view-store .store-bot-msg.is-waiting{opacity:.6}
+#view-store .store-bot-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#view-store .store-bot-actions button{min-height:44px}
+#view-store .store-bot-form{display:flex;gap:8px;align-items:stretch}
+#view-store .store-bot-form textarea{flex:1;min-width:0;min-height:48px;margin:0;resize:none;font-size:16px}
+#view-store .store-bot-form button{flex:none;margin:0}
+#view-store .store-bot .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#view-store .store-bot .se-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+#view-store .store-bot .se-chip{flex:none;min-height:44px}
