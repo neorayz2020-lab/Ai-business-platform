@@ -124,7 +124,8 @@
     await refresh(site.id); say('נמצאה חנות ' + (site.platform === 'Other' ? '' : site.platform + ' ') + 'בכתובת ' + host(site) + '.');
   });
   box.addEventListener('toggle', () => { if (box.open && window.NovaBuildAuth?.getCurrentUser?.()) refresh().catch(e => say(e.message, 'error')); });
-  window.NovaExternalStoreOpen = () => { document.querySelector('.nav-item[data-view="store"]')?.click(); box.open = true; window.scrollTo(0, 0); if (!connected) say('כתבו את כתובת החנות שלכם, ונתחיל בחיבור.'); };
+  window.NovaExternalStoreSummary = async () => { const { sites } = await call({ action: 'list' }), s = sites.find(measuring) || sites.find(x => x.verified_at); return s ? { host: host(s), measuring: measuring(s), stats: measuring(s) ? (await call({ action: 'store_stats', id: s.id })).stats : null } : null; };
+  window.NovaExternalStoreOpen = () => { document.querySelector('.nav-item[data-view="store"]')?.click(); box.open = true; setTimeout(() => box.scrollIntoView({ block: 'start' }), 60); if (!connected) say('כתבו את כתובת החנות שלכם, ונתחיל בחיבור.'); };
   by('homeConnectStore')?.addEventListener('click', () => window.NovaExternalStoreOpen());
   const reset = () => { const u = window.NovaBuildAuth?.getCurrentUser?.()?.id || ''; if (u === account) return; account = u; listBox.replaceChildren(); detail.replaceChildren(); address.value = ''; say(''); setConnected(false);
     if (u) call({ action: 'list' }).then(({ sites }) => { if (account === u) setConnected(sites.some(s => s.verified_at)); }).catch(() => {}); };

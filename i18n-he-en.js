@@ -1,6 +1,11 @@
 /* NovaBuild AI: exact Hebrew → English translations of interface text (used when the app is switched to English).
    Keys are the original Hebrew strings as they appear in the page (whitespace collapsed). Generated from a full scan of every screen. */
 window.NOVABUILD_HE_EN = {
+"בוט החנות": "Store bot",
+"כותבים מה רוצים, והבוט עושה את זה בבונה החנויות. שום דבר לא משתנה בלי אישור.": "Write what you want and the bot does it in the store builder. Nothing changes without your approval.",
+"בקשה לבוט החנות": "Request for the store bot",
+"מה לעשות בחנות?": "What should I do in the store?",
+"שליחה": "Send",
 "החנות המחוברת שלי – נתונים": "My connected store \u2013 data",
 "כניסות, ביקורים וסלים בחנות שלך": "Visits and carts in your store",
 "בחנות עכשיו": "In the store now",
