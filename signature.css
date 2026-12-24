@@ -520,3 +520,5 @@ html body .nb-orbit-hero .nb-guide-advanced summary{cursor:pointer;padding-block
 .hd-synced-row .hd-ext-badge.ok{color:#062018;background:rgba(98,217,176,.9)}
 .hd-synced-row .hd-ext-badge.pending{color:#2f2600;background:rgba(240,200,80,.85)}
 .hd-synced-row button.hd-ext-enable{border:0;cursor:pointer;margin:0}
+#novaToast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,16px);z-index:9999;max-width:min(92vw,420px);padding:11px 15px;border-radius:12px;background:#1a2440;border:1px solid rgba(98,217,176,.4);color:var(--text,#f3f5ff);font-size:13.5px;line-height:1.5;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;visibility:hidden;transition:opacity .25s,transform .25s}
+#novaToast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}

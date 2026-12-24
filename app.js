@@ -101,6 +101,41 @@ function fillBusinessProfile(profile) {
 
 
 }
+// Give-once: when the owner types business details on ANY screen (builder, store, promote),
+// quietly save them into the central profile — but only fields that are still empty, never
+// overwriting what they set on purpose. Every other screen then prefills from it (via the
+// novabuild:business-profile event saveBusinessProfile dispatches), so they are not asked again.
+window.NovaBackfillProfile = async function (candidate) {
+  try {
+    const auth = window.NovaBuildAuth;
+    if (!auth?.getCurrentUser?.() || !auth.saveBusinessProfile || auth.isIndependentBuild?.()) return false;
+    const before = auth.getCurrentUser().id;
+    const current = (await auth.getBusinessProfile?.()) || {};
+    if (auth.getCurrentUser?.()?.id !== before) return false; // account switched mid-load — never cross accounts
+    const limits = { business_name: 160, industry: 120, description: 1800, services: 1800, target_audience: 500, service_area: 240 };
+    const patch = {};
+    for (const [key, raw] of Object.entries(candidate || {})) {
+      if (!(key in limits)) continue;
+      const val = String(raw || '').trim();
+      if (val.length >= 2 && !String(current[key] || '').trim()) patch[key] = val.slice(0, limits[key]);
+    }
+    if (!Object.keys(patch).length) return false; // nothing missing — do not touch the profile
+    if (patch.business_name && current.onboarding_skipped) patch.onboarding_skipped = false;
+    await auth.saveBusinessProfile(patch);
+    if (auth.getCurrentUser?.()?.id !== before) return false;
+    novaToast(patch.business_name ? 'שמרנו את פרטי העסק לפרופיל — לא תצטרך להקליד שוב 🎯' : 'השלמנו פרטי עסק לפרופיל — ימולאו אוטומטית בכל מקום.');
+    return true;
+  } catch (_) { return false; }
+};
+// Small, self-contained confirmation toast (no dependency on any view). Text only.
+function novaToast(message) {
+  try {
+    let box = document.getElementById('novaToast');
+    if (!box) { box = document.createElement('div'); box.id = 'novaToast'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+    box.textContent = message; box.classList.add('show');
+    clearTimeout(novaToast._t); novaToast._t = setTimeout(() => box.classList.remove('show'), 4200);
+  } catch (_) {}
+}
 // Contact settings live in the owner's database/project; never inherit a different account's local browser data.
 // Live check under the WhatsApp fields: shows where inquiries will go and lets the owner test the button.
 function updateWaPreview() {
@@ -690,6 +725,7 @@ $('#saveWebsiteProject').addEventListener('click', async () => {
     currentProjectId = result.id || currentProjectId;
     status.textContent = 'האתר נשמר בחשבון שלך. אפשר לפתוח אותו שוב מ"האתרים שלי".';
     window.dispatchEvent(new Event('novabuild:projects-changed'));
+    if (!$('#siteNoBusiness')?.checked) window.NovaBackfillProfile({ business_name: $('#siteName').value, services: $('#siteBrief').value });
   } catch (error) {
     status.textContent = error?.message || 'לא הצלחנו לשמור את האתר.';
   } finally {

@@ -111,6 +111,8 @@
       state.logoUrl = profile?.business_name && profile.business_name.trim()===state.businessName.trim() ? profile.logo_url||'' : '';
       await saveDrafts(data, form);
       if(!stillCurrent())return;await loadSaved();
+      // Give-once: fill any still-empty profile fields from what was typed here, so other screens stop asking.
+      window.NovaBackfillProfile?.({ business_name: form.business, services: form.offer, target_audience: form.audience, service_area: form.area });
     } catch (error) {
       if(!stillCurrent())return;state.error = t('לא הצלחנו לבנות קמפיינים כרגע: ', 'Could not build campaigns right now: ') + (error.message || '');
     }
