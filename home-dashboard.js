@@ -214,10 +214,20 @@
         el('button', { type: 'button', class: 'secondary', onclick: () => go('builder'), text: t('פירוט אתרים', 'Website details') }),
         el('button', { type: 'button', class: 'secondary', onclick: () => go('store'), text: t('פירוט חנות', 'Store details') })),
       el('div', { class: 'hd-connect' },
-        el('span', { class: 'muted', text: t('כבר יש לך אתר או חנות במקום אחר? חברו אותם למעקב:', 'Already have a site or store elsewhere? Connect them to tracking:') }),
+        // What is already inside the app is tracked automatically — show it as connected so the home
+        // screen reflects what the owner actually built, instead of only offering to "connect".
+        (state.store || state.sites.length) ? el('div', { class: 'hd-synced' },
+          el('span', { class: 'hd-synced-h', text: t('מחובר אוטומטית', 'Connected automatically') }),
+          state.sites.length ? el('div', { class: 'hd-synced-row' },
+            el('span', { text: '🌐 ' + (state.sites.length === 1 ? t('האתר שלי (באפליקציה)', 'My website (in-app)') : state.sites.length + ' ' + t('אתרים (באפליקציה)', 'websites (in-app)')) }),
+            el('b', { class: 'hd-ok', text: '✓' })) : null,
+          state.store ? el('div', { class: 'hd-synced-row' },
+            el('span', { text: '🛍️ ' + t('החנות שלי (באפליקציה)', 'My store (in-app)') + ' · ' + (state.store.status === 'published' ? t('מפורסמת', 'published') : t('טיוטה', 'draft')) }),
+            el('b', { class: 'hd-ok', text: '✓' })) : null) : null,
+        el('span', { class: 'muted', text: t('בנית אתר או חנות במקום אחר (לא באפליקציה)? חברו אותם למעקב:', 'Built a site or store elsewhere (outside the app)? Connect it to tracking:') }),
         el('div', { class: 'hd-track-links' },
-          el('button', { type: 'button', class: 'secondary', onclick: () => openExternal('builder', 'externalSitePanel'), text: t('+ חבר אתר קיים', '+ Connect existing site') }),
-          el('button', { type: 'button', class: 'secondary', onclick: () => openExternal('store', 'externalStorePanel'), text: t('+ חבר חנות קיימת', '+ Connect existing store') }))),
+          el('button', { type: 'button', class: 'secondary', onclick: () => openExternal('builder', 'externalSitePanel'), text: t('+ חבר אתר חיצוני', '+ Connect external site') }),
+          el('button', { type: 'button', class: 'secondary', onclick: () => openExternal('store', 'externalStorePanel'), text: t('+ חבר חנות חיצונית', '+ Connect external store') }))),
       el('p', { class: 'hd-src', text: t('נתונים אמיתיים, רק ממבקרים שאישרו מדידה. ללא עוגיות או פרטים אישיים.', 'Real data, only from visitors who allowed measurement. No cookies or personal details.') }));
   }
 
