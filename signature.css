@@ -519,3 +519,4 @@ html body .nb-orbit-hero .nb-guide-advanced summary{cursor:pointer;padding-block
 .hd-synced-row .hd-ext-badge{font-size:10.5px;font-weight:800;flex:0 0 auto;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .hd-synced-row .hd-ext-badge.ok{color:#062018;background:rgba(98,217,176,.9)}
 .hd-synced-row .hd-ext-badge.pending{color:#2f2600;background:rgba(240,200,80,.85)}
+.hd-synced-row button.hd-ext-enable{border:0;cursor:pointer;margin:0}

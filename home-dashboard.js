@@ -22,7 +22,7 @@
     return n;
   };
   const sv = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
-  const state = { signedIn: false, leads: [], metrics: [], sites: [], siteStats: [], storeStats: [], profile: null, store: null, products: [], external: [], error: '', loading: false, updated: null };
+  const state = { signedIn: false, leads: [], metrics: [], sites: [], siteStats: [], storeStats: [], profile: null, store: null, products: [], external: [], extStore: null, error: '', loading: false, updated: null };
   const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
   async function load() {
@@ -61,7 +61,7 @@
   // or fails, the dashboard is unaffected — we just show nothing extra.
   async function loadExternal() {
     if (!state.signedIn || typeof window.NovaExternalCall !== 'function') {
-      if (state.external.length) { state.external = []; render(); }
+      if (state.external.length || state.extStore) { state.external = []; state.extStore = null; render(); }
       return;
     }
     try {
@@ -69,9 +69,16 @@
       const sites = Array.isArray(res?.sites) ? res.sites : [];
       state.external = sites.map(s => {
         let host = ''; try { host = new URL(s.origin).host.replace(/^www\./, ''); } catch (_) { host = String(s.origin || ''); }
-        return { host, isStore: s.settings?.commerce === true, verified: Boolean(s.verified_at) };
+        const isStore = s.settings?.commerce === true;
+        // "measuring" = snippet verified AND the owner turned measurement on. A store can be connected
+        // (verified) but not measuring — then it collects nothing, which is the usual reason for all-zeros.
+        return { host, isStore, verified: Boolean(s.verified_at), measuring: Boolean(s.verified_at && s.settings?.analytics && s.settings?.commerce) };
       });
       render();
+      // Pull the real numbers from a measuring external store so its data flows into the dashboard.
+      if (typeof window.NovaExternalStoreSummary === 'function' && state.external.some(x => x.isStore && x.measuring)) {
+        try { const sum = await window.NovaExternalStoreSummary(); state.extStore = (sum && sum.measuring && sum.stats) ? { host: sum.host, stats: sum.stats } : null; render(); } catch (_) { }
+      } else if (state.extStore) { state.extStore = null; render(); }
     } catch (_) { /* never block the dashboard on the external API */ }
   }
 
@@ -219,20 +226,31 @@
     const withTime = state.siteStats.filter(r => num(r.avg_seconds) > 0);
     const siteAvg = withTime.length ? Math.round(withTime.reduce((s, r) => s + num(r.avg_seconds), 0) / withTime.length) : 0;
     const store = state.storeStats[0] || null;
-    const hasAny = state.siteStats.length || store;
+    const ext = state.extStore ? state.extStore.stats : null;
+    const hasAny = state.siteStats.length || store || ext;
     const storeDraft = state.store && state.store.status !== 'published';
-    const allZero = hasAny && siteEntries === 0 && (!store || (num(store.views) + num(store.orders) + num(store.visitors)) === 0);
+    // An external store that is connected (verified) but has measurement turned off collects nothing —
+    // the most common reason the owner sees only zeros after connecting it.
+    const extOff = state.external.some(x => x.isStore && x.verified && !x.measuring);
+    const extTotal = ext ? (num(ext.entries) + num(ext.orders) + num(ext.carts)) : 0;
+    const allZero = hasAny && siteEntries === 0 && (!store || (num(store.views) + num(store.orders) + num(store.visitors)) === 0) && extTotal === 0;
     const kp = (label, value, sub) => el('div', { class: 'hd-track-kpi' }, el('span', { text: label }), el('strong', { text: value }), sub ? el('small', { text: sub }) : null);
     const kpis = [kp(t('כניסות לאתרים · 30 יום', 'Website visits · 30d'), String(siteEntries), siteAvg ? t('זמן ממוצע ', 'avg ') + dur(siteAvg) : t('מבקרים שאישרו מדידה', 'consented visitors'))];
     if (store) {
       kpis.push(kp(t('כניסות לחנות · 30 יום', 'Store visits · 30d'), String(num(store.views)), num(store.visitors) + ' ' + t('מבקרים', 'visitors')));
       kpis.push(kp(t('הזמנות · 30 יום', 'Orders · 30d'), String(num(store.orders)), t('בחנות עכשיו: ', 'in store now: ') + num(store.live_now)));
     }
+    if (ext) {
+      kpis.push(kp(t('כניסות לחנות החיצונית · 30 יום', 'External store visits · 30d'), String(num(ext.entries)), state.extStore.host + ' · ' + t('עכשיו: ', 'now: ') + num(ext.now)));
+      kpis.push(kp(t('סלים בחנות החיצונית · 30 יום', 'External store carts · 30d'), String(num(ext.carts)), t('לחצו לוואטסאפ: ', 'WhatsApp clicks: ') + num(ext.orders)));
+    }
     return el('div', { class: 'hd-card hd-track' },
       el('div', { class: 'hd-track-head' }, el('h4', { text: t('📊 מעקב אתר וחנות', '📊 Website & store tracking') }), el('span', { class: 'hd-live' }, el('i'), 'LIVE')),
       hasAny ? el('div', { class: 'hd-track-kpis' }, kpis)
         : el('p', { class: 'muted', text: t('עדיין אין נתוני מעקב. הנתונים נספרים ממבקרים שאישרו מדידה, אחרי שהאתר או החנות מתפרסמים.', 'No tracking data yet. Numbers are counted from visitors who allowed measurement, once your site or store is published.') }),
-      allZero ? el('p', { class: 'hd-zero-hint', text: '💡 ' + (storeDraft
+      (allZero || extOff) ? el('p', { class: 'hd-zero-hint', text: '💡 ' + (extOff
+        ? t('החנות החיצונית מחוברת, אבל המדידה כבויה — לכן אין נתונים. פתחו "פירוט חנות" והפעילו מדידה.', 'Your external store is connected but measurement is off — that is why there is no data. Open "Store details" and turn measurement on.')
+        : storeDraft
         ? t('המספרים עדיין 0 כי החנות בטיוטה. פרסמו אותה — ואז כל מבקר שמאשר מדידה נספר כאן.', 'Still 0 because the store is a draft. Publish it — then every visitor who allows measurement is counted here.')
         : t('המספרים עדיין 0. הם מתחילים לעלות כשמבקרים שמאשרים מדידה נכנסים לאתר או לחנות שפורסמו.', 'Still 0. Numbers start rising when visitors who allow measurement reach your published site or store.')) }) : null,
       el('div', { class: 'hd-track-links' },
@@ -252,7 +270,12 @@
           state.external.length ? el('span', { class: 'hd-synced-h hd-ext-h', text: t('חיבורים חיצוניים', 'External connections') }) : null,
           state.external.map(x => el('div', { class: 'hd-synced-row' },
             el('span', { class: 'hd-ext-host', dir: 'ltr', text: '🔗 ' + x.host }),
-            el('span', { class: 'hd-ext-badge ' + (x.verified ? 'ok' : 'pending'), text: (x.isStore ? t('חנות', 'store') : t('אתר', 'site')) + ' · ' + (x.verified ? t('מחובר', 'connected') : t('לא אומת', 'not verified')) })))) : null,
+            (x.isStore && x.verified && !x.measuring)
+              ? el('button', { type: 'button', class: 'hd-ext-badge pending hd-ext-enable', onclick: () => openExternal('store', 'externalStorePanel'), text: t('הפעל מדידה', 'Turn on measurement') })
+              : el('span', { class: 'hd-ext-badge ' + ((x.isStore ? x.measuring : x.verified) ? 'ok' : 'pending'),
+                  text: (x.isStore ? t('חנות', 'store') : t('אתר', 'site')) + ' · ' + (x.isStore
+                    ? (x.measuring ? t('מודד', 'measuring') : t('לא אומת', 'not verified'))
+                    : (x.verified ? t('מחובר', 'connected') : t('לא אומת', 'not verified'))) })))) : null,
         el('span', { class: 'muted', text: t('בנית אתר או חנות במקום אחר (לא באפליקציה)? חברו אותם למעקב:', 'Built a site or store elsewhere (outside the app)? Connect it to tracking:') }),
         el('div', { class: 'hd-track-links' },
           el('button', { type: 'button', class: 'secondary', onclick: () => openExternal('builder', 'externalSitePanel'), text: t('+ חבר אתר חיצוני', '+ Connect external site') }),
