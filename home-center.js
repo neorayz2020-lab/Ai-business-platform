@@ -25,7 +25,8 @@
   const box = document.createElement('section');
   box.id = 'homeCenter'; box.className = 'home-center';
   hero.after(box);
-  const dashboard=document.getElementById('homeDash');if(dashboard){const more=document.createElement('details');more.className='panel';const summary=document.createElement('summary');summary.textContent='נתוני העסק';more.append(summary);dashboard.before(more);more.append(dashboard);dashboard.style.display='block';}
+  // Business data stays open on the home screen — a plain section, no collapse.
+  const dashboard=document.getElementById('homeDash');if(dashboard){const sec=document.createElement('section');sec.className='panel hc-data';const h=document.createElement('h2');h.className='hc-data-title';h.textContent=t('נתוני העסק','Business data');sec.append(h);dashboard.before(sec);sec.append(dashboard);dashboard.style.display='block';}
   const greet = document.createElement('p');
   greet.className = 'hc-greet';
   hero.prepend(greet);
@@ -53,7 +54,7 @@
       '<li><button type="button" class="hc-row" data-i="' + i + '"><span class="hc-ico sm">' + ic(p.icon, 18) + '</span><span class="hc-row-main"><strong>' + esc(p.name) + '</strong><small>' + esc(p.kind) + (p.date ? ' · ' + esc(when(p.date)) : '') + '</small></span>' +
       (p.badge ? '<span class="tag' + (p.live ? ' green-tag' : '') + '">' + esc(p.badge) + '</span>' : '') + '</button></li>').join('') + '</ul>';
     box.innerHTML =
-      '<details class="panel hc-recent" id="hcRecent"><summary>' + esc(t('פרויקטים אחרונים', 'Recent projects')) + '</summary>' + recent + '</details>';
+      '<section class="panel hc-recent" id="hcRecent"><h2 class="hc-recent-title">' + esc(t('פרויקטים אחרונים', 'Recent projects')) + '</h2>' + recent + '</section>';
   }
 
   async function load() {

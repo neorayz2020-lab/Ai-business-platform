@@ -8,6 +8,8 @@
   const t = (he, en) => (lang() === 'en' ? en : he);
   const auth = () => window.NovaBuildAuth;
   const go = v => document.querySelector('.nav-item[data-view="' + v + '"]')?.click();
+  // Open an existing connect panel (external site in the builder, external store in the store screen).
+  const openExternal = (v, panelId) => { go(v); setTimeout(() => { const d = document.getElementById(panelId); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }, 160); };
   const NETWORKS = [
     ['instagram', 'Instagram', '#c9a45c'], ['facebook', 'Facebook', '#4f6fb5'], ['tiktok', 'TikTok', '#2b3a55'], ['x', 'X', '#6b7686'],
     ['snapchat', 'Snapchat', '#d9bf6a'], ['whatsapp', 'WhatsApp', '#3f9b7a'], ['linkedin', 'LinkedIn', '#2f6aa3'], ['youtube', 'YouTube', '#b5524a'],
@@ -211,6 +213,11 @@
       el('div', { class: 'hd-track-links' },
         el('button', { type: 'button', class: 'secondary', onclick: () => go('builder'), text: t('פירוט אתרים', 'Website details') }),
         el('button', { type: 'button', class: 'secondary', onclick: () => go('store'), text: t('פירוט חנות', 'Store details') })),
+      el('div', { class: 'hd-connect' },
+        el('span', { class: 'muted', text: t('כבר יש לך אתר או חנות במקום אחר? חברו אותם למעקב:', 'Already have a site or store elsewhere? Connect them to tracking:') }),
+        el('div', { class: 'hd-track-links' },
+          el('button', { type: 'button', class: 'secondary', onclick: () => openExternal('builder', 'externalSitePanel'), text: t('+ חבר אתר קיים', '+ Connect existing site') }),
+          el('button', { type: 'button', class: 'secondary', onclick: () => openExternal('store', 'externalStorePanel'), text: t('+ חבר חנות קיימת', '+ Connect existing store') }))),
       el('p', { class: 'hd-src', text: t('נתונים אמיתיים, רק ממבקרים שאישרו מדידה. ללא עוגיות או פרטים אישיים.', 'Real data, only from visitors who allowed measurement. No cookies or personal details.') }));
   }
 

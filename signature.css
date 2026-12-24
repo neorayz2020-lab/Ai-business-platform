@@ -495,3 +495,10 @@ html body .nb-orbit-hero .nb-guide-advanced summary{cursor:pointer;padding-block
 .hd-gaps-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(127,127,170,.07);border-radius:12px;padding:10px 12px}
 .hd-gap-t{font-size:14px;line-height:1.35;color:var(--ink,#202326)}
 .hd-gaps-list li button{flex:0 0 auto;margin-top:0;padding:7px 14px}
+
+/* Home: always-open business data + recent projects (no collapse), and connect-existing block (home-center.js / home-dashboard.js). */
+.hc-data{margin:var(--nb-s4,16px) 0}
+.hc-data-title,.hc-recent-title{margin:0 0 var(--nb-s3,12px);font-size:var(--nb-fs-lg,18px);font-weight:700}
+.hc-recent{margin-top:var(--nb-s4,16px)}
+.hd-connect{margin-top:14px;padding-top:12px;border-top:1px solid rgba(127,127,170,.14);display:flex;flex-direction:column;gap:8px}
+.hd-connect>.muted{font-size:12px}
