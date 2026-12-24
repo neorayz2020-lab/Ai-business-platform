@@ -68,6 +68,9 @@
       const anchor = SCROLL_TO[name] && document.getElementById(SCROLL_TO[name]);
       if (anchor) { anchor.open = true; setTimeout(() => anchor.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350); }
     };
+    // A folded screen that was opened before this file loaded is now empty: move on to the screen that holds its content.
+    const early = document.querySelector('.view.active')?.id.replace('view-', '');
+    if (REDIRECT[early]) window.showView(early);
   }
 
   window.addEventListener('novabuild:language', () => {

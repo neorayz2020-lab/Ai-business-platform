@@ -20,7 +20,7 @@ test('prefill uses known facts only and keeps text the owner already reviewed',(
 });
 test('onboarding opens the profile only from the entry screens',()=>{
  const src=fs.readFileSync(new URL('../business-onboarding.js',import.meta.url),'utf8');
- const run=active=>{const h={};let clicks=0;const w={addEventListener:(n,f)=>h[n]=f,NovaBuildAuth:{getCurrentUser:()=>({id:'u'})}};
-  vm.runInNewContext(src,{window:w,document:{getElementById:()=>null,querySelector:s=>s==='.view.active'?{id:active}:{click:()=>clicks++}}});h['novabuild:business-profile']({detail:{profile:null}});return clicks;};
+ const run=active=>{const h={};let clicks=0;const w={addEventListener:(n,f)=>h[n]=f,NovaBuildAuth:{getCurrentUser:()=>({id:'u',created_at:new Date().toISOString()})}};
+  vm.runInNewContext(src,{window:w,localStorage:{getItem:()=>null,setItem(){}},document:{getElementById:()=>null,querySelector:s=>s==='.view.active'?{id:active}:{click:()=>clicks++}}});h['novabuild:business-profile']({detail:{profile:null}});return clicks;};
  assert.equal(run('view-account'),1);assert.equal(run('view-store'),0);assert.equal(run('view-builder'),0);
 });
