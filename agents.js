@@ -180,4 +180,19 @@
       runButton.textContent = 'צור תוכנית עבודה עם AI';
     }
   });
+
+  // Pre-fill the business context from the saved profile so the AI team already knows the business
+  // without the owner retyping it. Only fills when empty — never overwrites what the owner typed.
+  const contextBox = document.getElementById('agentBusinessContext');
+  const prefillContext = (profile) => {
+    if (!contextBox || contextBox.value.trim()) return;
+    const p = profile || window.NovaBuildAuth?.getBusinessProfileCached?.();
+    if (!p || p.onboarding_skipped) return;
+    const text = [p.business_name, p.industry, p.description, p.services, p.target_audience].filter(Boolean).join(' · ').trim();
+    if (text) contextBox.value = text;
+  };
+  prefillContext();
+  try { const r = window.NovaBuildAuth?.getBusinessProfile?.(); if (r && typeof r.then === 'function') r.then(prefillContext).catch(() => {}); } catch (_) {}
+  window.addEventListener('novabuild:business-profile', e => prefillContext(e.detail?.profile));
+  window.addEventListener('novabuild:auth-state', () => prefillContext());
 })();
