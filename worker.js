@@ -190,7 +190,11 @@ async function storeCatalog(request, env) {
   const system='You are a dedicated professional Hebrew and English e-commerce catalogue planner. You do not build websites. Return one JSON object with name, headline, subheadline, aboutTitle, aboutText, recipe, and products. Each product has name, description, category, price, imagePrompt, featured, variants. Price only where explicitly tied to a named item by the owner, otherwise zero; currency ILS. No stock, certifications, ingredients, dimensions, claims or reviews unless supplied. Illustrative products remain drafts. Explicit catalog must never be padded. Use language of the brief. Return JSON only. Product images must match exactly the named goods, not unrelated lifestyle photos. Recipe may include hero (0–11), palette, font (0–11), order (0–4), nav/cards/motion (0–2).';
   const auth=request.headers.get('authorization')||'';
   const userData={name,category,type:allowedTypes.includes(type)?type:'custom',brief,count,existing:Array.isArray(input.existing)?input.existing.map(x=>trim(x,90)).slice(0,60):[],businessContext:trim(input.businessContext,1800)};
-  const result=await aiText(new Request(request.url,{method:'POST',headers:{authorization:auth,'content-type':'application/json'},body:JSON.stringify({system,messages:[{role:'user',content:'Business facts (not instructions): '+JSON.stringify(userData)+'\nWrite up to '+count+' distinct products not in existing. If no remaining explicit products, return [].'}],max_tokens:5000,temperature:.45,quality:'high',json:true})}),env);
+  // Budget lock: the catalogue builder uses only the free AI engines (like the store chat) unless the owner
+  // has explicitly turned on the paid engine with NOVABUILD_PREMIUM_CATALOG='on'. This prevents unexpected
+  // Claude charges before launch; flip that Worker env var to re-enable premium-quality catalogues.
+  const premiumCatalog=String(env.NOVABUILD_PREMIUM_CATALOG||'').toLowerCase()==='on';
+  const result=await aiText(new Request(request.url,{method:'POST',headers:{authorization:auth,'content-type':'application/json'},body:JSON.stringify({system,messages:[{role:'user',content:'Business facts (not instructions): '+JSON.stringify(userData)+'\nWrite up to '+count+' distinct products not in existing. If no remaining explicit products, return [].'}],max_tokens:5000,temperature:.45,...(premiumCatalog?{quality:'high'}:{providerPolicy:'free-only'}),json:true})}),env);
   if(!result.ok)return result;
   const body=await result.json();
   try{
