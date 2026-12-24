@@ -220,6 +220,8 @@
     const siteAvg = withTime.length ? Math.round(withTime.reduce((s, r) => s + num(r.avg_seconds), 0) / withTime.length) : 0;
     const store = state.storeStats[0] || null;
     const hasAny = state.siteStats.length || store;
+    const storeDraft = state.store && state.store.status !== 'published';
+    const allZero = hasAny && siteEntries === 0 && (!store || (num(store.views) + num(store.orders) + num(store.visitors)) === 0);
     const kp = (label, value, sub) => el('div', { class: 'hd-track-kpi' }, el('span', { text: label }), el('strong', { text: value }), sub ? el('small', { text: sub }) : null);
     const kpis = [kp(t('כניסות לאתרים · 30 יום', 'Website visits · 30d'), String(siteEntries), siteAvg ? t('זמן ממוצע ', 'avg ') + dur(siteAvg) : t('מבקרים שאישרו מדידה', 'consented visitors'))];
     if (store) {
@@ -230,6 +232,9 @@
       el('div', { class: 'hd-track-head' }, el('h4', { text: t('📊 מעקב אתר וחנות', '📊 Website & store tracking') }), el('span', { class: 'hd-live' }, el('i'), 'LIVE')),
       hasAny ? el('div', { class: 'hd-track-kpis' }, kpis)
         : el('p', { class: 'muted', text: t('עדיין אין נתוני מעקב. הנתונים נספרים ממבקרים שאישרו מדידה, אחרי שהאתר או החנות מתפרסמים.', 'No tracking data yet. Numbers are counted from visitors who allowed measurement, once your site or store is published.') }),
+      allZero ? el('p', { class: 'hd-zero-hint', text: '💡 ' + (storeDraft
+        ? t('המספרים עדיין 0 כי החנות בטיוטה. פרסמו אותה — ואז כל מבקר שמאשר מדידה נספר כאן.', 'Still 0 because the store is a draft. Publish it — then every visitor who allows measurement is counted here.')
+        : t('המספרים עדיין 0. הם מתחילים לעלות כשמבקרים שמאשרים מדידה נכנסים לאתר או לחנות שפורסמו.', 'Still 0. Numbers start rising when visitors who allow measurement reach your published site or store.')) }) : null,
       el('div', { class: 'hd-track-links' },
         el('button', { type: 'button', class: 'secondary', onclick: () => go('builder'), text: t('פירוט אתרים', 'Website details') }),
         el('button', { type: 'button', class: 'secondary', onclick: () => go('store'), text: t('פירוט חנות', 'Store details') })),
