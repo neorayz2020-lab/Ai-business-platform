@@ -469,3 +469,7 @@ html body .nb-orbit-hero .nb-guide-advanced summary{cursor:pointer;padding-block
 #view-builder.has-result .builder-preview-panel{position:static}
 #view-builder.has-result #builderAgain{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 #view-builder.has-result #builderAgain button{flex:1;min-width:150px;margin-top:0}
+
+/* Store builder: the two actions that remain after the bot folds its form (store-ai.js). */
+.store-ai-result{margin-top:16px;gap:10px;flex-wrap:wrap}
+.store-ai-result button{flex:1;min-width:160px;margin-top:0}
