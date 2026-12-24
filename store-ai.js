@@ -39,9 +39,27 @@
   const setStatus = (msg, error = false) => { const s = $('storeAiStatus'); if (s) { s.textContent = msg; s.dataset.kind = error ? 'error' : 'info'; } };
   const steps = $('storeAiSteps');
   const review = $('storeAiReview');
-  review?.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('novabuild:store-stage', {detail:{stage:'products'}}));
-  });
+  // After a build the long form folds away; two clear actions remain, grouped in one bottom bar:
+  // "בצע שינויים בקטלוג" reloads the catalog to edit, "בנה עוד מוצרים עם AI" reopens this form.
+  if (review) review.textContent = '✎ בצע שינויים בקטלוג';
+  review?.addEventListener('click', () => { document.querySelector('.nav-item[data-view="store"]')?.click(); });
+  const moreBtn = document.createElement('button');
+  moreBtn.type = 'button'; moreBtn.className = 'secondary'; moreBtn.id = 'storeAiMore';
+  moreBtn.textContent = '+ בנה עוד מוצרים עם AI'; moreBtn.hidden = true;
+  const resultBar = document.createElement('div');
+  resultBar.className = 'builder-actions store-ai-result';
+  if (review) resultBar.append(review);
+  resultBar.append(moreBtn);
+  panel.append(resultBar);
+  function unfoldForm() {
+    const f = $('storeAiForm'); if (f) f.hidden = false;
+    moreBtn.hidden = true; if (review) review.hidden = true;
+    if (steps) { steps.hidden = true; steps.replaceChildren(); }
+    setStatus('');
+    const h = $('storeAiHeading'); if (h) h.textContent = 'בונים חנות';
+    const brief = $('storeAiBrief'); if (brief) { brief.value = ''; brief.focus?.(); }
+  }
+  moreBtn.addEventListener('click', unfoldForm);
   const step = (text, state = 'run') => {
     steps.hidden = false;
     const li = document.createElement('li'); li.dataset.state = state; li.textContent = text; steps.append(li);
@@ -125,6 +143,9 @@
     const button = $('storeAiGo'); button.disabled = true;
     steps.replaceChildren(); setStatus('');
     if (review) review.hidden = true;
+    moreBtn.hidden = true;
+    const sf0 = $('storeAiForm'); if (sf0) sf0.hidden = false;
+    const h0 = $('storeAiHeading'); if (h0) h0.textContent = 'בונים חנות';
     try {
       // 1. Dedicated server-side commerce bot with explicit product count, no website engine.
       let s = step('בוט החנויות מכין קטלוג…');
@@ -207,8 +228,11 @@
       if (!saved) throw new Error('save');
       setStatus('הבוט סיים: נשמרו ' + saved + ' מוצרים' + (withImage ? ' (' + withImage + ' עם תמונה)' : '') +
         ' כטיוטות.' + (imageQuota ? ' ' + imageQuota + ' אפשר להוסיף תמונות לשאר המוצרים מחר.' : '') + ' השלב הבא: בקטלוג, בדקו את התיאור, התמונה, המחיר והמלאי. הפעילו רק מוצרים שמוכנים למכירה.');
-      document.querySelector('.nav-item[data-view="store"]')?.click(); // reloads the catalog (ecommerce.js)
+      // Clean result: fold the long form and show the two actions (edit catalog / build more).
+      const sf = $('storeAiForm'); if (sf) sf.hidden = true;
+      const hd = $('storeAiHeading'); if (hd) hd.textContent = '✓ טיוטת החנות מוכנה';
       if (review) review.hidden = false;
+      moreBtn.hidden = false;
     } catch (e) {
       const m = String(e?.message || '');
       if (m.startsWith('ai-busy|')) { setStatus('מנוע ה-AI הראשי והגיבוי לא זמינים כרגע או שהמכסה היומית נגמרה. לא הושלמה יצירת החנות. הפרטים שכתבת נשארים בטופס; נסה שוב בעוד כמה דקות.', true); return; }
