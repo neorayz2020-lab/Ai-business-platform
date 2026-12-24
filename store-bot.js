@@ -98,7 +98,7 @@
     const r = await editor.propose(text);
     if (!r.rows.length) { say(r.message || t('לא הבנתי מה לשנות. אפשר לנסח אחרת?', 'I did not understand what to change. Could you rephrase?')); return; }
     say(t('זה מה שישתנה:', 'This is what will change:') + '\n' + r.rows.map(([k, a, b]) => '• ' + k + ': ' + (a ? a + ' ← ' : '') + b).join('\n') + (r.notes ? '\n' + r.notes : ''), [
-      [t('אישור ושמירה', 'Approve and save'), async () => { await editor.apply(); say(t('נשמר.', 'Saved.'), [[t('ביטול השינוי', 'Undo'), async () => { await editor.undo(); say(t('החזרתי למצב הקודם.', 'Restored the previous version.')); }]]); }, true],
+      [t('אישור ושמירה', 'Approve and save'), async () => { await editor.apply(r.id); say(t('נשמר.', 'Saved.'), [[t('ביטול השינוי', 'Undo'), async () => { await editor.undo(); say(t('החזרתי למצב הקודם.', 'Restored the previous version.')); }]]); }, true],
       [t('לא עכשיו', 'Not now'), async () => { editor.cancel(); say(t('בסדר, לא שונה כלום.', 'OK, nothing was changed.')); }]]);
   }
   async function status() {

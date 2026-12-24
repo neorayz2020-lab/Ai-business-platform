@@ -24,7 +24,7 @@
   bot ? bot.after(panel) : (view.querySelector('.page-heading') || view.firstChild).after(panel);
 
   const setStatus = (m, err) => { const s = $('seStatus'); s.textContent = m || ''; s.dataset.kind = err ? 'error' : 'info'; };
-  let pending = null, undo = null, working = false, proposedFor = null;
+  let pending = null, undo = null, working = false, proposedFor = null, proposalId = 0;
 
   const COLORS = { 'זהב': '#d4b06a', 'כסף': '#b8bec8', 'שחור': '#1f1f1f', 'לבן': '#f2f2f2', 'אדום': '#d33a3a', 'בורדו': '#7d1d2c', 'כחול': '#3b82f6', 'נייבי': '#1e3a8a',
     'תכלת': '#38bdf8', 'ירוק': '#22a06b', 'זית': '#6d7b42', 'ורוד': '#e86a9a', 'סגול': '#8b5cf6', 'כתום': '#f08a24', 'צהוב': '#eab308', 'חום': '#8b5e34', 'בז': '#cdb89a', 'טורקיז': '#14b8a6' };
@@ -122,7 +122,7 @@
       rows.map(([k, a, b]) => '<tr><td>' + esc(k) + '</td><td>' + (a ? esc(clean(a, 120)) : '') + '</td><td>' + (String(b).startsWith('<i') ? b : esc(b)) + '</td></tr>').join('') + '</tbody></table>' +
       (plan.notes.length ? '<p class="fine-print">' + esc(plan.notes.join(' ')) + '</p>' : '') +
       '<div class="ecommerce-settings-actions"><button type="button" class="primary" id="seApply">אשר והחל</button><button type="button" class="secondary" id="seCancel">ביטול</button></div>';
-    pending = plan; proposedFor = store;
+    proposalId += 1; plan.__pid = proposalId; pending = plan; proposedFor = store;
   }
 
   async function loadState() {
@@ -178,8 +178,8 @@
   const colour = v => (/^#[0-9a-f]{6}$/i.test(v) ? Object.keys(COLORS).find(k => COLORS[k] === v) || '\u200e' + v + '\u200e' : v);
   window.NovaStoreEditor = {
     async propose(text) { pending = null; $('seInput').value = text; $('seForm').requestSubmit(); await settled();
-      return { rows: pending ? describe(pending, proposedFor).map(([k, a, b]) => [k, colour(clean(a, 120)), String(b).startsWith('<i') ? colour(pending.theme.accent) : clean(b, 200)]) : [], notes: pending ? pending.notes.join(' ') : '', message: pending ? '' : ($('seStatus').textContent || $('sePreview').textContent) }; },
-    async apply() { if (!pending) throw new Error('ההצעה כבר לא בתוקף. בקשו שוב.'); $('seApply').click(); await settled(); if (pending) throw new Error($('seStatus').textContent); },
+      return { id: pending ? pending.__pid : 0, rows: pending ? describe(pending, proposedFor).map(([k, a, b]) => [k, colour(clean(a, 120)), String(b).startsWith('<i') ? colour(pending.theme.accent) : clean(b, 200)]) : [], notes: pending ? pending.notes.join(' ') : '', message: pending ? '' : ($('seStatus').textContent || $('sePreview').textContent) }; },
+    async apply(id) { if (!pending) throw new Error('ההצעה כבר לא בתוקף. בקשו שוב.'); if (id != null && pending.__pid !== id) throw new Error('ההצעה הזו כבר אינה העדכנית. בקשו שוב ואשרו את ההצעה החדשה.'); $('seApply').click(); await settled(); if (pending) throw new Error($('seStatus').textContent); },
     async undo() { $('seUndo').click(); await settled(); if (undo) throw new Error($('seStatus').textContent); },
     cancel() { $('seCancel')?.click(); }
   };
