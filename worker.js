@@ -263,6 +263,26 @@ async function rest(path, signal) {
     return r.ok ? await r.json() : null;
   } catch (_) { return null; }
 }
+const PUBLIC_CATALOG_COLS = 'id,name,description,category,price,sale_price,currency,image_url,images,brand,product_type,attributes,tags,sku,stock,variants,is_featured,created_at';
+// Edge-cached list of a published store's active products, so a busy storefront is served from Cloudflare's
+// edge instead of hitting the database on every visit. Same data the browser may already read (published store,
+// active products only). Cached ~45s; the storefront falls back to a direct read if this ever fails, and checkout
+// always re-checks stock and price in the database, so a slightly stale list can never oversell.
+async function publicCatalog(url) {
+  const slug = (url.searchParams.get('slug') || '').toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(slug)) return json({ error: 'bad slug' }, 400);
+  const cache = (typeof caches !== 'undefined' && caches.default) ? caches.default : null;
+  const key = new Request('https://nb-cache.internal/public-catalog/' + slug);
+  if (cache) { const hit = await cache.match(key); if (hit) return hit; }
+  const stores = await rest('ecommerce_stores?select=id&status=eq.published&slug=eq.' + encodeURIComponent(slug) + '&limit=1');
+  if (stores === null) return json({ error: 'upstream' }, 502);
+  if (!stores.length) return json({ error: 'not found' }, 404);
+  const products = await rest('ecommerce_products?select=' + PUBLIC_CATALOG_COLS + '&store_id=eq.' + stores[0].id + '&is_active=eq.true&order=is_featured.desc,created_at.desc');
+  if (products === null) return json({ error: 'upstream' }, 502);
+  const res = new Response(JSON.stringify({ products }), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=45', 'X-Content-Type-Options': 'nosniff' } });
+  if (cache) await cache.put(key, res.clone());
+  return res;
+}
 async function shopPage(request, env, url, slug, productId, pageKey = '') {
   let res = await env.ASSETS.fetch(new Request(new URL('/storefront.html', url), { method: 'GET' }));
   for (let i = 0; i < 3 && res.status >= 300 && res.status < 400 && res.headers.get('location'); i++)
@@ -352,6 +372,7 @@ export default {
     if (url.pathname === '/api/ai-image') return aiImage(request, env);
     if (url.pathname === '/api/ai-text') return aiText(request, env);
     if (url.pathname === '/api/store-catalog') return storeCatalog(request, env);
+    if (url.pathname === '/api/public-catalog') return publicCatalog(url);
     if (url.pathname === '/api/external-widget.js') { const asset=new URL('/external-widget.js',url);const r=await env.ASSETS.fetch(new Request(asset,{method:'GET'}));return new Response(r.body,{status:r.status,headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'public,max-age=300','X-Content-Type-Options':'nosniff'}}); }
     if(url.pathname==='/api/external-shopify-callback')return shopifyCallback(request,env,{supabaseURL:SUPABASE_URL});
     if(url.pathname==='/api/external-shopify-uninstall')return shopifyUninstall(request,env,{supabaseURL:SUPABASE_URL});
