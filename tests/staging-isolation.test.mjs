@@ -18,6 +18,7 @@ test('staging build uses only the staging Worker, database and origin', async ()
 test('edge functions default to production and accept a staging origin only from server code', async () => {
   for (const name of await readdir(new URL('../supabase/functions/', import.meta.url))) {
     const src = await readFile(new URL('../supabase/functions/' + name + '/index.ts', import.meta.url), 'utf8');
+    if (name === 'text-backup') { assert.doesNotMatch(src, /workers\.dev|cpluijlgsuaamaycwojm|Access-Control/, name); continue; } // server to server only: no address to isolate
     assert.match(src, /NOVA_APP_ORIGIN \|\| "https:\/\/app\.getnovabuild\.workers\.dev"/, name);
   }
 });

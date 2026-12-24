@@ -20,3 +20,7 @@ verify_jwt = true
 # external-sites also receives anonymous, consented events from connected stores; it checks owners' sessions itself.
 [functions.external-sites]
 verify_jwt = false
+
+# text-backup is called by the app's Worker with the signed-in user's token.
+[functions.text-backup]
+verify_jwt = true

@@ -45,3 +45,11 @@ claudeOk = true; await run({ ...msg, temperature: 0 }, env); assert.equal(calls.
 console.log('ALL WORKER TESTS PASSED');
 r = await run({...msg,quality:'high',providerPolicy:'cloudflare-only'},env); assert.equal(r.body.provider,'cloudflare'); assert.ok(!calls.some(c=>c.url.includes('anthropic')));console.log('✓ explicit Cloudflare-only route does not invoke Anthropic');
 r = await run({...msg,quality:'high'},{...env,NOVABUILD_AI_PROVIDER:'cloudflare-only'}); assert.equal(r.body.provider,'cloudflare'); assert.ok(!calls.some(c=>c.url.includes('anthropic')));console.log('✓ server provider setting constrains all calls to Cloudflare');
+
+// Free allowance used up -> Gemini through text-backup, never Anthropic; a strict Cloudflare-only call has no backup.
+{const before=globalThis.fetch;let backup=[];globalThis.fetch=async(url,init={})=>{if(String(url).endsWith('/functions/v1/text-backup')){backup.push(JSON.parse(init.body));return new Response(JSON.stringify({text:'{"products":[{"name":"טבעת","description":"טבעת כסף"}]}',model:'gemini-x'}),{status:200});}return before(url,init);};
+const spent={AI:{run:async()=>{throw new Error('4006: you have used up your daily free allocation of 10,000 neurons')}}};
+r=await run({...msg,providerPolicy:'free-only'},{...spent,ANTHROPIC_API_KEY:'k'});assert.equal(r.status,200);assert.equal(r.body.provider,'gemini');assert.ok(!calls.some(c=>c.url.includes('anthropic')));
+r=await run({...msg,providerPolicy:'cloudflare-only'},spent);assert.equal(r.status,503);assert.equal(r.body.code,'AI_DAILY_LIMIT');assert.match(r.body.error,/המכסה היומית/);assert.equal(backup.length,1);
+const s=await worker.fetch(new Request('https://app.getnovabuild.workers.dev/api/store-catalog',{method:'POST',headers:{authorization:'Bearer tok'},body:JSON.stringify({brief:'חנות למכירת תכשיטים',wanted:1})}),spent);assert.equal(s.status,200);assert.equal((await s.json()).store.products[0].name,'טבעת');assert.equal(backup.at(-1).json,true);
+let args;await run({...msg,providerPolicy:'free-only'},{AI:{run:async(m,a)=>{args=a;return{response:'ok'}}}});assert.equal(args.chat_template_kwargs.enable_thinking,false);globalThis.fetch=before;console.log('✓ used-up free allowance -> Gemini backup');}
