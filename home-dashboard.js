@@ -22,13 +22,13 @@
     return n;
   };
   const sv = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
-  const state = { signedIn: false, leads: [], metrics: [], sites: [], siteStats: [], storeStats: [], profile: null, store: null, products: [], error: '', loading: false, updated: null };
+  const state = { signedIn: false, leads: [], metrics: [], sites: [], siteStats: [], storeStats: [], profile: null, store: null, products: [], external: [], error: '', loading: false, updated: null };
   const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
   async function load() {
     const c = auth()?.getClient?.(), u = auth()?.getCurrentUser?.();
     state.signedIn = Boolean(c && u); state.error = '';
-    if (!state.signedIn) { state.leads = []; state.metrics = []; render(); return; }
+    if (!state.signedIn) { state.leads = []; state.metrics = []; state.external = []; render(); return; }
     state.loading = true; render();
     try {
       const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
@@ -53,6 +53,26 @@
       state.updated = new Date();
     } catch (_) { state.error = t('לא הצלחתי לטעון את הנתונים. נסה לרענן.', 'Could not load your data. Try refreshing.'); }
     state.loading = false; render();
+    loadExternal();
+  }
+
+  // Progressive, non-blocking: external sites/stores (built elsewhere and connected via a tracking snippet,
+  // e.g. an existing Shopify or custom store) come from the external-connections API. If it is unavailable
+  // or fails, the dashboard is unaffected — we just show nothing extra.
+  async function loadExternal() {
+    if (!state.signedIn || typeof window.NovaExternalCall !== 'function') {
+      if (state.external.length) { state.external = []; render(); }
+      return;
+    }
+    try {
+      const res = await window.NovaExternalCall({ action: 'list' });
+      const sites = Array.isArray(res?.sites) ? res.sites : [];
+      state.external = sites.map(s => {
+        let host = ''; try { host = new URL(s.origin).host.replace(/^www\./, ''); } catch (_) { host = String(s.origin || ''); }
+        return { host, isStore: s.settings?.commerce === true, verified: Boolean(s.verified_at) };
+      });
+      render();
+    } catch (_) { /* never block the dashboard on the external API */ }
   }
 
   function dayChart() {
@@ -216,14 +236,18 @@
       el('div', { class: 'hd-connect' },
         // What is already inside the app is tracked automatically — show it as connected so the home
         // screen reflects what the owner actually built, instead of only offering to "connect".
-        (state.store || state.sites.length) ? el('div', { class: 'hd-synced' },
-          el('span', { class: 'hd-synced-h', text: t('מחובר אוטומטית', 'Connected automatically') }),
+        (state.store || state.sites.length || state.external.length) ? el('div', { class: 'hd-synced' },
+          (state.store || state.sites.length) ? el('span', { class: 'hd-synced-h', text: t('מחובר אוטומטית', 'Connected automatically') }) : null,
           state.sites.length ? el('div', { class: 'hd-synced-row' },
             el('span', { text: '🌐 ' + (state.sites.length === 1 ? t('האתר שלי (באפליקציה)', 'My website (in-app)') : state.sites.length + ' ' + t('אתרים (באפליקציה)', 'websites (in-app)')) }),
             el('b', { class: 'hd-ok', text: '✓' })) : null,
           state.store ? el('div', { class: 'hd-synced-row' },
             el('span', { text: '🛍️ ' + t('החנות שלי (באפליקציה)', 'My store (in-app)') + ' · ' + (state.store.status === 'published' ? t('מפורסמת', 'published') : t('טיוטה', 'draft')) }),
-            el('b', { class: 'hd-ok', text: '✓' })) : null) : null,
+            el('b', { class: 'hd-ok', text: '✓' })) : null,
+          state.external.length ? el('span', { class: 'hd-synced-h hd-ext-h', text: t('חיבורים חיצוניים', 'External connections') }) : null,
+          state.external.map(x => el('div', { class: 'hd-synced-row' },
+            el('span', { class: 'hd-ext-host', dir: 'ltr', text: '🔗 ' + x.host }),
+            el('span', { class: 'hd-ext-badge ' + (x.verified ? 'ok' : 'pending'), text: (x.isStore ? t('חנות', 'store') : t('אתר', 'site')) + ' · ' + (x.verified ? t('מחובר', 'connected') : t('לא אומת', 'not verified')) })))) : null,
         el('span', { class: 'muted', text: t('בנית אתר או חנות במקום אחר (לא באפליקציה)? חברו אותם למעקב:', 'Built a site or store elsewhere (outside the app)? Connect it to tracking:') }),
         el('div', { class: 'hd-track-links' },
           el('button', { type: 'button', class: 'secondary', onclick: () => openExternal('builder', 'externalSitePanel'), text: t('+ חבר אתר חיצוני', '+ Connect external site') }),
