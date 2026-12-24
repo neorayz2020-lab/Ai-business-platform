@@ -456,3 +456,16 @@ html body .nb-orbit-hero .nb-guide-shortcuts button{min-height:44px;background:#
 html body .nb-orbit-hero .nb-guide-advanced{margin-top:12px;color:#dce6fb}
 html body .nb-orbit-hero .nb-guide-advanced summary{cursor:pointer;padding-block:10px}
 @media(max-width:380px){html body .nb-orbit-hero .nb-goals{grid-template-columns:1fr}html body .nb-orbit-hero .nb-goals button{min-height:60px}}
+
+/* ===== Builder: clean result view (builder-simple.js toggles #view-builder.has-result) =====
+   Once a site exists, the long form and tips fold away so the finished site fills the panel.
+   The bottom bar brings the form back ("בצע שינויים") or clears it for a fresh one ("אתר חדש"). */
+#builderAgain{display:none}
+/* Hide everything in the builder screen except the live-preview column: the heading, the "connect an
+   existing site" panel, the design gallery and the SEO checklist are all direct children folded in here. */
+#view-builder.has-result > :not(.builder-layout){display:none}
+#view-builder.has-result .builder-form{display:none}
+#view-builder.has-result .builder-layout{grid-template-columns:1fr}
+#view-builder.has-result .builder-preview-panel{position:static}
+#view-builder.has-result #builderAgain{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#view-builder.has-result #builderAgain button{flex:1;min-width:150px;margin-top:0}
