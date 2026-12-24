@@ -69,6 +69,25 @@
     };
     window.addEventListener('novabuild:language', updateLanguage);
     updateLanguage();
+    // Pre-fill from the saved business profile so we never re-ask what the app already knows.
+    // Only fills empty fields (never overwrites what the owner typed), and softens the heading
+    // to "all set — just build" once both the name and the description are known.
+    const prefillFromProfile = (profile) => {
+      const p = profile || window.NovaBuildAuth?.getBusinessProfileCached?.();
+      if (!p) return;
+      const nameEl = $('#nb-business-name'), ideaEl = $('#nb-business-idea');
+      if (nameEl && !nameEl.value.trim() && String(p.business_name || '').trim()) nameEl.value = String(p.business_name).trim();
+      const idea = String(p.description || p.services || '').trim();
+      if (ideaEl && !ideaEl.value.trim() && idea) ideaEl.value = idea;
+      if (nameEl && ideaEl && nameEl.value.trim() && ideaEl.value.trim()) {
+        const h = quick.querySelector('h2');
+        if (h) { h.dataset.he = 'הכול מוכן מנתוני העסק — אפשר לבנות'; h.dataset.en = 'All set from your business details — ready to build'; h.textContent = window.NovaBuildI18n?.getLanguage() === 'en' ? h.dataset.en : h.dataset.he; }
+      }
+    };
+    prefillFromProfile();
+    try { const r = window.NovaBuildAuth?.getBusinessProfile?.(); if (r && typeof r.then === 'function') r.then(prefillFromProfile).catch(() => {}); } catch (_) {}
+    window.addEventListener('novabuild:business-profile', e => prefillFromProfile(e.detail?.profile));
+    window.addEventListener('novabuild:auth-state', () => prefillFromProfile());
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
