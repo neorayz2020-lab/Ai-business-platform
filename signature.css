@@ -499,6 +499,12 @@ html body .nb-orbit-hero .nb-guide-advanced summary{cursor:pointer;padding-block
 /* Home: always-open business data + recent projects (no collapse), and connect-existing block (home-center.js / home-dashboard.js). */
 .hc-data{margin:var(--nb-s4,16px) 0}
 .hc-data-title,.hc-recent-title{margin:0 0 var(--nb-s3,12px);font-size:var(--nb-fs-lg,18px);font-weight:700}
+.hc-identity{display:flex;align-items:center;gap:11px;margin:0 0 14px;padding:10px 12px;border:1px solid var(--line,#263149);border-radius:12px;background:rgba(139,124,255,.06)}
+.hc-identity-logo{width:40px;height:40px;flex:0 0 40px;border-radius:10px;object-fit:cover;background:#151e34}
+.hc-identity-ph{display:grid;place-items:center;font-weight:800;font-size:18px;color:#8b7cff}
+.hc-identity-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hc-identity-txt strong{font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hc-identity-txt span{font-size:12px;color:var(--muted,#99a5bf);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hc-recent{margin-top:var(--nb-s4,16px)}
 .hd-connect{margin-top:14px;padding-top:12px;border-top:1px solid rgba(127,127,170,.14);display:flex;flex-direction:column;gap:8px}
 .hd-connect>.muted{font-size:12px}

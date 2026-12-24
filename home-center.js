@@ -26,7 +26,26 @@
   box.id = 'homeCenter'; box.className = 'home-center';
   hero.after(box);
   // Business data stays open on the home screen — a plain section, no collapse.
-  const dashboard=document.getElementById('homeDash');if(dashboard){const sec=document.createElement('section');sec.className='panel hc-data';const h=document.createElement('h2');h.className='hc-data-title';h.textContent=t('נתוני העסק','Business data');sec.append(h);dashboard.before(sec);sec.append(dashboard);dashboard.style.display='block';}
+  let hcIdentityEl = null;
+  const dashboard=document.getElementById('homeDash');if(dashboard){const sec=document.createElement('section');sec.className='panel hc-data';const h=document.createElement('h2');h.className='hc-data-title';h.textContent=t('נתוני העסק','Business data');sec.append(h);hcIdentityEl=document.createElement('div');hcIdentityEl.className='hc-identity';hcIdentityEl.hidden=true;sec.append(hcIdentityEl);dashboard.before(sec);sec.append(dashboard);dashboard.style.display='block';}
+
+  // Show the business identity (logo + name + field) so the home screen reflects the saved profile
+  // everywhere. Reads the cached profile; refreshes whenever the profile is saved.
+  function updateIdentity() {
+    if (!hcIdentityEl) return;
+    const p = auth()?.getBusinessProfileCached?.();
+    const name = String(p?.business_name || '').trim();
+    if (!name || p?.onboarding_skipped) { hcIdentityEl.hidden = true; hcIdentityEl.replaceChildren(); return; }
+    const industry = String(p?.industry || '').trim(), logo = String(p?.logo_url || '').trim();
+    hcIdentityEl.replaceChildren();
+    if (logo) { const img = document.createElement('img'); img.className = 'hc-identity-logo'; img.src = logo; img.alt = ''; img.loading = 'lazy'; hcIdentityEl.append(img); }
+    else { const ph = document.createElement('span'); ph.className = 'hc-identity-logo hc-identity-ph'; ph.textContent = (name[0] || '★').toUpperCase(); hcIdentityEl.append(ph); }
+    const txt = document.createElement('div'); txt.className = 'hc-identity-txt';
+    const nm = document.createElement('strong'); nm.textContent = name; txt.append(nm);
+    if (industry) { const ind = document.createElement('span'); ind.textContent = industry; txt.append(ind); }
+    hcIdentityEl.append(txt); hcIdentityEl.hidden = false;
+  }
+  window.addEventListener('novabuild:business-profile', updateIdentity);
   const greet = document.createElement('p');
   greet.className = 'hc-greet';
   hero.prepend(greet);
@@ -43,6 +62,7 @@
 
   function render() {
     greeting();
+    updateIdentity();
     const tiles = ACTIONS.map(([v, icon, he, enT, dh, de]) =>
       '<button type="button" class="hc-tile" data-go="' + v + '"><span class="hc-ico">' + ic(icon) + '</span><strong>' + esc(t(he, enT)) + '</strong><small>' + esc(t(dh, de)) + '</small></button>').join('');
     let recent;
