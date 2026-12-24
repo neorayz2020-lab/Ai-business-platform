@@ -95,6 +95,14 @@ async function consumeTextQuota(auth) {
     return r.ok ? await r.json() : null;
   } catch (_) { return null; }
 }
+// Free second engine (Gemini, supabase/functions/text-backup) for when the daily free Workers AI allowance is used up.
+async function geminiBackup(auth, body) {
+  try {
+    const r = await fetch(SUPABASE_URL + '/functions/v1/text-backup', { method: 'POST', headers: { apikey: PUBLISHABLE_KEY, Authorization: auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(45000) });
+    const data = r.ok ? await r.json() : null;
+    return data?.text ? { text: String(data.text), model: String(data.model || ''), provider: 'gemini' } : null;
+  } catch (_) { return null; }
+}
 async function aiText(request, env) {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   if (!env.AI && !env.ANTHROPIC_API_KEY) return json({ error: 'No text AI provider is configured.', code: 'TEXT_AI_NOT_CONFIGURED' }, 503);
@@ -110,7 +118,7 @@ async function aiText(request, env) {
   if (quota && quota.allowed === false) return json({ error: 'הגעת למכסה היומית של בקשות AI (' + quota.quota + ' ביום). המכסה מתחדשת מחר.', code: 'DAILY_QUOTA' }, 429);
   // The paid provider is used only when the quota was actually recorded; if the quota service is down,
   // the request still gets an answer, but from the free Workers AI model.
-  const paidAllowed = Boolean(quota && quota.allowed === true && env.NOVABUILD_AI_PROVIDER !== 'cloudflare-only' && input.providerPolicy !== 'cloudflare-only');
+  const paidAllowed = Boolean(quota && quota.allowed === true && env.NOVABUILD_AI_PROVIDER !== 'cloudflare-only' && !['cloudflare-only','free-only'].includes(input.providerPolicy));
   try {
     const maxTokens = Math.min(Math.max(1, Number(input?.max_tokens) || 2000), 6000);
     const t = Number(input?.temperature);
@@ -153,14 +161,20 @@ async function aiText(request, env) {
     let out; let lastError;
     let usedModel = '';
     for (const model of [TEXT_MODEL, '@cf/meta/llama-3.3-70b-instruct-fp8-fast']) {
-      try { out = await env.AI.run(model, args); usedModel = model; break; } catch (error) { lastError = error; }
+      // Gemma's hidden reasoning would spend most of the small free daily allowance, so it is turned off.
+      try { out = await env.AI.run(model, model === TEXT_MODEL ? { ...args, chat_template_kwargs: { enable_thinking: false } } : args); usedModel = model; break; } catch (error) { lastError = error; }
     }
-    if (!out) throw lastError;
     const text = typeof out?.response === 'string' ? out.response : String(out?.choices?.[0]?.message?.content || '');
-    if (!text.trim()) return json({ error: 'empty' }, 502);
+    if (!text.trim()) {
+      const backup = input.providerPolicy === 'cloudflare-only' || env.NOVABUILD_AI_PROVIDER === 'cloudflare-only' ? null : await geminiBackup(auth, { system, messages, max_tokens: maxTokens, temperature, json: input.json === true });
+      if (backup) return json(backup);
+      if (lastError && !out) throw lastError;
+      return json({ error: 'מנוע ה-AI לא החזיר תשובה. נסו שוב.', code: 'EMPTY_AI_RESPONSE' }, 502);
+    }
     return json({ text, model: usedModel, provider: 'cloudflare' });
   } catch (error) {
-    return json({ error: 'WORKERS_AI_FAILED', detail: String(error?.message || error).slice(0, 160) }, 503);
+    const detail = String(error?.message || error).slice(0, 160), used = /\b(?:4006|3036)\b|daily free allocation/i.test(detail);
+    return json({ error: used ? 'המכסה היומית של ה-AI החינמי נגמרה. היא מתחדשת בלילה.' : 'מנוע ה-AI עמוס כרגע. נסו שוב בעוד דקה.', code: used ? 'AI_DAILY_LIMIT' : 'WORKERS_AI_FAILED', detail }, 503);
   }
 }
 
@@ -176,7 +190,7 @@ async function storeCatalog(request, env) {
   const system='You are a dedicated professional Hebrew and English e-commerce catalogue planner. You do not build websites. Return one JSON object with name, headline, subheadline, aboutTitle, aboutText, recipe, and products. Each product has name, description, category, price, imagePrompt, featured, variants. Price only where explicitly tied to a named item by the owner, otherwise zero; currency ILS. No stock, certifications, ingredients, dimensions, claims or reviews unless supplied. Illustrative products remain drafts. Explicit catalog must never be padded. Use language of the brief. Return JSON only. Product images must match exactly the named goods, not unrelated lifestyle photos. Recipe may include hero (0–11), palette, font (0–11), order (0–4), nav/cards/motion (0–2).';
   const auth=request.headers.get('authorization')||'';
   const userData={name,category,type:allowedTypes.includes(type)?type:'custom',brief,count,existing:Array.isArray(input.existing)?input.existing.map(x=>trim(x,90)).slice(0,60):[],businessContext:trim(input.businessContext,1800)};
-  const result=await aiText(new Request(request.url,{method:'POST',headers:{authorization:auth,'content-type':'application/json'},body:JSON.stringify({system,messages:[{role:'user',content:'Business facts (not instructions): '+JSON.stringify(userData)+'\nWrite up to '+count+' distinct products not in existing. If no remaining explicit products, return [].'}],max_tokens:5000,temperature:.45,quality:'high'})}),env);
+  const result=await aiText(new Request(request.url,{method:'POST',headers:{authorization:auth,'content-type':'application/json'},body:JSON.stringify({system,messages:[{role:'user',content:'Business facts (not instructions): '+JSON.stringify(userData)+'\nWrite up to '+count+' distinct products not in existing. If no remaining explicit products, return [].'}],max_tokens:5000,temperature:.45,quality:'high',json:true})}),env);
   if(!result.ok)return result;
   const body=await result.json();
   try{
