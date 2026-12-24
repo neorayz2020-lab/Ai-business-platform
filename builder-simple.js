@@ -27,6 +27,30 @@
     sync();
     // after a build, bring the finished site into view
     if (dl) new MutationObserver(() => { if (!dl.disabled) setTimeout(() => wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }).observe(dl, { attributes: true, attributeFilter: ['disabled'] });
+
+    // ---- Clean result view: once a site exists, the long form/tips fold away and the site fills the panel.
+    // A bottom bar brings the form back ("בצע שינויים") or clears it for a fresh one ("אתר חדש").
+    const section = document.getElementById('view-builder'), previewPanel = document.querySelector('.builder-preview-panel');
+    if (section && previewPanel && dl) {
+      const bar = document.createElement('div');
+      bar.id = 'builderAgain'; bar.className = 'builder-again';
+      bar.innerHTML = '<button class="secondary" type="button" data-again="edit"></button><button class="primary" type="button" data-again="new"></button>';
+      previewPanel.append(bar);
+      const label = () => { const h = he();
+        bar.querySelector('[data-again="edit"]').textContent = h ? '✎ בצע שינויים' : '✎ Make changes';
+        bar.querySelector('[data-again="new"]').textContent = h ? '+ אתר חדש' : '+ New site'; };
+      label(); window.addEventListener('novabuild:language', label);
+      const enter = () => { if (!dl.disabled) section.classList.add('has-result'); };
+      const exit = reset => {
+        section.classList.remove('has-result');
+        if (reset) $('clearSite')?.click();
+        setTimeout(() => { (document.querySelector('.builder-form') || section).scrollIntoView({ behavior: 'smooth', block: 'start' }); (reset ? $('siteName') : $('siteBrief'))?.focus?.(); }, 60);
+      };
+      bar.addEventListener('click', e => { const b = e.target.closest('[data-again]'); if (b) exit(b.dataset.again === 'new'); });
+      new MutationObserver(() => { dl.disabled ? section.classList.remove('has-result') : enter(); }).observe(dl, { attributes: true, attributeFilter: ['disabled'] });
+      new MutationObserver(() => { if (!make.disabled && !dl.disabled) enter(); }).observe(make, { attributes: true, attributeFilter: ['disabled'] });
+      enter();
+    }
   }
 
 
