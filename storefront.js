@@ -269,11 +269,23 @@
     const cc = $('sfCartCount'); if (cc) { const n = lines.reduce((a, l) => a + l.qty, 0); cc.textContent = n; cc.hidden = !n; }
   }
 
-  async function loadProducts() {
-    const list = client.from('ecommerce_products').select('id,name,description,category,price,sale_price,currency,image_url,images,brand,product_type,attributes,tags,sku,stock,variants,is_featured,created_at').eq('store_id', store.id);
-    const items = await (ownerPreview ? list.eq('owner_id', previewOwnerId) : list.eq('is_active', true)).order('is_featured', {ascending:false}).order('created_at', {ascending:false});
-    if (items.error) throw items.error;
-    products = items.data || [];
+  async function loadProducts(fresh) {
+    let data;
+    // Public hosted storefront: serve the catalogue from the edge-cached endpoint first; fall back to a direct
+    // read on any problem, so the store keeps working exactly as before even if the cache endpoint is unavailable.
+    if (!fresh && !ownerPreview && store?.slug && location.pathname.startsWith('/shop/')) {
+      try {
+        const r = await fetch('/api/public-catalog?slug=' + encodeURIComponent(store.slug), { headers: { accept: 'application/json' } });
+        if (r.ok) { const j = await r.json(); if (Array.isArray(j.products)) data = j.products; }
+      } catch (_) {}
+    }
+    if (!data) {
+      const list = client.from('ecommerce_products').select('id,name,description,category,price,sale_price,currency,image_url,images,brand,product_type,attributes,tags,sku,stock,variants,is_featured,created_at').eq('store_id', store.id);
+      const items = await (ownerPreview ? list.eq('owner_id', previewOwnerId) : list.eq('is_active', true)).order('is_featured', {ascending:false}).order('created_at', {ascending:false});
+      if (items.error) throw items.error;
+      data = items.data || [];
+    }
+    products = data || [];
     // Drop cart lines whose product was removed, and trim quantities to the stock that is left.
     for (const [key, l] of [...cart.entries()]) {
       const p = products.find(x => x.id === l.id);
@@ -515,10 +527,10 @@
       sendCart(false); visit.ordered = true; sendVisit('order');
       cart.clear(); $('checkoutForm').reset();
       say('checkoutMessage', 'ההזמנה נקלטה! מספר הזמנה: ' + data.order_number + '. ' + (Number(data.discount) > 0 ? 'הנחה: ' + money(data.discount) + '. ' : '') + 'סך הכול כולל משלוח: ' + money(data.total) + '. ההזמנה ממתינה לאישור העסק; לא בוצע חיוב.', false, true);
-      loadProducts().catch(() => renderCart());
+      loadProducts(true).catch(() => renderCart());
     } catch (error) {
       say('checkoutMessage', hebrewError(error), true);
-      if (/stock|unavailable|Invalid product/i.test(String(error?.message))) loadProducts().catch(() => {});
+      if (/stock|unavailable|Invalid product/i.test(String(error?.message))) loadProducts(true).catch(() => {});
     } finally { busy = false; $('submitOrder').textContent = 'שליחת הזמנה'; renderCart(); }
   });
 
