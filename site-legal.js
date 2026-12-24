@@ -20,6 +20,20 @@
    recipients:he?'פרטי הפנייה מהטופס מועברים לבעל העסק לצורך מענה. הם נשמרים במערכת שבה נבנה האתר, אצל ספקי אחסון ומסד נתונים (Cloudflare ו-Supabase).':'Form details go to the business so it can reply. They are stored in the system this site was built with, at hosting and database providers (Cloudflare and Supabase).'};
   return Object.fromEntries(Object.keys(fields).map(k=>[k,s[k]||String(known[k]||'').trim()]));
  }
+ // Conservative, generic STARTER DRAFTS for the three fields the owner must write themselves.
+ // Never specific facts (no numbers, certifications or claims unique to a business); each draft is a
+ // starting point the owner reviews and edits, and the publish gate still requires an explicit "I verified" check.
+ function starters(profile,he=true){
+  return he?{
+   retention:'פניות שמגיעות מהטופס נשמרות כל עוד נדרש כדי לטפל בהן, ולכל היותר עד 24 חודשים, ואז נמחקות. ניתן לבקש עיון או מחיקה בכל עת בדרכי הקשר של העסק.',
+   terms:'המחירים כוללים מע״מ אלא אם צוין אחרת. זמני אספקה וטיפול מתואמים מול הלקוח. ביטול עסקה והחזרות בהתאם לחוק הגנת הצרכן. אחריות לפי המפורט מול הלקוח. התאימו סעיף זה לתנאים המדויקים של העסק לפני פרסום.',
+   access:'האתר נבנה מתוך מאמץ להנגשה, אך לא בוצעה בדיקת נגישות מלאה. אם נתקלתם בקושי בשימוש, פנו אלינו בדרכי הקשר ונשתדל לסייע ולתקן.'
+  }:{
+   retention:'Enquiries submitted through the form are kept only as long as needed to handle them, and at most 24 months, after which they are deleted. You can request access or deletion at any time via the business contact details.',
+   terms:'Prices include VAT unless stated otherwise. Delivery and handling times are arranged with the customer. Cancellations and returns follow applicable consumer-protection law. Warranty is as agreed with the customer. Adapt this section to your exact business terms before publishing.',
+   access:'This site was built with accessibility in mind, but a full accessibility audit was not performed. If you experience any difficulty using it, contact us and we will do our best to help and fix it.'
+  };
+ }
  function normalize(raw){raw=raw||{};return Object.fromEntries(Object.keys(fields).map(k=>[k,String(raw[k]||'').trim().slice(0,4000)]));}
  function missing(raw){const p=normalize(raw);return required.filter(k=>!p[k]);}
  const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -40,5 +54,5 @@
    const withSection=/<\/main>/i.test(html)?html.replace(/<\/main>/i,()=>section+'</main>'):html.replace(/<\/body>/i,()=>section+'</body>');
    return /<\/footer>/i.test(withSection)?withSection.replace(/<\/footer>/i,links+'</footer>'):withSection.replace(/<\/body>/i,links+'</body>');
  }
- root.NovaSiteLegal={fields,labels,prefill,normalize,missing,render,attach};
+ root.NovaSiteLegal={fields,labels,prefill,starters,normalize,missing,render,attach};
 })(typeof window==='object'?window:globalThis);

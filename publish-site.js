@@ -136,6 +136,20 @@
   // Two short screens: who the business is, then the policies and the publish button.
   const STEP_FIELDS = [['legalName','registration','address','contact','jurisdiction'], ['recipients','retention','terms','access']];
   const uncheck = () => { state.reviewed = false; const check = document.getElementById('nb-legal-check'); if (check) check.checked = false; };
+  // One tap fills every EMPTY field from the saved business profile: known facts (name, contact, jurisdiction,
+  // recipients) plus conservative starter drafts for retention/terms/accessibility. It never overwrites text the
+  // owner already wrote, and it clears the "I verified" check so the owner re-reads before publishing.
+  async function fillFromProfile() {
+    const profile = window.NovaBuildAuth?.isIndependentBuild?.() || document.getElementById('siteNoBusiness')?.checked ? null : await auth().getBusinessProfile?.().catch(() => null);
+    const known = window.NovaSiteLegal?.prefill?.(profile?.legal_details, profile, document.getElementById('siteAddress')?.value, heUI()) || {};
+    const drafts = window.NovaSiteLegal?.starters?.(profile, heUI()) || {};
+    for (const key of Object.keys(window.NovaSiteLegal?.fields || {})) {
+      if (!String(state.legal[key] || '').trim()) state.legal[key] = known[key] || drafts[key] || '';
+    }
+    uncheck();
+    say('מילאתי טיוטה מפרטי העסק. עברו עליה וודאו שהיא נכונה לעסק לפני פרסום.', 'info');
+  }
+  const fillBtn = () => el('button', { class: 'secondary pub-fill', type: 'button', text: '✦ מלא מפרטי העסק', onclick: fillFromProfile });
   function legalSteps(input) {
     const labels = window.NovaSiteLegal?.labels?.[heUI() ? 'he' : 'en'] || {}, step = state.step === 1 ? 1 : 0;
     const go = to => { state.step = to; state.msg = ''; render(); panel.querySelector('h4')?.focus(); panel.scrollIntoView({ block: 'start' }); };
@@ -144,12 +158,12 @@
       field.value = state.legal[key] || ''; return el('label', {}, labels[key], field);
     });
     const head = el('h4', { tabindex: '-1', text: step ? 'שלב 2 מתוך 2 · מדיניות ופרסום' : 'שלב 1 מתוך 2 · פרטי העסק' });
-    if (!step) return [el('div', { class: 'pub-legal' }, head, el('p', { class: 'muted', text: 'הפרטים יופיעו באתר ויישמרו לפעם הבאה.' }), fields,
+    if (!step) return [el('div', { class: 'pub-legal' }, head, el('p', { class: 'muted', text: 'הפרטים יופיעו באתר ויישמרו לפעם הבאה.' }), fillBtn(), fields,
       el('button', { class: 'primary', type: 'button', text: 'המשך', onclick: () => {
         const missing = window.NovaSiteLegal.missing(state.legal).filter(key => STEP_FIELDS[0].includes(key));
         if (missing.length) { say('חסר: ' + missing.map(key => labels[key]).join(', ') + '.', 'error'); return; } go(1);
       } }))];
-    return [el('div', { class: 'pub-legal' }, head, el('p', { class: 'muted', text: 'מלאו מידע אמיתי. אין כאן אישור משפטי או אישור נגישות.' }), fields,
+    return [el('div', { class: 'pub-legal' }, head, el('p', { class: 'muted', text: 'מלאו מידע אמיתי. אין כאן אישור משפטי או אישור נגישות.' }), fillBtn(), fields,
       el('label', {}, el('input', { type: 'checkbox', checked: state.analytics, onchange: e => { state.analytics = e.target.checked; uncheck(); } }), ' למדוד כניסות ויציאות, רק אצל מבקרים שיסכימו.'),
       el('label', {}, el('input', { id: 'nb-legal-check', type: 'checkbox', checked: state.reviewed, onchange: e => state.reviewed = e.target.checked }), ' בדקתי את הפרטים והמדיניות, והם נכונים לעסק. אפשר לפרסם.')),
       el('div', { class: 'pub-row' }, el('span', { class: 'pub-prefix', dir: 'ltr', text: location.host + '/s/' }), input,
