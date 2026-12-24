@@ -476,3 +476,14 @@ html body .nb-orbit-hero .nb-guide-advanced summary{cursor:pointer;padding-block
 
 /* Publish form: "fill from business details" button (publish-site.js). */
 .pub-fill{display:inline-block;margin:4px 0 12px}
+
+/* Home: website & store tracking card (home-dashboard.js). */
+.hd-track-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.hd-track-head h4{margin:0}
+.hd-track-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.hd-track-kpi{background:rgba(127,127,170,.07);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.hd-track-kpi span{font-size:12px;color:var(--muted,#706b86)}
+.hd-track-kpi strong{font-size:24px;line-height:1.1;color:var(--ink,#202326);font-weight:800}
+.hd-track-kpi small{font-size:11px;color:var(--muted,#706b86)}
+.hd-track-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hd-track-links button{flex:1;min-width:130px;margin-top:0}
