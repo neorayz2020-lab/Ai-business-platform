@@ -473,3 +473,6 @@ html body .nb-orbit-hero .nb-guide-advanced summary{cursor:pointer;padding-block
 /* Store builder: the two actions that remain after the bot folds its form (store-ai.js). */
 .store-ai-result{margin-top:16px;gap:10px;flex-wrap:wrap}
 .store-ai-result button{flex:1;min-width:160px;margin-top:0}
+
+/* Publish form: "fill from business details" button (publish-site.js). */
+.pub-fill{display:inline-block;margin:4px 0 12px}
