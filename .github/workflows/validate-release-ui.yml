@@ -27,6 +27,7 @@ jobs:
           python tests/ui/storefront-checkout-ui.py
           python tests/ui/campaign-posts-ui.py
           python tests/ui/team-dispatch-ui.py
+          python tests/ui/turnstile-auth-ui.py
       - name: Six websites, three stores at 390px and 1440px
         run: python tests/ui/design-matrix-ui.py
       - uses: actions/upload-artifact@v4
