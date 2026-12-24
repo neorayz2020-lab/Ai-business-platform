@@ -25,6 +25,15 @@ $('#menuToggle').addEventListener('click', () => {
   $('#menuToggle').setAttribute('aria-expanded', String(isOpen));
   $('#menuToggle').setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
 });
+// Close the mobile drawer. On phones the bottom tab bar's "עוד" opens it and the topbar hamburger is hidden,
+// so the drawer must also close by tapping the dimmed backdrop or the ✕ inside it (not only by picking an item).
+function closeSidebar() {
+  $('#sidebar').classList.remove('open');
+  const toggle = $('#menuToggle');
+  if (toggle) { toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'Open navigation'); }
+}
+$('#navScrim')?.addEventListener('click', closeSidebar);
+$('#sidebarClose')?.addEventListener('click', closeSidebar);
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && $('#sidebar').classList.contains('open')) {
     $('#sidebar').classList.remove('open');
