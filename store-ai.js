@@ -42,7 +42,9 @@
   // After a build the long form folds away; two clear actions remain, grouped in one bottom bar:
   // "בצע שינויים בקטלוג" reloads the catalog to edit, "בנה עוד מוצרים עם AI" reopens this form.
   if (review) review.textContent = '✎ בצע שינויים בקטלוג';
-  review?.addEventListener('click', () => { document.querySelector('.nav-item[data-view="store"]')?.click(); });
+  // Land the owner on the catalog itself (reload products, then switch to the products step).
+  const goToCatalog = () => { document.querySelector('.nav-item[data-view="store"]')?.click(); if (typeof CustomEvent === 'function' && document.dispatchEvent) document.dispatchEvent(new CustomEvent('novabuild:store-stage', { detail: { stage: 'products' } })); };
+  review?.addEventListener('click', goToCatalog);
   const moreBtn = document.createElement('button');
   moreBtn.type = 'button'; moreBtn.className = 'secondary'; moreBtn.id = 'storeAiMore';
   moreBtn.textContent = '+ בנה עוד מוצרים עם AI'; moreBtn.hidden = true;
@@ -233,6 +235,7 @@
       const hd = $('storeAiHeading'); if (hd) hd.textContent = '✓ טיוטת החנות מוכנה';
       if (review) review.hidden = false;
       moreBtn.hidden = false;
+      goToCatalog(); // one less step: jump straight to the freshly built catalog
     } catch (e) {
       const m = String(e?.message || '');
       if (m.startsWith('ai-busy|')) { setStatus('מנוע ה-AI הראשי והגיבוי לא זמינים כרגע או שהמכסה היומית נגמרה. לא הושלמה יצירת החנות. הפרטים שכתבת נשארים בטופס; נסה שוב בעוד כמה דקות.', true); return; }
