@@ -20,7 +20,7 @@
     return n;
   };
   const sv = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
-  const state = { signedIn: false, leads: [], metrics: [], sites: [], error: '', loading: false, updated: null };
+  const state = { signedIn: false, leads: [], metrics: [], sites: [], siteStats: [], storeStats: [], error: '', loading: false, updated: null };
   const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
   async function load() {
@@ -30,12 +30,16 @@
     state.loading = true; render();
     try {
       const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
-      const [l, m, ps] = await Promise.all([
+      const [l, m, ps, sm, st] = await Promise.all([
         c.from('leads').select('id,name,contact,source,stage,value,created_at,updated_at').order('created_at', { ascending: false }).limit(1000),
         c.from('ad_metrics').select('spend,leads,metric_date').gte('metric_date', since).limit(500),
-        c.from('published_sites').select('slug,title,updated_at').order('updated_at', { ascending: false }).limit(10)]);
+        c.from('published_sites').select('slug,title,updated_at').order('updated_at', { ascending: false }).limit(10),
+        Promise.resolve(c.rpc('get_my_site_measurement')).catch(() => ({})),
+        Promise.resolve(c.rpc('get_my_store_stats', { p_days: 30 })).catch(() => ({}))]);
       if (l.error || m.error) throw new Error((l.error || m.error).message);
       state.leads = l.data || []; state.metrics = m.data || []; state.sites = ps.error ? [] : (ps.data || []);
+      state.siteStats = (sm && !sm.error && Array.isArray(sm.data)) ? sm.data : [];
+      state.storeStats = (st && !st.error && Array.isArray(st.data?.stores)) ? st.data.stores : [];
       state.updated = new Date();
     } catch (_) { state.error = t('לא הצלחתי לטעון את הנתונים. נסה לרענן.', 'Could not load your data. Try refreshing.'); }
     state.loading = false; render();
@@ -146,6 +150,31 @@
         el('button', { type: 'button', class: 'secondary', text: t('העתק', 'Copy'), onclick: async e => { try { await navigator.clipboard.writeText(location.origin + '/s/' + s.slug); e.target.textContent = '✓'; } catch (_) {} } })))));
   }
 
+  // ---- Tracking card: REAL measurement only (consented visitors). Sites from get_my_site_measurement,
+  // store from get_my_store_stats. No invented numbers; empty state explains how counting works. ----
+  function trackingCard() {
+    const dur = sec => { const n = Math.max(0, num(sec)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
+    const siteEntries = state.siteStats.reduce((s, r) => s + num(r.entries), 0);
+    const withTime = state.siteStats.filter(r => num(r.avg_seconds) > 0);
+    const siteAvg = withTime.length ? Math.round(withTime.reduce((s, r) => s + num(r.avg_seconds), 0) / withTime.length) : 0;
+    const store = state.storeStats[0] || null;
+    const hasAny = state.siteStats.length || store;
+    const kp = (label, value, sub) => el('div', { class: 'hd-track-kpi' }, el('span', { text: label }), el('strong', { text: value }), sub ? el('small', { text: sub }) : null);
+    const kpis = [kp(t('כניסות לאתרים · 30 יום', 'Website visits · 30d'), String(siteEntries), siteAvg ? t('זמן ממוצע ', 'avg ') + dur(siteAvg) : t('מבקרים שאישרו מדידה', 'consented visitors'))];
+    if (store) {
+      kpis.push(kp(t('כניסות לחנות · 30 יום', 'Store visits · 30d'), String(num(store.views)), num(store.visitors) + ' ' + t('מבקרים', 'visitors')));
+      kpis.push(kp(t('הזמנות · 30 יום', 'Orders · 30d'), String(num(store.orders)), t('בחנות עכשיו: ', 'in store now: ') + num(store.live_now)));
+    }
+    return el('div', { class: 'hd-card hd-track' },
+      el('div', { class: 'hd-track-head' }, el('h4', { text: t('📊 מעקב אתר וחנות', '📊 Website & store tracking') }), el('span', { class: 'hd-live' }, el('i'), 'LIVE')),
+      hasAny ? el('div', { class: 'hd-track-kpis' }, kpis)
+        : el('p', { class: 'muted', text: t('עדיין אין נתוני מעקב. הנתונים נספרים ממבקרים שאישרו מדידה, אחרי שהאתר או החנות מתפרסמים.', 'No tracking data yet. Numbers are counted from visitors who allowed measurement, once your site or store is published.') }),
+      el('div', { class: 'hd-track-links' },
+        el('button', { type: 'button', class: 'secondary', onclick: () => go('builder'), text: t('פירוט אתרים', 'Website details') }),
+        el('button', { type: 'button', class: 'secondary', onclick: () => go('store'), text: t('פירוט חנות', 'Store details') })),
+      el('p', { class: 'hd-src', text: t('נתונים אמיתיים, רק ממבקרים שאישרו מדידה. ללא עוגיות או פרטים אישיים.', 'Real data, only from visitors who allowed measurement. No cookies or personal details.') }));
+  }
+
   // One-time "what's new" box so owners find the new features after an update.
   const NEW_KEY = 'nb-whatsnew-20261208';
   function whatsNew() {
@@ -174,6 +203,7 @@
       whatsNew(),
       !state.signedIn ? el('div', { class: 'hd-signin' }, el('div', {}, el('b', { text: t('התחבר כדי לראות את הנתונים שלך', 'Sign in to see your data') }), el('small', { text: t('הלידים, המכירות והאתרים שלך יופיעו כאן בזמן אמת.', 'Your leads, sales and websites show up here live.') })), el('button', { class: 'primary', type: 'button', onclick: () => go('account'), text: t('התחברות', 'Sign in') })) : null,
       todayCard(),
+      state.signedIn ? trackingCard() : null,
       el('div', { class: 'hd-head' }, el('div', {}, el('h3', { text: t('המדדים של העסק שלך', 'Your business at a glance') }), el('p', { class: 'muted', text: t('נתונים אמיתיים מהלידים שהוספת. שום דבר לא מומצא.', 'Real numbers from the leads you saved. Nothing is made up.') })),
         el('button', { class: 'secondary', type: 'button', onclick: () => go('crm'), text: t('+ הוסף ליד', '+ Add lead') })),
       el('div', { class: 'hd-kpis' }, kp(t('סה״כ לידים', 'Total leads'), String(L.length)), kp(t('השבוע', 'This week'), String(week)), kp(t('אחוז סגירה', 'Close rate'), conv), kp(t('הוצאת פרסום (30 יום)', 'Ad spend (30d)'), spend ? '₪' + spend.toLocaleString('he-IL') : '—')),
