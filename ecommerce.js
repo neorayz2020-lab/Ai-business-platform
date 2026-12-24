@@ -482,6 +482,8 @@
     try {
       store = await auth().updateEcommerceStore({status:next});
       renderStore();
+      // Keep the home screen in sync: tracking card and "connected automatically" reflect the new status.
+      window.dispatchEvent(new Event('novabuild:projects-changed'));
       setStatus('storePublishStatus',next==='published'?'מצב הפרסום נשמר. קישור לשיתוף יופיע אחרי בדיקת הגישה ללקוחות; סליקה עדיין לא פעילה.':'החנות הוחזרה לטיוטה.');
     } catch(error) { setStatus('storePublishStatus',error?.message||'עדכון מצב החנות נכשל.',true); }
     finally { button.disabled=false; }
