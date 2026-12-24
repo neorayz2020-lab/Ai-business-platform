@@ -20,7 +20,7 @@
     return n;
   };
   const sv = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
-  const state = { signedIn: false, leads: [], metrics: [], sites: [], siteStats: [], storeStats: [], error: '', loading: false, updated: null };
+  const state = { signedIn: false, leads: [], metrics: [], sites: [], siteStats: [], storeStats: [], profile: null, store: null, products: [], error: '', loading: false, updated: null };
   const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
   async function load() {
@@ -30,16 +30,24 @@
     state.loading = true; render();
     try {
       const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
-      const [l, m, ps, sm, st] = await Promise.all([
+      const [l, m, ps, sm, st, bp, es] = await Promise.all([
         c.from('leads').select('id,name,contact,source,stage,value,created_at,updated_at').order('created_at', { ascending: false }).limit(1000),
         c.from('ad_metrics').select('spend,leads,metric_date').gte('metric_date', since).limit(500),
         c.from('published_sites').select('slug,title,updated_at').order('updated_at', { ascending: false }).limit(10),
         Promise.resolve(c.rpc('get_my_site_measurement')).catch(() => ({})),
-        Promise.resolve(c.rpc('get_my_store_stats', { p_days: 30 })).catch(() => ({}))]);
+        Promise.resolve(c.rpc('get_my_store_stats', { p_days: 30 })).catch(() => ({})),
+        Promise.resolve(c.from('business_profiles').select('business_name,description,services,public_phone,whatsapp_phone,instagram_url,logo_url,image_urls,legal_details').eq('user_id', u.id).maybeSingle()).catch(() => ({})),
+        Promise.resolve(c.from('ecommerce_stores').select('id,status').eq('owner_id', u.id).limit(1).maybeSingle()).catch(() => ({}))]);
       if (l.error || m.error) throw new Error((l.error || m.error).message);
       state.leads = l.data || []; state.metrics = m.data || []; state.sites = ps.error ? [] : (ps.data || []);
       state.siteStats = (sm && !sm.error && Array.isArray(sm.data)) ? sm.data : [];
       state.storeStats = (st && !st.error && Array.isArray(st.data?.stores)) ? st.data.stores : [];
+      state.profile = bp && !bp.error ? (bp.data || null) : null;
+      state.store = es && !es.error ? (es.data || null) : null;
+      if (state.store?.id) {
+        const pr = await Promise.resolve(c.from('ecommerce_products').select('id,image_url,images').eq('store_id', state.store.id).limit(300)).catch(() => ({}));
+        state.products = pr && !pr.error ? (pr.data || []) : [];
+      } else state.products = [];
       state.updated = new Date();
     } catch (_) { state.error = t('לא הצלחתי לטעון את הנתונים. נסה לרענן.', 'Could not load your data. Try refreshing.'); }
     state.loading = false; render();
@@ -150,6 +158,37 @@
         el('button', { type: 'button', class: 'secondary', text: t('העתק', 'Copy'), onclick: async e => { try { await navigator.clipboard.writeText(location.origin + '/s/' + s.slug); e.target.textContent = '✓'; } catch (_) {} } })))));
   }
 
+  // ---- "What's missing" scanner: inspects the owner's real profile, site and store data and lists
+  // concrete gaps with a one-tap fix. Deterministic — never invents a gap or a number. ----
+  function findGaps() {
+    const p = state.profile || {}, gaps = [];
+    const has = v => Array.isArray(v) ? v.length > 0 : !!String(v || '').trim();
+    if (!has(p.logo_url)) gaps.push({ t: t('אין לוגו לעסק', 'No business logo'), fix: 'account', cta: t('הוסף', 'Add') });
+    if (!has(p.description)) gaps.push({ t: t('אין תיאור לעסק', 'No business description'), fix: 'account', cta: t('הוסף', 'Add') });
+    if (!has(p.public_phone) && !has(p.whatsapp_phone)) gaps.push({ t: t('אין טלפון / וואטסאפ', 'No phone / WhatsApp'), fix: 'account', cta: t('הוסף', 'Add') });
+    if (!has(p.image_urls)) gaps.push({ t: t('אין תמונות לעסק — אפשר ליצור עם AI', 'No business images — create with AI'), fix: 'account', cta: t('הוסף', 'Add') });
+    if (!has(p.instagram_url)) gaps.push({ t: t('אינסטגרם לא מחובר', 'Instagram not connected'), fix: 'account', cta: t('חבר', 'Connect') });
+    if (!state.sites.length) gaps.push({ t: t('עדיין אין אתר באוויר', 'No live website yet'), fix: 'builder', cta: t('בנה', 'Build') });
+    else if (!(p.legal_details && Object.keys(p.legal_details).length)) gaps.push({ t: t('מדיניות האתר לא הושלמה', 'Site policy not completed'), fix: 'builder', cta: t('השלם', 'Finish') });
+    if (!state.store) gaps.push({ t: t('עדיין אין חנות', 'No store yet'), fix: 'store', cta: t('בנה', 'Build') });
+    else {
+      if (state.store.status !== 'published') gaps.push({ t: t('החנות בטיוטה ולא מפורסמת', 'Store is a draft, not published'), fix: 'store', cta: t('פרסם', 'Publish') });
+      if (!state.products.length) gaps.push({ t: t('אין מוצרים בחנות', 'No products in the store'), fix: 'store', cta: t('הוסף', 'Add') });
+      else { const noImg = state.products.filter(pr => !has(pr.image_url) && !has(pr.images)).length; if (noImg) gaps.push({ t: noImg + ' ' + t('מוצרים בלי תמונה — אפשר ליצור עם AI', 'products without an image — create with AI'), fix: 'store', cta: t('תקן', 'Fix') }); }
+    }
+    return gaps;
+  }
+  function gapsCard() {
+    const gaps = findGaps();
+    const head = el('div', { class: 'hd-track-head' }, el('h4', { text: t('✅ מה כדאי להשלים', '✅ What to complete') }), el('span', { class: 'hd-gaps-count' + (gaps.length ? '' : ' ok'), text: gaps.length ? String(gaps.length) : '✓' }));
+    if (!gaps.length) return el('div', { class: 'hd-card hd-gaps' }, head, el('p', { class: 'muted', text: t('מעולה — לא מצאתי דברים חסרים באתר ובחנות. 🎉', 'Great — nothing missing in your site and store. 🎉') }));
+    return el('div', { class: 'hd-card hd-gaps' }, head,
+      el('p', { class: 'muted', text: t('סריקה אוטומטית של הפרופיל, האתר והחנות. "תקן" לוקח אותך בדיוק למקום.', 'Automatic scan of your profile, site and store. "Fix" takes you straight there.') }),
+      el('ul', { class: 'hd-gaps-list' }, gaps.map(g => el('li', {},
+        el('span', { class: 'hd-gap-t', text: g.t }),
+        el('button', { type: 'button', class: 'secondary', onclick: () => go(g.fix), text: g.cta })))));
+  }
+
   // ---- Tracking card: REAL measurement only (consented visitors). Sites from get_my_site_measurement,
   // store from get_my_store_stats. No invented numbers; empty state explains how counting works. ----
   function trackingCard() {
@@ -203,6 +242,7 @@
       whatsNew(),
       !state.signedIn ? el('div', { class: 'hd-signin' }, el('div', {}, el('b', { text: t('התחבר כדי לראות את הנתונים שלך', 'Sign in to see your data') }), el('small', { text: t('הלידים, המכירות והאתרים שלך יופיעו כאן בזמן אמת.', 'Your leads, sales and websites show up here live.') })), el('button', { class: 'primary', type: 'button', onclick: () => go('account'), text: t('התחברות', 'Sign in') })) : null,
       todayCard(),
+      state.signedIn ? gapsCard() : null,
       state.signedIn ? trackingCard() : null,
       el('div', { class: 'hd-head' }, el('div', {}, el('h3', { text: t('המדדים של העסק שלך', 'Your business at a glance') }), el('p', { class: 'muted', text: t('נתונים אמיתיים מהלידים שהוספת. שום דבר לא מומצא.', 'Real numbers from the leads you saved. Nothing is made up.') })),
         el('button', { class: 'secondary', type: 'button', onclick: () => go('crm'), text: t('+ הוסף ליד', '+ Add lead') })),
