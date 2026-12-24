@@ -35,9 +35,11 @@
         <button class="nb-example" type="button" data-example-he="אני בעל עסק מקומי ורוצה לקבל יותר פניות מלקוחות" data-example-en="I run a local business and want to get more customer inquiries">🏪 עסק מקומי</button>
         <button class="nb-example" type="button" data-example-he="אני רוצה חנות אינטרנטית למכירת מוצרים" data-example-en="I want an online store to sell products">🛍️ חנות</button>
         <button class="nb-example" type="button" data-example-he="אני נותן שירות ורוצה אתר תדמית מקצועי" data-example-en="I offer a service and want a professional business website">✨ שירות</button>
+        <button class="nb-example" type="button" data-example-he="עדיין אין לי עסק — יש לי רעיון שאני רוצה להוציא לפועל" data-example-en="I don't have a business yet — I have an idea I want to launch">💡 יש לי רעיון</button>
       </div>
       <div class="nb-q"><b>3</b> <span data-he="לחץ ותחכה כמה שניות" data-en="Press and wait a few seconds">לחץ ותחכה כמה שניות</span></div>
       <div class="nb-start-row"><button class="primary nb-start" id="nb-build-first-draft" type="button" data-he="✨ בנה לי אתר" data-en="✨ Build my website">✨ בנה לי אתר</button></div>
+      <p class="nb-industry-hint" id="nb-industry-hint" hidden>💡 <span data-he="כדאי להוסיף תחום עיסוק — זה משפר את דיוק האתר." data-en="Add your business field — it makes the website more accurate.">כדאי להוסיף תחום עיסוק — זה משפר את דיוק האתר.</span> <button type="button" class="text-action" id="nb-add-industry" data-he="הוסף תחום" data-en="Add field">הוסף תחום</button></p>
     `;
     form.prepend(quick);
     form.insertBefore(details, form.querySelector('.builder-actions'));
@@ -58,6 +60,7 @@
       }
       if (window.NovaBuildEasyBuild) window.NovaBuildEasyBuild(($('#nb-business-name')?.value || '').trim(), $('#nb-business-idea').value.trim());
     });
+    $('#nb-add-industry')?.addEventListener('click', () => document.querySelector('.nav-item[data-view="account"]')?.click());
     const updateLanguage = () => {
       const en = window.NovaBuildI18n?.getLanguage() === 'en';
       quick.querySelectorAll('[data-he][data-en]').forEach(el => el.textContent = en ? el.dataset.en : el.dataset.he);
@@ -83,6 +86,9 @@
         const h = quick.querySelector('h2');
         if (h) { h.dataset.he = 'הכול מוכן מנתוני העסק — אפשר לבנות'; h.dataset.en = 'All set from your business details — ready to build'; h.textContent = window.NovaBuildI18n?.getLanguage() === 'en' ? h.dataset.en : h.dataset.he; }
       }
+      // Gentle nudge: the profile exists but has no business field (industry) — it improves the result.
+      const hint = $('#nb-industry-hint');
+      if (hint) hint.hidden = !(String(p.business_name || '').trim() && !String(p.industry || '').trim());
     };
     prefillFromProfile();
     try { const r = window.NovaBuildAuth?.getBusinessProfile?.(); if (r && typeof r.then === 'function') r.then(prefillFromProfile).catch(() => {}); } catch (_) {}

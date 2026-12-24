@@ -36,3 +36,7 @@
 #view-builder .builder-form>.builder-actions{margin-top:16px}
 #view-builder #makeAIWebsite{opacity:.88}
 #view-builder .preview-toolbar span{display:block;margin-top:5px}
+
+/* Gentle nudge to add the business field (industry) when it is missing. */
+.nb-quickstart .nb-industry-hint{margin:10px 0 0;font-size:13px;color:var(--nb-muted,#8a93a8);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nb-quickstart .nb-industry-hint .text-action{font-size:13px;font-weight:700}
