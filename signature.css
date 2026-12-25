@@ -528,3 +528,6 @@ html body .nb-orbit-hero .nb-guide-advanced summary{cursor:pointer;padding-block
 .hd-profilfill-txt .hd-pf-name{color:var(--text,#f3f5ff);font-weight:800}
 .hd-profilfill-act{display:flex;gap:9px;flex-wrap:wrap}
 .hd-profilfill-act button{flex:1 1 auto;min-width:140px}
+.pr-posts{border:1px solid rgba(139,124,255,.4)}
+.pr-posts>h3{color:#8b7cff}
+.pr-posts-out{margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#263149)}
