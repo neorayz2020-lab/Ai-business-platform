@@ -33,7 +33,7 @@
   const GOALS = [['leads', 'פניות ולידים', 'Leads and inquiries'], ['messages', 'הודעות בוואטסאפ', 'WhatsApp messages'], ['sales', 'מכירות', 'Sales'], ['awareness', 'חשיפה למותג', 'Brand awareness'], ['traffic', 'כניסות לאתר', 'Website visits']];
   const STATUS = { draft: ['טיוטה', 'Draft'], approved: ['מאושר', 'Approved'], launched: ['באוויר', 'Live'], paused: ['מושהה', 'Paused'], done: ['הסתיים', 'Ended'] };
 
-  const state = { busy: false, error: '', result: null, saved: [], metrics: [], picked: new Set(['Facebook', 'Instagram', 'Google Search', 'TikTok']), images: {}, openResults: null, businessName: '', logoUrl: '' };
+  const state = { busy: false, error: '', result: null, saved: [], metrics: [], picked: new Set(['Facebook', 'Instagram', 'Google Search', 'TikTok']), images: {}, openResults: null, businessName: '', logoUrl: '', posts: null, postsBusy: false, postsError: '' };
   let buildEpoch=0,activeOwner=null;
   const money = n => '₪' + Math.round(Number(n) || 0).toLocaleString('he-IL');
 
@@ -227,6 +227,55 @@
     }
     render();
   });
+  // Quick posts: generate 3 editable social posts straight away, without the funded-campaign flow
+  // (no budget, no ad-manager, no network picking). Reuses the AI copy engine with a single network,
+  // then renders only the editable/downloadable post drafts. Nothing is published and no money is spent.
+  async function buildPosts(event) {
+    event.preventDefault();
+    if (!user()) { state.postsError = t('צריך להתחבר לחשבון כדי ליצור פוסטים.', 'Sign in to create posts.'); render(); return; }
+    const topic = (event.target.elements.postsTopic?.value || '').trim();
+    const profile0 = auth()?.getGenerationProfileCached?.() || null;
+    const offer = topic || profile0?.services || profile0?.description || '';
+    if (!offer) { state.postsError = t('כתוב על מה לפרסם (שירות, מוצר או מבצע).', 'Write what to post about (service, product or offer).'); render(); return; }
+    const owner = user()?.id, run = ++buildEpoch; const stillCurrent = () => owner === user()?.id && run === buildEpoch;
+    state.postsBusy = true; state.postsError = ''; state.posts = null; render();
+    try {
+      let profile = null; try { profile = await auth()?.getGenerationProfile?.(); } catch (_) {}
+      if (!stillCurrent()) return;
+      const body = { mode: 'campaign', networks: ['Instagram'], business: profile?.business_name || '', offer, audience: profile?.target_audience || '', area: profile?.service_area || '', goal: 'awareness', budget: 0, businessProfile: profile ? JSON.stringify(profile) : '' };
+      const { data, error } = await client().functions.invoke('business-agent', { body });
+      if (!stillCurrent()) return;
+      if (error) { let msg = error.message; try { const b = await error.context.json(); msg = b.error || msg; } catch (_) {} throw new Error(msg); }
+      const cp = data?.campaigns?.[0];
+      if (!cp || (!cp.headline && !cp.variants?.length)) throw new Error(data?.error || t('לא התקבלו פוסטים. נסה שוב.', 'No posts came back. Try again.'));
+      state.posts = cp;
+      state.businessName = profile?.business_name || state.businessName;
+      state.logoUrl = profile?.business_name ? profile.logo_url || '' : '';
+      // Give-once: capture what was typed into the profile if it is still empty there.
+      if (topic) window.NovaBackfillProfile?.({ services: topic });
+    } catch (error) {
+      if (!stillCurrent()) return; state.postsError = t('לא הצלחנו ליצור פוסטים כרגע: ', 'Could not create posts right now: ') + (error.message || '');
+    }
+    state.postsBusy = false; if (stillCurrent()) render();
+  }
+
+  function postsPanel() {
+    const profile = auth()?.getGenerationProfileCached?.() || null;
+    const panel = el('form', { class: 'panel pr-posts', onsubmit: buildPosts },
+      el('h3', { text: t('✍️ פוסטים מהירים לרשתות', '✍️ Quick social posts') }),
+      el('p', { class: 'muted', text: t('רק רוצה פוסט לפרסם? קבל 3 גרסאות מוכנות לעריכה, הורדה ושיתוף — בלי לבנות קמפיין ממומן ובלי תקציב.', 'Just want a post to share? Get 3 ready drafts to edit, download and share — no funded campaign, no budget.') }),
+      field(t('על מה לפרסם?', 'What should the post be about?'), el('textarea', { name: 'postsTopic', rows: '2', maxlength: '600', oninput: e => { state.postsTopic = e.target.value; }, placeholder: t('למשל: מבצע לחג, מוצר חדש, או תוכן על העסק', 'e.g. a holiday offer, a new product, or content about the business') }, state.postsTopic != null ? state.postsTopic : (profile?.services || profile?.description || ''))),
+      el('button', { class: 'primary', type: 'submit', disabled: state.postsBusy, text: state.postsBusy ? t('ה-AI כותב פוסטים…', 'The AI is writing posts…') : t('צור 3 פוסטים ✦', 'Create 3 posts ✦') }),
+      state.postsError ? el('p', { class: 'pr-msg', 'data-kind': 'error', text: state.postsError }) : null);
+    if (state.posts) {
+      const host = el('div', { class: 'pr-posts-out' });
+      const mounted = window.NovaBuildCampaignPosts?.mount(state.posts, 'Instagram', { lang: lang(), businessName: state.businessName || profile?.business_name || '', logoUrl: state.logoUrl });
+      if (mounted) host.append(mounted);
+      panel.append(host);
+    }
+    return panel;
+  }
+
   function render() {
     const keep = {};
     root.querySelectorAll('form.pr-form [name]').forEach(i => { keep[i.name] = i.value; });
@@ -266,7 +315,7 @@
       el('div', { class: 'page-heading' }, el('div', { class: 'eyebrow', text: t('קידום ומימון', 'PROMOTION & AD FUNDING') }),
         el('h1', { text: t('קידום ממומן בכל הרשתות', 'Paid promotion on every network') }),
         el('p', { class: 'muted', text: t('בוחרים מטרה ותקציב, וה-AI בונה קמפיין מלא לכל רשת: קהל, חלוקת תקציב, מודעה, תמונה והוראות הקמה. אתה מאשר, ומפעילים במנהל המודעות של כל רשת.', 'Pick a goal and budget, and the AI builds a full campaign for each network: audience, budget split, ad, image and setup steps. You approve, then launch it in each network\'s ads manager.') })),
-      form, results, savedList(),
+      postsPanel(), form, results, savedList(),
       el('div', { class: 'panel pr-how' },
         el('h3', { text: t('איך המימון עובד?', 'How does funding work?') }),
         el('p', { text: t('כל רשת גובה את התשלום ישירות מחשבון הפרסום של העסק (כרטיס אשראי שמגדירים פעם אחת במנהל המודעות). NovaBlink מכין, מתכנן ומודד — אבל לא מחזיק ולא מוציא כסף בשמך. הפעלה אוטומטית מתוך האפליקציה תיפתח אחרי אישור רשמי מכל רשת.', 'Each network charges the business\'s own ad account directly (a card you add once in the ads manager). NovaBlink prepares, plans and measures — but never holds or spends money for you. Launching automatically from the app opens after each network gives its official approval.') })),
