@@ -39,7 +39,7 @@
         Promise.resolve(c.rpc('get_my_site_measurement')).catch(() => ({})),
         Promise.resolve(c.rpc('get_my_store_stats', { p_days: 30 })).catch(() => ({})),
         Promise.resolve(c.from('business_profiles').select('business_name,description,services,public_phone,whatsapp_phone,instagram_url,logo_url,image_urls,legal_details').eq('user_id', u.id).maybeSingle()).catch(() => ({})),
-        Promise.resolve(c.from('ecommerce_stores').select('id,status').eq('owner_id', u.id).limit(1).maybeSingle()).catch(() => ({}))]);
+        Promise.resolve(c.from('ecommerce_stores').select('id,status,name,category,description').eq('owner_id', u.id).limit(1).maybeSingle()).catch(() => ({}))]);
       if (l.error || m.error) throw new Error((l.error || m.error).message);
       state.leads = l.data || []; state.metrics = m.data || []; state.sites = ps.error ? [] : (ps.data || []);
       state.siteStats = (sm && !sm.error && Array.isArray(sm.data)) ? sm.data : [];
@@ -298,6 +298,39 @@
     return box;
   }
 
+  // "Give once", no typing: if the profile has no business name yet, derive one from what is already
+  // connected (the in-app store's name/category/description, else a published site's title, else the
+  // external host) and offer to fill the whole profile in one tap. Reads only — never touches the store.
+  function connectedBusinessCandidate() {
+    const clean = s => { const v = String(s || '').trim(); return v && v !== 'החנות שלי' && v !== 'My store' && v !== 'My Store' && v.length >= 2 ? v : ''; };
+    const name = clean(state.store?.name) || clean(state.sites[0]?.title) || (state.external[0]?.host ? state.external[0].host.replace(/\.[a-z.]+$/i, '').replace(/[-_]+/g, ' ').trim() : '');
+    if (!name || name.length < 2) return null;
+    const candidate = { business_name: name };
+    const cat = String(state.store?.category || '').trim(); if (cat) candidate.industry = cat;
+    const desc = String(state.store?.description || '').trim(); if (desc) candidate.description = desc.slice(0, 1800);
+    const src = clean(state.store?.name) ? t('מהחנות המחוברת', 'from your connected store') : state.sites.length ? t('מהאתר שפורסם', 'from your published site') : t('מהחיבור החיצוני', 'from your external connection');
+    return { candidate, name, src };
+  }
+  function profilePromptCard() {
+    if (!state.signedIn || String(state.profile?.business_name || '').trim()) return null;
+    const found = connectedBusinessCandidate();
+    if (!found) return null;
+    const fill = async btn => {
+      btn.disabled = true; btn.textContent = t('שומר…', 'Saving…');
+      const ok = typeof window.NovaBackfillProfile === 'function' ? await window.NovaBackfillProfile(found.candidate) : false;
+      // On success the novabuild:business-profile listener reloads and re-renders, so the card disappears.
+      if (!ok) { btn.disabled = false; btn.textContent = t('לא נשמר — נסו שוב', 'Not saved — try again'); }
+    };
+    return el('div', { class: 'hd-profilfill' },
+      el('div', { class: 'hd-profilfill-txt' },
+        el('b', { text: '📋 ' + t('זיהינו את העסק שלך', 'We found your business') }),
+        el('p', {}, t('מצאנו עסק בשם ', 'Found a business named '), el('b', { class: 'hd-pf-name', dir: 'auto', text: found.name }), ' ' + found.src + '. ',
+          t('למלא את פרטי העסק פעם אחת? ואז הם יופיעו לבד בכל מסך ולא תישאלו שוב.', 'Fill your business details once? Then they appear on every screen automatically and you are not asked again.'))),
+      el('div', { class: 'hd-profilfill-act' },
+        el('button', { type: 'button', class: 'primary', onclick: e => fill(e.currentTarget), text: t('כן, מלא את הפרופיל', 'Yes, fill my profile') }),
+        el('button', { type: 'button', class: 'secondary', onclick: () => go('account'), text: t('אמלא בעצמי', 'I will fill it myself') })));
+  }
+
   function render() {
     mount.replaceChildren(); mount.hidden = false; // always visible; signed out it shows an empty preview + sign-in button
     const now = Date.now(), L = state.leads;
@@ -311,6 +344,7 @@
       whatsNew(),
       !state.signedIn ? el('div', { class: 'hd-signin' }, el('div', {}, el('b', { text: t('התחבר כדי לראות את הנתונים שלך', 'Sign in to see your data') }), el('small', { text: t('הלידים, המכירות והאתרים שלך יופיעו כאן בזמן אמת.', 'Your leads, sales and websites show up here live.') })), el('button', { class: 'primary', type: 'button', onclick: () => go('account'), text: t('התחברות', 'Sign in') })) : null,
       todayCard(),
+      state.signedIn ? profilePromptCard() : null,
       state.signedIn ? gapsCard() : null,
       state.signedIn ? trackingCard() : null,
       el('div', { class: 'hd-head' }, el('div', {}, el('h3', { text: t('המדדים של העסק שלך', 'Your business at a glance') }), el('p', { class: 'muted', text: t('נתונים אמיתיים מהלידים שהוספת. שום דבר לא מומצא.', 'Real numbers from the leads you saved. Nothing is made up.') })),
