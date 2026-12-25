@@ -522,3 +522,9 @@ html body .nb-orbit-hero .nb-guide-advanced summary{cursor:pointer;padding-block
 .hd-synced-row button.hd-ext-enable{border:0;cursor:pointer;margin:0}
 #novaToast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,16px);z-index:9999;max-width:min(92vw,420px);padding:11px 15px;border-radius:12px;background:#1a2440;border:1px solid rgba(98,217,176,.4);color:var(--text,#f3f5ff);font-size:13.5px;line-height:1.5;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;visibility:hidden;transition:opacity .25s,transform .25s}
 #novaToast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.hd-profilfill{display:flex;flex-direction:column;gap:11px;padding:14px 15px;margin:0;border:1px solid rgba(201,164,92,.5);background:linear-gradient(180deg,rgba(201,164,92,.14),rgba(201,164,92,.06));border-radius:14px}
+.hd-profilfill-txt b{display:block;color:var(--gold,#c9a45c);font-size:14.5px;margin-bottom:4px}
+.hd-profilfill-txt p{margin:0;font-size:13.5px;line-height:1.6;color:var(--text,#f3f5ff)}
+.hd-profilfill-txt .hd-pf-name{color:var(--text,#f3f5ff);font-weight:800}
+.hd-profilfill-act{display:flex;gap:9px;flex-wrap:wrap}
+.hd-profilfill-act button{flex:1 1 auto;min-width:140px}
